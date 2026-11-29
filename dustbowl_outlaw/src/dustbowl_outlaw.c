@@ -11,15 +11,18 @@
  * Controls
  *   W A S D / arrow keys ..... move
  *   mouse .................... aim
- *   left mouse button ........ fire the shotgun (hold for repeated fire)
+ *   left mouse button ........ fire (hold for repeated fire)
  *   R ........................ reload
+ *   Q / mouse wheel .......... switch weapon (once you own the pistol)
  *   ENTER .................... start / restart
  *   ESC ...................... quit
  *
  * Gameplay rules
  *   - The player has 100 health.
  *   - The shotgun holds 10 shells.  Each shell fires a spread of pellets.
- *   - When the magazine is empty the shotgun reloads automatically.
+ *   - Defeated bandits may drop an old frontier pistol.  It holds 12 rounds
+ *     in a clip and fires single, accurate, hard-hitting shots.
+ *   - When the magazine is empty the weapon reloads automatically.
  *   - Whiskey bottles dropped by defeated enemies restore some health.
  *
  * Code conventions
@@ -153,6 +156,8 @@
 #define COLOR_WHISKEY_LABEL          CLITERAL(Color){ 240, 224, 180, 255 }
 #define COLOR_WHISKEY_CORK           CLITERAL(Color){ 150, 110,  70, 255 }
 #define COLOR_PICKUP_GLOW            CLITERAL(Color){ 255, 220, 120,  70 }
+#define COLOR_PISTOL_STEEL           CLITERAL(Color){ 120, 120, 130, 255 }
+#define COLOR_HUD_BULLET_LEAD        CLITERAL(Color){ 150, 150, 160, 255 }
 #define COLOR_PLAYER_PELLET          CLITERAL(Color){ 255, 232, 150, 255 }
 #define COLOR_ENEMY_BULLET           CLITERAL(Color){ 236,  74,  52, 255 }
 #define COLOR_MUZZLE_FLASH_OUTER     CLITERAL(Color){ 255, 170,  60, 255 }
@@ -218,7 +223,7 @@
 /* Configuration: shotgun                                                     */
 /* ========================================================================== */
 
-#define SHOTGUN_MAX_SHELLS           10      /* shots before a reload is needed */
+#define SHOTGUN_MAX_SHELLS           6      /* shots before a reload is needed */
 #define SHOTGUN_PELLETS_PER_SHOT     7
 #define SHOTGUN_SPREAD_RADIANS       0.30f
 #define SHOTGUN_PELLET_SPEED         950.0f
@@ -246,6 +251,38 @@
 #define MUZZLE_FLASH_SECONDS         0.06f
 #define MUZZLE_FLASH_OUTER_RADIUS    16.0f
 #define MUZZLE_FLASH_INNER_RADIUS    8.0f
+#define WEAPON_SWAP_COOLDOWN_SECONDS 0.15f   /* brief pause after switching    */
+
+/* ========================================================================== */
+/* Configuration: old frontier pistol                                         */
+/* ========================================================================== */
+
+#define PISTOL_MAX_ROUNDS            12      /* rounds in one clip             */
+#define PISTOL_BULLETS_PER_SHOT      1
+#define PISTOL_SPREAD_RADIANS        0.05f
+#define PISTOL_BULLET_SPEED          1150.0f
+#define PISTOL_BULLET_SPEED_JITTER   0.03f
+#define PISTOL_BULLET_LIFETIME       0.6f
+#define PISTOL_BULLET_DAMAGE         15
+#define PISTOL_BULLET_KNOCKBACK      110.0f
+#define PISTOL_FIRE_COOLDOWN         0.2f
+#define PISTOL_RELOAD_SECONDS        1.2f
+#define PISTOL_RECOIL_KNOCKBACK      45.0f
+#define PISTOL_RECOIL_VISUAL_PIXELS  4.0f
+#define PISTOL_SHAKE_ON_FIRE         3.0f
+#define PISTOL_DROP_CHANCE           0.35f   /* per bandit kill, until owned   */
+
+/* Pistol visuals (shared by the in-hand gun and the ground pickup). */
+#define PISTOL_START_OFFSET          9.0f
+#define PISTOL_GRIP_LENGTH           8.0f
+#define PISTOL_GRIP_THICKNESS        6.0f
+#define PISTOL_GRIP_ANGLE_DEGREES    110.0f  /* grip angle relative to barrel  */
+#define PISTOL_CYLINDER_RADIUS       4.0f
+#define PISTOL_BARREL_LENGTH         17.0f
+#define PISTOL_BARREL_THICKNESS      3.5f
+#define PISTOL_TOTAL_LENGTH          PISTOL_BARREL_LENGTH
+#define PISTOL_HAND_DISTANCE         10.0f
+#define PISTOL_PICKUP_ANGLE_DEGREES  (-20.0f)
 
 /* ========================================================================== */
 /* Configuration: bullets                                                     */
@@ -412,6 +449,10 @@
 #define SHELL_ICON_HEIGHT            34
 #define SHELL_ICON_GAP               6
 #define SHELL_BASE_HEIGHT            10
+#define BULLET_ICON_WIDTH            12
+#define BULLET_ICON_HEIGHT           26
+#define BULLET_ICON_GAP              5
+#define BULLET_CASE_HEIGHT           17      /* brass part below the lead tip  */
 #define RELOAD_BAR_HEIGHT            10
 #define RELOAD_BLINK_FREQUENCY       4.0f
 #define CROSSHAIR_RADIUS             12.0f
@@ -456,14 +497,54 @@ typedef enum prop_type_e
     PROP_TYPE_COUNT
 } prop_type_t;
 
+typedef enum weapon_type_e
+{
+    WEAPON_TYPE_SHOTGUN,
+    WEAPON_TYPE_PISTOL,
+    WEAPON_TYPE_COUNT
+} weapon_type_t;
+
+typedef enum pickup_type_e
+{
+    PICKUP_TYPE_WHISKEY,
+    PICKUP_TYPE_PISTOL
+} pickup_type_t;
+
+/* Static tuning data for one weapon; see weapon_definitions below. */
+typedef struct weapon_definition_s
+{
+    const char *display_name;
+    int   max_rounds;
+    int   projectiles_per_shot;
+    float spread_radians;
+    float projectile_speed;
+    float projectile_speed_jitter;        /* +/- fraction of base speed       */
+    float projectile_lifetime_seconds;
+    int   projectile_damage;
+    float projectile_knockback;
+    float fire_cooldown_seconds;
+    float reload_seconds;
+    float recoil_knockback;
+    float recoil_visual_pixels;
+    float screen_shake_on_fire;
+    float gun_start_offset;               /* distance from body to gun start  */
+    float gun_total_length;               /* gun start to muzzle              */
+    int   hud_icon_width;
+    int   hud_icon_height;
+    int   hud_icon_gap;
+    int   hud_icon_base_height;
+} weapon_definition_t;
+
 /* The cowboy controlled by the player. */
 typedef struct player_s
 {
-    Vector2 position;
-    Vector2 knockback_velocity;           /* decays over time (recoil, hits)  */
-    float   aim_angle_radians;            /* direction towards the mouse      */
-    int     health;
-    int     shells_loaded;
+    Vector2       position;
+    Vector2       knockback_velocity;     /* decays over time (recoil, hits)  */
+    float         aim_angle_radians;      /* direction towards the mouse      */
+    int           health;
+    weapon_type_t equipped_weapon;
+    bool          is_weapon_owned[WEAPON_TYPE_COUNT];
+    int           rounds_loaded[WEAPON_TYPE_COUNT];
     float   fire_cooldown_remaining_seconds;
     bool    is_reloading;
     float   reload_remaining_seconds;
@@ -480,6 +561,8 @@ typedef struct bullet_s
     Vector2 position;
     Vector2 velocity;
     float   life_remaining_seconds;
+    int     damage;                       /* player bullets only              */
+    float   knockback;                    /* player bullets only              */
 } bullet_t;
 
 typedef struct enemy_s
@@ -498,8 +581,9 @@ typedef struct enemy_s
 
 typedef struct pickup_s
 {
-    bool    is_active;
-    Vector2 position;
+    bool          is_active;
+    pickup_type_t type;
+    Vector2       position;
     float   bob_time_seconds;
 } pickup_t;
 
@@ -554,6 +638,63 @@ typedef struct game_s
     float        survival_time_seconds;
     int          enemies_defeated;
 } game_t;
+
+/* ========================================================================== */
+/* Weapon table                                                               */
+/* ========================================================================== */
+
+static const weapon_definition_t weapon_definitions[WEAPON_TYPE_COUNT] = {
+    [WEAPON_TYPE_SHOTGUN] = {
+        .display_name = "SHOTGUN",
+        .max_rounds = SHOTGUN_MAX_SHELLS,
+        .projectiles_per_shot = SHOTGUN_PELLETS_PER_SHOT,
+        .spread_radians = SHOTGUN_SPREAD_RADIANS,
+        .projectile_speed = SHOTGUN_PELLET_SPEED,
+        .projectile_speed_jitter = SHOTGUN_PELLET_SPEED_JITTER,
+        .projectile_lifetime_seconds = SHOTGUN_PELLET_LIFETIME,
+        .projectile_damage = SHOTGUN_PELLET_DAMAGE,
+        .projectile_knockback = PLAYER_PELLET_KNOCKBACK,
+        .fire_cooldown_seconds = SHOTGUN_FIRE_COOLDOWN,
+        .reload_seconds = SHOTGUN_RELOAD_SECONDS,
+        .recoil_knockback = SHOTGUN_RECOIL_KNOCKBACK,
+        .recoil_visual_pixels = GUN_RECOIL_VISUAL_PIXELS,
+        .screen_shake_on_fire = SHAKE_ON_FIRE,
+        .gun_start_offset = GUN_START_OFFSET,
+        .gun_total_length = GUN_TOTAL_LENGTH,
+        .hud_icon_width = SHELL_ICON_WIDTH,
+        .hud_icon_height = SHELL_ICON_HEIGHT,
+        .hud_icon_gap = SHELL_ICON_GAP,
+        .hud_icon_base_height = SHELL_BASE_HEIGHT
+    },
+    [WEAPON_TYPE_PISTOL] = {
+        .display_name = "FRONTIER PISTOL",
+        .max_rounds = PISTOL_MAX_ROUNDS,
+        .projectiles_per_shot = PISTOL_BULLETS_PER_SHOT,
+        .spread_radians = PISTOL_SPREAD_RADIANS,
+        .projectile_speed = PISTOL_BULLET_SPEED,
+        .projectile_speed_jitter = PISTOL_BULLET_SPEED_JITTER,
+        .projectile_lifetime_seconds = PISTOL_BULLET_LIFETIME,
+        .projectile_damage = PISTOL_BULLET_DAMAGE,
+        .projectile_knockback = PISTOL_BULLET_KNOCKBACK,
+        .fire_cooldown_seconds = PISTOL_FIRE_COOLDOWN,
+        .reload_seconds = PISTOL_RELOAD_SECONDS,
+        .recoil_knockback = PISTOL_RECOIL_KNOCKBACK,
+        .recoil_visual_pixels = PISTOL_RECOIL_VISUAL_PIXELS,
+        .screen_shake_on_fire = PISTOL_SHAKE_ON_FIRE,
+        .gun_start_offset = PISTOL_START_OFFSET,
+        .gun_total_length = PISTOL_TOTAL_LENGTH,
+        .hud_icon_width = BULLET_ICON_WIDTH,
+        .hud_icon_height = BULLET_ICON_HEIGHT,
+        .hud_icon_gap = BULLET_ICON_GAP,
+        .hud_icon_base_height = BULLET_CASE_HEIGHT
+    }
+};
+
+static const weapon_definition_t *get_equipped_weapon(
+    const player_t *const player)
+{
+    return &weapon_definitions[player->equipped_weapon];
+}
 
 /* ========================================================================== */
 /* Small utility helpers                                                      */
@@ -985,7 +1126,35 @@ static void damage_player(game_t *const game, const int damage_amount,
     }
 }
 
-/* Marks an enemy dead, spawns effects and maybe drops a whiskey bottle. */
+/* Places a pickup of the given type on the ground (if the pool has room). */
+static void spawn_pickup(game_t *const game, const pickup_type_t type,
+                         const Vector2 position)
+{
+    pickup_t *const pickup = find_inactive_pickup(game->pickups, MAX_PICKUPS);
+    if (pickup == NULL)
+    {
+        return;
+    }
+    pickup->is_active = true;
+    pickup->type = type;
+    pickup->position = position;
+    pickup->bob_time_seconds = random_float_range(0.0f, FULL_CIRCLE_RADIANS);
+}
+
+static bool is_pickup_type_on_ground(const game_t *const game,
+                                     const pickup_type_t type)
+{
+    for (int index = 0; index < MAX_PICKUPS; ++index)
+    {
+        if (game->pickups[index].is_active && game->pickups[index].type == type)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* Marks an enemy dead, spawns effects and maybe drops a pickup. */
 static void kill_enemy(game_t *const game, enemy_t *const enemy)
 {
     enemy->is_active = false;
@@ -997,17 +1166,18 @@ static void kill_enemy(game_t *const game, enemy_t *const enemy)
                        COLOR_BLOOD);
     add_screen_shake(game, SHAKE_ON_ENEMY_DEATH);
 
-    if (random_chance(PICKUP_DROP_CHANCE))
+    /* Bandits carry pistols: one may drop until the player owns one. */
+    const bool can_drop_pistol =
+        enemy->type == ENEMY_TYPE_BANDIT &&
+        !game->player.is_weapon_owned[WEAPON_TYPE_PISTOL] &&
+        !is_pickup_type_on_ground(game, PICKUP_TYPE_PISTOL);
+    if (can_drop_pistol && random_chance(PISTOL_DROP_CHANCE))
     {
-        pickup_t *const pickup =
-            find_inactive_pickup(game->pickups, MAX_PICKUPS);
-        if (pickup != NULL)
-        {
-            pickup->is_active = true;
-            pickup->position = enemy->position;
-            pickup->bob_time_seconds =
-                random_float_range(0.0f, FULL_CIRCLE_RADIANS);
-        }
+        spawn_pickup(game, PICKUP_TYPE_PISTOL, enemy->position);
+    }
+    else if (random_chance(PICKUP_DROP_CHANCE))
+    {
+        spawn_pickup(game, PICKUP_TYPE_WHISKEY, enemy->position);
     }
 }
 
@@ -1021,7 +1191,12 @@ static void reset_player(player_t *const player)
     player->position =
         (Vector2){ WORLD_WIDTH_PIXELS * HALF, WORLD_HEIGHT_PIXELS * HALF };
     player->health = PLAYER_MAX_HEALTH;
-    player->shells_loaded = SHOTGUN_MAX_SHELLS;
+    player->equipped_weapon = WEAPON_TYPE_SHOTGUN;
+    player->is_weapon_owned[WEAPON_TYPE_SHOTGUN] = true;
+    for (int weapon = 0; weapon < WEAPON_TYPE_COUNT; ++weapon)
+    {
+        player->rounds_loaded[weapon] = weapon_definitions[weapon].max_rounds;
+    }
 }
 
 /* Scatters cacti, rocks and barrels, keeping the player spawn area clear. */
@@ -1086,14 +1261,16 @@ static void reset_game(game_t *const game)
 }
 
 /* ========================================================================== */
-/* Shotgun logic                                                              */
+/* Weapon logic                                                               */
 /* ========================================================================== */
 
 /* World position of the end of the barrel (muzzle). */
 static Vector2 get_player_muzzle_position(const player_t *const player)
 {
-    const float distance = GUN_START_OFFSET - player->gun_recoil_offset_pixels +
-                           GUN_TOTAL_LENGTH;
+    const weapon_definition_t *const weapon = get_equipped_weapon(player);
+    const float distance = weapon->gun_start_offset -
+                           player->gun_recoil_offset_pixels +
+                           weapon->gun_total_length;
     return Vector2Add(
         player->position,
         Vector2Scale(vector2_from_angle(player->aim_angle_radians), distance));
@@ -1101,22 +1278,51 @@ static Vector2 get_player_muzzle_position(const player_t *const player)
 
 static void begin_reload(player_t *const player)
 {
-    if (player->is_reloading || player->shells_loaded >= SHOTGUN_MAX_SHELLS)
+    const weapon_definition_t *const weapon = get_equipped_weapon(player);
+    if (player->is_reloading ||
+        player->rounds_loaded[player->equipped_weapon] >= weapon->max_rounds)
     {
         return;
     }
     player->is_reloading = true;
-    player->reload_remaining_seconds = SHOTGUN_RELOAD_SECONDS;
+    player->reload_remaining_seconds = weapon->reload_seconds;
 }
 
-/* Spawns the pellet spread and applies recoil and visual feedback. */
-static void fire_shotgun(game_t *const game)
+/* Switches weapons; an unfinished reload is abandoned. */
+static void equip_weapon(player_t *const player, const weapon_type_t weapon)
+{
+    player->equipped_weapon = weapon;
+    player->is_reloading = false;
+    player->reload_remaining_seconds = 0.0f;
+    player->gun_recoil_offset_pixels = 0.0f;
+    player->fire_cooldown_remaining_seconds = WEAPON_SWAP_COOLDOWN_SECONDS;
+}
+
+/* Equips the next weapon the player owns (does nothing with only one). */
+static void cycle_equipped_weapon(player_t *const player)
+{
+    for (int step = 1; step < WEAPON_TYPE_COUNT; ++step)
+    {
+        const weapon_type_t candidate =
+            (weapon_type_t)(((int)player->equipped_weapon + step) %
+                            WEAPON_TYPE_COUNT);
+        if (player->is_weapon_owned[candidate])
+        {
+            equip_weapon(player, candidate);
+            return;
+        }
+    }
+}
+
+/* Spawns the equipped weapon's projectiles and applies recoil and effects. */
+static void fire_equipped_weapon(game_t *const game)
 {
     player_t *const player = &game->player;
+    const weapon_definition_t *const weapon = get_equipped_weapon(player);
     const Vector2 muzzle_position = get_player_muzzle_position(player);
 
-    for (int pellet_index = 0; pellet_index < SHOTGUN_PELLETS_PER_SHOT;
-         ++pellet_index)
+    for (int projectile_index = 0;
+         projectile_index < weapon->projectiles_per_shot; ++projectile_index)
     {
         bullet_t *const bullet =
             find_inactive_bullet(game->player_bullets, MAX_PLAYER_BULLETS);
@@ -1126,19 +1332,21 @@ static void fire_shotgun(game_t *const game)
         }
 
         const float spread_offset =
-            random_float_range(-SHOTGUN_SPREAD_RADIANS * HALF,
-                               SHOTGUN_SPREAD_RADIANS * HALF);
+            random_float_range(-weapon->spread_radians * HALF,
+                               weapon->spread_radians * HALF);
         const float speed =
-            SHOTGUN_PELLET_SPEED *
-            (1.0f + random_float_range(-SHOTGUN_PELLET_SPEED_JITTER,
-                                       SHOTGUN_PELLET_SPEED_JITTER));
+            weapon->projectile_speed *
+            (1.0f + random_float_range(-weapon->projectile_speed_jitter,
+                                       weapon->projectile_speed_jitter));
         const Vector2 direction =
             vector2_from_angle(player->aim_angle_radians + spread_offset);
 
         bullet->is_active = true;
         bullet->position = muzzle_position;
         bullet->velocity = Vector2Scale(direction, speed);
-        bullet->life_remaining_seconds = SHOTGUN_PELLET_LIFETIME;
+        bullet->life_remaining_seconds = weapon->projectile_lifetime_seconds;
+        bullet->damage = weapon->projectile_damage;
+        bullet->knockback = weapon->projectile_knockback;
     }
 
     /* Recoil pushes the cowboy backwards. */
@@ -1146,14 +1354,14 @@ static void fire_shotgun(game_t *const game)
         vector2_from_angle(player->aim_angle_radians + HALF_CIRCLE_RADIANS);
     player->knockback_velocity = Vector2Add(
         player->knockback_velocity,
-        Vector2Scale(recoil_direction, SHOTGUN_RECOIL_KNOCKBACK));
+        Vector2Scale(recoil_direction, weapon->recoil_knockback));
 
-    player->gun_recoil_offset_pixels = GUN_RECOIL_VISUAL_PIXELS;
+    player->gun_recoil_offset_pixels = weapon->recoil_visual_pixels;
     player->muzzle_flash_remaining_seconds = MUZZLE_FLASH_SECONDS;
 
     spawn_muzzle_smoke(game, muzzle_position, player->aim_angle_radians);
     spawn_shell_casing(game, player->position, player->aim_angle_radians);
-    add_screen_shake(game, SHAKE_ON_FIRE);
+    add_screen_shake(game, weapon->screen_shake_on_fire);
 }
 
 /* ========================================================================== */
@@ -1208,6 +1416,15 @@ static void update_player(game_t *const game, const float delta_seconds)
         fmaxf(0.0f, player->gun_recoil_offset_pixels -
                         GUN_RECOIL_RECOVERY_SPEED * delta_seconds);
 
+    /* --- weapon switching --- */
+    if (IsKeyPressed(KEY_Q) || GetMouseWheelMove() != 0.0f)
+    {
+        cycle_equipped_weapon(player);
+    }
+
+    const weapon_definition_t *const weapon = get_equipped_weapon(player);
+    int *const rounds_loaded = &player->rounds_loaded[player->equipped_weapon];
+
     /* --- reloading --- */
     if (IsKeyPressed(KEY_R))
     {
@@ -1220,7 +1437,7 @@ static void update_player(game_t *const game, const float delta_seconds)
         if (player->reload_remaining_seconds <= 0.0f)
         {
             player->is_reloading = false;
-            player->shells_loaded = SHOTGUN_MAX_SHELLS;
+            *rounds_loaded = weapon->max_rounds;
         }
         return; /* cannot fire while reloading */
     }
@@ -1229,14 +1446,15 @@ static void update_player(game_t *const game, const float delta_seconds)
     const bool wants_to_fire = IsMouseButtonDown(MOUSE_BUTTON_LEFT);
     if (wants_to_fire && player->fire_cooldown_remaining_seconds <= 0.0f)
     {
-        if (player->shells_loaded > 0)
+        if (*rounds_loaded > 0)
         {
-            fire_shotgun(game);
-            player->shells_loaded -= 1;
-            player->fire_cooldown_remaining_seconds = SHOTGUN_FIRE_COOLDOWN;
+            fire_equipped_weapon(game);
+            *rounds_loaded -= 1;
+            player->fire_cooldown_remaining_seconds =
+                weapon->fire_cooldown_seconds;
 
-            /* Automatically start reloading after the last shell. */
-            if (player->shells_loaded == 0)
+            /* Automatically start reloading after the last round. */
+            if (*rounds_loaded == 0)
             {
                 begin_reload(player);
             }
@@ -1450,12 +1668,12 @@ static void resolve_player_bullet_hits(game_t *const game)
 
             /* The pellet is consumed and damages the enemy. */
             bullet->is_active = false;
-            enemy->health -= SHOTGUN_PELLET_DAMAGE;
+            enemy->health -= bullet->damage;
             enemy->hit_flash_remaining_seconds = ENEMY_HIT_FLASH_SECONDS;
             enemy->knockback_velocity = Vector2Add(
                 enemy->knockback_velocity,
                 Vector2Scale(vector2_safe_normalize(bullet->velocity),
-                             PLAYER_PELLET_KNOCKBACK));
+                             bullet->knockback));
             spawn_radial_burst(game, bullet->position, HIT_PARTICLE_COUNT,
                                COLOR_BLOOD);
 
@@ -1503,11 +1721,23 @@ static void update_pickups(game_t *const game, const float delta_seconds)
         }
         pickup->bob_time_seconds += delta_seconds * PICKUP_BOB_SPEED;
 
-        /* Only collect when it would actually help. */
-        if (player->health < PLAYER_MAX_HEALTH &&
-            CheckCollisionCircles(pickup->position, PICKUP_RADIUS,
-                                  player->position, PLAYER_RADIUS))
+        if (!CheckCollisionCircles(pickup->position, PICKUP_RADIUS,
+                                   player->position, PLAYER_RADIUS))
         {
+            continue;
+        }
+
+        if (pickup->type == PICKUP_TYPE_PISTOL)
+        {
+            /* Grab the pistol with a full clip and draw it right away. */
+            player->is_weapon_owned[WEAPON_TYPE_PISTOL] = true;
+            player->rounds_loaded[WEAPON_TYPE_PISTOL] = PISTOL_MAX_ROUNDS;
+            equip_weapon(player, WEAPON_TYPE_PISTOL);
+            pickup->is_active = false;
+        }
+        else if (player->health < PLAYER_MAX_HEALTH)
+        {
+            /* Whiskey is only collected when it would actually help. */
             player->health =
                 (int)fminf((float)PLAYER_MAX_HEALTH,
                            (float)(player->health + PICKUP_HEAL_AMOUNT));
@@ -1809,25 +2039,27 @@ static void draw_props(const game_t *const game)
     }
 }
 
-/* Whiskey bottle health pickup that gently bobs up and down. */
-static void draw_pickups(const game_t *const game)
+/* Old frontier pistol: angled wooden grip, steel cylinder, long barrel.
+ * `cylinder_position` is where the barrel starts; it points along the angle. */
+static void draw_pistol_shape(const Vector2 cylinder_position,
+                              const float angle_degrees)
 {
-    for (int index = 0; index < MAX_PICKUPS; ++index)
-    {
-        const pickup_t *const pickup = &game->pickups[index];
-        if (!pickup->is_active)
-        {
-            continue;
-        }
+    DrawRectanglePro(
+        (Rectangle){ cylinder_position.x, cylinder_position.y,
+                     PISTOL_GRIP_LENGTH, PISTOL_GRIP_THICKNESS },
+        (Vector2){ 0.0f, PISTOL_GRIP_THICKNESS * HALF },
+        angle_degrees + PISTOL_GRIP_ANGLE_DEGREES, COLOR_GUN_WOOD);
+    DrawRectanglePro(
+        (Rectangle){ cylinder_position.x, cylinder_position.y,
+                     PISTOL_BARREL_LENGTH, PISTOL_BARREL_THICKNESS },
+        (Vector2){ 0.0f, PISTOL_BARREL_THICKNESS * HALF }, angle_degrees,
+        COLOR_GUN_METAL);
+    DrawCircleV(cylinder_position, PISTOL_CYLINDER_RADIUS, COLOR_PISTOL_STEEL);
+}
 
-        const float bob = sinf(pickup->bob_time_seconds) * PICKUP_BOB_AMPLITUDE;
-        const Vector2 center = { pickup->position.x, pickup->position.y + bob };
-
-        draw_ground_shadow(pickup->position, PICKUP_RADIUS, PICKUP_RADIUS,
-                           PICKUP_RADIUS * HALF);
-        DrawCircleV(center, PICKUP_GLOW_RADIUS, COLOR_PICKUP_GLOW);
-
-        const Rectangle body = {
+static void draw_whiskey_pickup(const Vector2 center)
+{
+    const Rectangle body = {
             center.x - PICKUP_BODY_WIDTH * HALF,
             center.y - PICKUP_BODY_HEIGHT * HALF + PICKUP_NECK_HEIGHT * HALF,
             PICKUP_BODY_WIDTH, PICKUP_BODY_HEIGHT
@@ -1850,6 +2082,44 @@ static void draw_pickups(const game_t *const game)
                            PICKUP_LABEL_HEIGHT * HALF },
             (Vector2){ PICKUP_LABEL_WIDTH, PICKUP_LABEL_HEIGHT },
             COLOR_WHISKEY_LABEL);
+}
+
+/* Pistol lying on the ground, centered on `center`. */
+static void draw_pistol_pickup(const Vector2 center)
+{
+    const Vector2 barrel_direction =
+        vector2_from_angle(PISTOL_PICKUP_ANGLE_DEGREES * DEG2RAD);
+    const Vector2 cylinder_position = Vector2Subtract(
+        center, Vector2Scale(barrel_direction, PISTOL_BARREL_LENGTH * HALF));
+    draw_pistol_shape(cylinder_position, PISTOL_PICKUP_ANGLE_DEGREES);
+}
+
+/* Pickups glow softly and bob up and down so they stand out on the sand. */
+static void draw_pickups(const game_t *const game)
+{
+    for (int index = 0; index < MAX_PICKUPS; ++index)
+    {
+        const pickup_t *const pickup = &game->pickups[index];
+        if (!pickup->is_active)
+        {
+            continue;
+        }
+
+        const float bob = sinf(pickup->bob_time_seconds) * PICKUP_BOB_AMPLITUDE;
+        const Vector2 center = { pickup->position.x, pickup->position.y + bob };
+
+        draw_ground_shadow(pickup->position, PICKUP_RADIUS, PICKUP_RADIUS,
+                           PICKUP_RADIUS * HALF);
+        DrawCircleV(center, PICKUP_GLOW_RADIUS, COLOR_PICKUP_GLOW);
+
+        if (pickup->type == PICKUP_TYPE_PISTOL)
+        {
+            draw_pistol_pickup(center);
+        }
+        else
+        {
+            draw_whiskey_pickup(center);
+        }
     }
 }
 
@@ -1912,33 +2182,46 @@ static void draw_player(const player_t *const player)
     DrawCircleV(position, PLAYER_RADIUS * PLAYER_VEST_RADIUS_FACTOR,
                 COLOR_PLAYER_VEST);
 
-    /* Shotgun: wooden stock at the back, metal barrel at the front. */
+    const float rotation_degrees = player->aim_angle_radians * RAD2DEG;
     const float gun_start_distance =
-        GUN_START_OFFSET - player->gun_recoil_offset_pixels;
+        get_equipped_weapon(player)->gun_start_offset -
+        player->gun_recoil_offset_pixels;
     const Vector2 gun_start = Vector2Add(
         position, Vector2Scale(aim_direction, gun_start_distance));
-    const Vector2 barrel_start = Vector2Add(
-        gun_start, Vector2Scale(aim_direction, GUN_STOCK_LENGTH));
-    const float rotation_degrees = player->aim_angle_radians * RAD2DEG;
 
-    DrawRectanglePro(
-        (Rectangle){ gun_start.x, gun_start.y, GUN_STOCK_LENGTH,
-                     GUN_STOCK_THICKNESS },
-        (Vector2){ 0.0f, GUN_STOCK_THICKNESS * HALF }, rotation_degrees,
-        COLOR_GUN_WOOD);
-    DrawRectanglePro(
-        (Rectangle){ barrel_start.x, barrel_start.y, GUN_BARREL_LENGTH,
-                     GUN_BARREL_THICKNESS },
-        (Vector2){ 0.0f, GUN_BARREL_THICKNESS * HALF }, rotation_degrees,
-        COLOR_GUN_METAL);
+    if (player->equipped_weapon == WEAPON_TYPE_PISTOL)
+    {
+        /* Pistol held out in one hand. */
+        draw_pistol_shape(gun_start, rotation_degrees);
+        DrawCircleV(Vector2Add(position, Vector2Scale(aim_direction,
+                                                      PISTOL_HAND_DISTANCE)),
+                    GUN_HAND_RADIUS, COLOR_SKIN);
+    }
+    else
+    {
+        /* Shotgun: wooden stock at the back, metal barrel at the front. */
+        const Vector2 barrel_start = Vector2Add(
+            gun_start, Vector2Scale(aim_direction, GUN_STOCK_LENGTH));
 
-    /* Two hands gripping the shotgun. */
-    DrawCircleV(Vector2Add(position, Vector2Scale(aim_direction,
-                                                  GUN_REAR_HAND_DISTANCE)),
-                GUN_HAND_RADIUS, COLOR_SKIN);
-    DrawCircleV(Vector2Add(position, Vector2Scale(aim_direction,
-                                                  GUN_FRONT_HAND_DISTANCE)),
-                GUN_HAND_RADIUS, COLOR_SKIN);
+        DrawRectanglePro(
+            (Rectangle){ gun_start.x, gun_start.y, GUN_STOCK_LENGTH,
+                         GUN_STOCK_THICKNESS },
+            (Vector2){ 0.0f, GUN_STOCK_THICKNESS * HALF }, rotation_degrees,
+            COLOR_GUN_WOOD);
+        DrawRectanglePro(
+            (Rectangle){ barrel_start.x, barrel_start.y, GUN_BARREL_LENGTH,
+                         GUN_BARREL_THICKNESS },
+            (Vector2){ 0.0f, GUN_BARREL_THICKNESS * HALF }, rotation_degrees,
+            COLOR_GUN_METAL);
+
+        /* Two hands gripping the shotgun. */
+        DrawCircleV(Vector2Add(position, Vector2Scale(aim_direction,
+                                                      GUN_REAR_HAND_DISTANCE)),
+                    GUN_HAND_RADIUS, COLOR_SKIN);
+        DrawCircleV(Vector2Add(position, Vector2Scale(aim_direction,
+                                                      GUN_FRONT_HAND_DISTANCE)),
+                    GUN_HAND_RADIUS, COLOR_SKIN);
+    }
 
     /* Head on top of everything else. */
     draw_face_with_bandana(position);
@@ -2109,31 +2392,54 @@ static void draw_health_bar(const player_t *const player)
                        HUD_SMALL_FONT_SIZE, COLOR_HUD_TEXT);
 }
 
-/* One icon per shell in the magazine, plus a reload progress bar. */
+/* One icon per round in the equipped weapon, its name, and a reload bar. */
 static void draw_ammo_display(const player_t *const player)
 {
+    const weapon_definition_t *const weapon = get_equipped_weapon(player);
+    const int rounds_loaded = player->rounds_loaded[player->equipped_weapon];
     const int row_y =
         HUD_MARGIN + HEALTH_BAR_HEIGHT + HEALTH_BAR_BORDER + HUD_ROW_SPACING;
+    const int icon_top_height =
+        weapon->hud_icon_height - weapon->hud_icon_base_height;
+    /* Red plastic shotgun shell hull, or the grey lead tip of a bullet.
+     * (Kept out of the weapon table: MSVC rejects Color literals there.) */
+    const Color icon_top_color =
+        (player->equipped_weapon == WEAPON_TYPE_PISTOL) ? COLOR_HUD_BULLET_LEAD
+                                                        : COLOR_HUD_SHELL_BODY;
 
-    for (int shell_index = 0; shell_index < SHOTGUN_MAX_SHELLS; ++shell_index)
+    for (int round_index = 0; round_index < weapon->max_rounds; ++round_index)
     {
-        const int shell_x =
-            HUD_MARGIN + shell_index * (SHELL_ICON_WIDTH + SHELL_ICON_GAP);
-        const bool is_loaded = shell_index < player->shells_loaded;
+        const int icon_x =
+            HUD_MARGIN +
+            round_index * (weapon->hud_icon_width + weapon->hud_icon_gap);
+        const bool is_loaded = round_index < rounds_loaded;
 
-        DrawRectangle(shell_x, row_y, SHELL_ICON_WIDTH,
-                      SHELL_ICON_HEIGHT - SHELL_BASE_HEIGHT,
-                      is_loaded ? COLOR_HUD_SHELL_BODY : COLOR_HUD_SHELL_EMPTY);
-        DrawRectangle(shell_x, row_y + SHELL_ICON_HEIGHT - SHELL_BASE_HEIGHT,
-                      SHELL_ICON_WIDTH, SHELL_BASE_HEIGHT,
+        DrawRectangle(icon_x, row_y, weapon->hud_icon_width, icon_top_height,
+                      is_loaded ? icon_top_color : COLOR_HUD_SHELL_EMPTY);
+        DrawRectangle(icon_x, row_y + icon_top_height, weapon->hud_icon_width,
+                      weapon->hud_icon_base_height,
                       is_loaded ? COLOR_BRASS : COLOR_HUD_SHELL_EMPTY);
     }
 
-    const int reload_row_y = row_y + SHELL_ICON_HEIGHT + HUD_ROW_SPACING;
+    /* Weapon name to the right of the icons, with a swap hint if useful. */
+    const bool can_swap = player->is_weapon_owned[WEAPON_TYPE_SHOTGUN] &&
+                          player->is_weapon_owned[WEAPON_TYPE_PISTOL];
+    const char *const weapon_label =
+        can_swap ? TextFormat("%s  [Q]", weapon->display_name)
+                 : weapon->display_name;
+    const int label_x =
+        HUD_MARGIN +
+        weapon->max_rounds * (weapon->hud_icon_width + weapon->hud_icon_gap) +
+        HUD_ROW_SPACING;
+    draw_text_shadowed(weapon_label, label_x,
+                       row_y + (weapon->hud_icon_height - HUD_SMALL_FONT_SIZE) / 2,
+                       HUD_SMALL_FONT_SIZE, COLOR_HUD_TEXT);
+
+    const int reload_row_y = row_y + weapon->hud_icon_height + HUD_ROW_SPACING;
     if (player->is_reloading)
     {
         const float progress =
-            1.0f - player->reload_remaining_seconds / SHOTGUN_RELOAD_SECONDS;
+            1.0f - player->reload_remaining_seconds / weapon->reload_seconds;
         DrawRectangle(HUD_MARGIN, reload_row_y, HEALTH_BAR_WIDTH,
                       RELOAD_BAR_HEIGHT, COLOR_HUD_PANEL);
         DrawRectangle(HUD_MARGIN, reload_row_y,
@@ -2207,8 +2513,10 @@ static void draw_title_screen(void)
     static const char *const control_lines[] = {
         "WASD / ARROWS  -  Move",
         "MOUSE  -  Aim",
-        "LEFT CLICK  -  Fire shotgun (10 shells)",
+        "LEFT CLICK  -  Fire",
         "R  -  Reload",
+        "Q / MOUSE WHEEL  -  Switch weapon",
+        "Bandits may drop an old frontier pistol (12-round clip)",
     };
 
     DrawRectangle(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, COLOR_OVERLAY_DIM);
