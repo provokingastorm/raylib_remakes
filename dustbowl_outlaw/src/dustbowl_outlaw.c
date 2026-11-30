@@ -36,12 +36,9 @@
  *   - All visuals are drawn from raylib primitives, so no asset files needed.
  *
  * Build
- *   Linux  : gcc -std=c99 -Wall -Wextra -o dustbowl_outlaw dustbowl_outlaw.c \
- *                -lraylib -lm -lpthread -ldl -lrt -lX11
- *   macOS  : clang -std=c99 -o dustbowl_outlaw dustbowl_outlaw.c \
- *                -lraylib -framework IOKit -framework Cocoa -framework OpenGL
- *   Windows (MinGW): gcc -std=c99 -o dustbowl_outlaw.exe dustbowl_outlaw.c \
- *                -lraylib -lopengl32 -lgdi32 -lwinmm
+ *   Uses CMake: the game links petelib (../petelib), which links raylib.
+ *     cmake -S . -B build
+ *     cmake --build build
  * ----------------------------------------------------------------------------
  */
 
@@ -53,6 +50,10 @@
 
 #include "raylib.h"
 #include "raymath.h"
+
+#include "petelib.h"
+
+#include "petelib.h"
 
 /* ========================================================================== */
 /* Configuration: window                                                      */
@@ -74,7 +75,6 @@
 #define HALF_CIRCLE_RADIANS          PI
 #define QUARTER_CIRCLE_RADIANS       (PI * 0.5f)
 #define BORDER_SIDES_PER_AXIS        2.0f
-#define RANDOM_RESOLUTION            10000
 #define SMALL_DISTANCE_EPSILON       0.0001f
 #define SECONDS_PER_MINUTE           60
 #define BLINK_PHASE_COUNT            2
@@ -700,42 +700,7 @@ static const weapon_definition_t *get_equipped_weapon(
 /* Small utility helpers                                                      */
 /* ========================================================================== */
 
-/* Returns a random float in [min_value, max_value]. */
-static float random_float_range(const float min_value, const float max_value)
-{
-    const float fraction =
-        (float)GetRandomValue(0, RANDOM_RESOLUTION) / (float)RANDOM_RESOLUTION;
-    return min_value + fraction * (max_value - min_value);
-}
-
-/* Returns true with the given probability (0.0 .. 1.0). */
-static bool random_chance(const float probability)
-{
-    return random_float_range(0.0f, 1.0f) < probability;
-}
-
-/* Unit vector pointing in the direction of an angle in radians. */
-static Vector2 vector2_from_angle(const float angle_radians)
-{
-    return (Vector2){ cosf(angle_radians), sinf(angle_radians) };
-}
-
-/* Unit vector rotated 90 degrees clockwise (screen space) from the input. */
-static Vector2 vector2_perpendicular(const Vector2 direction)
-{
-    return (Vector2){ -direction.y, direction.x };
-}
-
-/* Returns the normalized vector, or a zero vector when the input is ~zero. */
-static Vector2 vector2_safe_normalize(const Vector2 vector)
-{
-    const float length = Vector2Length(vector);
-    if (length < SMALL_DISTANCE_EPSILON)
-    {
-        return (Vector2){ 0.0f, 0.0f };
-    }
-    return Vector2Scale(vector, 1.0f / length);
-}
+/* Random numbers and vector math come from petelib (pl_ prefix). */
 
 /* True when a world position (grown by margin) is inside the fenced area. */
 static bool is_position_inside_playable_area(const Vector2 position,
@@ -787,42 +752,29 @@ static void push_circle_out_of_props(Vector2 *const position,
     }
 }
 
-/* Reduces a velocity towards zero using a simple linear decay. */
-static Vector2 decay_velocity(const Vector2 velocity,
-                              const float decay_per_second,
-                              const float delta_seconds)
-{
-    const float keep_factor = Clamp(1.0f - decay_per_second * delta_seconds,
-                                    0.0f, 1.0f);
-    return Vector2Scale(velocity, keep_factor);
-}
-
-/* Draws text with a drop shadow so it stays readable on the sand. */
+/* HUD text helpers: petelib's shadowed text in this game's shadow style, so
+ * it stays readable on the sand. */
 static void draw_text_shadowed(const char *const text, const int x, const int y,
                                const int font_size, const Color color)
 {
-    DrawText(text, x + HUD_TEXT_SHADOW_OFFSET, y + HUD_TEXT_SHADOW_OFFSET,
-             font_size, COLOR_HUD_TEXT_SHADOW);
-    DrawText(text, x, y, font_size, color);
+    pl_draw_text_shadowed(text, x, y, font_size, color,
+                          HUD_TEXT_SHADOW_OFFSET, COLOR_HUD_TEXT_SHADOW);
 }
 
-/* Draws shadowed text horizontally centered on center_x. */
 static void draw_text_centered(const char *const text, const int center_x,
                                const int y, const int font_size,
                                const Color color)
 {
-    const int text_width = MeasureText(text, font_size);
-    draw_text_shadowed(text, center_x - (int)((float)text_width * HALF), y,
-                       font_size, color);
+    pl_draw_text_centered(text, center_x, y, font_size, color,
+                          HUD_TEXT_SHADOW_OFFSET, COLOR_HUD_TEXT_SHADOW);
 }
 
-/* Draws shadowed text whose right edge sits at right_x. */
 static void draw_text_right_aligned(const char *const text, const int right_x,
                                     const int y, const int font_size,
                                     const Color color)
 {
-    const int text_width = MeasureText(text, font_size);
-    draw_text_shadowed(text, right_x - text_width, y, font_size, color);
+    pl_draw_text_right_aligned(text, right_x, y, font_size, color,
+                               HUD_TEXT_SHADOW_OFFSET, COLOR_HUD_TEXT_SHADOW);
 }
 
 /* Soft ellipse shadow drawn under characters and props. */
@@ -905,16 +857,17 @@ static void spawn_particle_burst(game_t *const game, const Vector2 origin,
 
         const float angle =
             config->direction_radians +
-            random_float_range(-config->cone_radians * HALF,
-                               config->cone_radians * HALF);
+            pl_random_float_range(-config->cone_radians * HALF,
+                                  config->cone_radians * HALF);
         const float speed =
-            random_float_range(config->min_speed, config->max_speed);
-        const float lifetime = random_float_range(config->min_lifetime_seconds,
-                                                  config->max_lifetime_seconds);
+            pl_random_float_range(config->min_speed, config->max_speed);
+        const float lifetime =
+            pl_random_float_range(config->min_lifetime_seconds,
+                                  config->max_lifetime_seconds);
 
         particle->is_active = true;
         particle->position = origin;
-        particle->velocity = Vector2Scale(vector2_from_angle(angle), speed);
+        particle->velocity = Vector2Scale(pl_vector2_from_angle(angle), speed);
         particle->life_remaining_seconds = lifetime;
         particle->life_total_seconds = lifetime;
         particle->size_pixels = config->size_pixels;
@@ -996,7 +949,7 @@ static void update_particles(game_t *const game, const float delta_seconds)
         particle->position = Vector2Add(
             particle->position, Vector2Scale(particle->velocity, delta_seconds));
         particle->velocity =
-            decay_velocity(particle->velocity, PARTICLE_DRAG, delta_seconds);
+            pl_decay_velocity(particle->velocity, PARTICLE_DRAG, delta_seconds);
     }
 }
 
@@ -1032,12 +985,12 @@ static void spawn_enemy(game_t *const game)
     for (int attempt = 0; attempt < SPAWN_ATTEMPTS && !found_spawn_position;
          ++attempt)
     {
-        const float angle = random_float_range(0.0f, FULL_CIRCLE_RADIANS);
+        const float angle = pl_random_float_range(0.0f, FULL_CIRCLE_RADIANS);
         const float distance =
-            random_float_range(SPAWN_DISTANCE_MIN, SPAWN_DISTANCE_MAX);
+            pl_random_float_range(SPAWN_DISTANCE_MIN, SPAWN_DISTANCE_MAX);
         const Vector2 candidate = Vector2Add(
             game->player.position,
-            Vector2Scale(vector2_from_angle(angle), distance));
+            Vector2Scale(pl_vector2_from_angle(angle), distance));
 
         if (is_position_inside_playable_area(candidate, SPAWN_EDGE_MARGIN))
         {
@@ -1055,16 +1008,16 @@ static void spawn_enemy(game_t *const game)
         fminf(BANDIT_CHANCE_MAX,
               BANDIT_CHANCE_BASE +
                   BANDIT_CHANCE_GROWTH_PER_SEC * game->survival_time_seconds);
-    const bool is_bandit = random_chance(bandit_chance);
+    const bool is_bandit = pl_random_chance(bandit_chance);
 
     *enemy = (enemy_t){ 0 };
     enemy->is_active = true;
     enemy->type = is_bandit ? ENEMY_TYPE_BANDIT : ENEMY_TYPE_SNAKE;
     enemy->position = spawn_position;
     enemy->health = is_bandit ? BANDIT_MAX_HEALTH : SNAKE_MAX_HEALTH;
-    enemy->strafe_direction = random_chance(HALF) ? 1.0f : -1.0f;
+    enemy->strafe_direction = pl_random_chance(HALF) ? 1.0f : -1.0f;
     enemy->attack_cooldown_remaining_seconds =
-        random_float_range(0.0f, BANDIT_FIRST_SHOT_DELAY_MAX);
+        pl_random_float_range(0.0f, BANDIT_FIRST_SHOT_DELAY_MAX);
 }
 
 /* Fires one enemy bullet from the enemy towards the player. */
@@ -1081,8 +1034,9 @@ static void fire_enemy_bullet(game_t *const game, const enemy_t *const enemy)
         Vector2Subtract(game->player.position, enemy->position);
     const float aim_angle =
         atan2f(to_player.y, to_player.x) +
-        random_float_range(-BANDIT_AIM_ERROR_RADIANS, BANDIT_AIM_ERROR_RADIANS);
-    const Vector2 direction = vector2_from_angle(aim_angle);
+        pl_random_float_range(-BANDIT_AIM_ERROR_RADIANS,
+                              BANDIT_AIM_ERROR_RADIANS);
+    const Vector2 direction = pl_vector2_from_angle(aim_angle);
 
     bullet->is_active = true;
     bullet->position = Vector2Add(
@@ -1109,7 +1063,7 @@ static void damage_player(game_t *const game, const int damage_amount,
     player->invulnerable_remaining_seconds = PLAYER_INVULNERABLE_SECONDS;
 
     /* Shove the player away from whatever hurt them. */
-    const Vector2 away_direction = vector2_safe_normalize(
+    const Vector2 away_direction = pl_vector2_safe_normalize(
         Vector2Subtract(player->position, damage_source_position));
     player->knockback_velocity = Vector2Add(
         player->knockback_velocity,
@@ -1138,7 +1092,7 @@ static void spawn_pickup(game_t *const game, const pickup_type_t type,
     pickup->is_active = true;
     pickup->type = type;
     pickup->position = position;
-    pickup->bob_time_seconds = random_float_range(0.0f, FULL_CIRCLE_RADIANS);
+    pickup->bob_time_seconds = pl_random_float_range(0.0f, FULL_CIRCLE_RADIANS);
 }
 
 static bool is_pickup_type_on_ground(const game_t *const game,
@@ -1171,11 +1125,11 @@ static void kill_enemy(game_t *const game, enemy_t *const enemy)
         enemy->type == ENEMY_TYPE_BANDIT &&
         !game->player.is_weapon_owned[WEAPON_TYPE_PISTOL] &&
         !is_pickup_type_on_ground(game, PICKUP_TYPE_PISTOL);
-    if (can_drop_pistol && random_chance(PISTOL_DROP_CHANCE))
+    if (can_drop_pistol && pl_random_chance(PISTOL_DROP_CHANCE))
     {
         spawn_pickup(game, PICKUP_TYPE_PISTOL, enemy->position);
     }
-    else if (random_chance(PICKUP_DROP_CHANCE))
+    else if (pl_random_chance(PICKUP_DROP_CHANCE))
     {
         spawn_pickup(game, PICKUP_TYPE_WHISKEY, enemy->position);
     }
@@ -1211,12 +1165,12 @@ static void generate_props(game_t *const game)
          ++attempt)
     {
         const Vector2 candidate = {
-            random_float_range(WORLD_BORDER_THICKNESS + PROP_EDGE_MARGIN,
-                               WORLD_WIDTH_PIXELS - WORLD_BORDER_THICKNESS -
-                                   PROP_EDGE_MARGIN),
-            random_float_range(WORLD_BORDER_THICKNESS + PROP_EDGE_MARGIN,
-                               WORLD_HEIGHT_PIXELS - WORLD_BORDER_THICKNESS -
-                                   PROP_EDGE_MARGIN)
+            pl_random_float_range(WORLD_BORDER_THICKNESS + PROP_EDGE_MARGIN,
+                                  WORLD_WIDTH_PIXELS - WORLD_BORDER_THICKNESS -
+                                      PROP_EDGE_MARGIN),
+            pl_random_float_range(WORLD_BORDER_THICKNESS + PROP_EDGE_MARGIN,
+                                  WORLD_HEIGHT_PIXELS - WORLD_BORDER_THICKNESS -
+                                      PROP_EDGE_MARGIN)
         };
         if (Vector2Distance(candidate, world_center) < PROP_CLEAR_RADIUS_AT_SPAWN)
         {
@@ -1271,9 +1225,9 @@ static Vector2 get_player_muzzle_position(const player_t *const player)
     const float distance = weapon->gun_start_offset -
                            player->gun_recoil_offset_pixels +
                            weapon->gun_total_length;
-    return Vector2Add(
-        player->position,
-        Vector2Scale(vector2_from_angle(player->aim_angle_radians), distance));
+    const Vector2 aim_direction =
+        pl_vector2_from_angle(player->aim_angle_radians);
+    return Vector2Add(player->position, Vector2Scale(aim_direction, distance));
 }
 
 static void begin_reload(player_t *const player)
@@ -1332,14 +1286,14 @@ static void fire_equipped_weapon(game_t *const game)
         }
 
         const float spread_offset =
-            random_float_range(-weapon->spread_radians * HALF,
-                               weapon->spread_radians * HALF);
+            pl_random_float_range(-weapon->spread_radians * HALF,
+                                  weapon->spread_radians * HALF);
         const float speed =
             weapon->projectile_speed *
-            (1.0f + random_float_range(-weapon->projectile_speed_jitter,
-                                       weapon->projectile_speed_jitter));
+            (1.0f + pl_random_float_range(-weapon->projectile_speed_jitter,
+                                          weapon->projectile_speed_jitter));
         const Vector2 direction =
-            vector2_from_angle(player->aim_angle_radians + spread_offset);
+            pl_vector2_from_angle(player->aim_angle_radians + spread_offset);
 
         bullet->is_active = true;
         bullet->position = muzzle_position;
@@ -1351,7 +1305,7 @@ static void fire_equipped_weapon(game_t *const game)
 
     /* Recoil pushes the cowboy backwards. */
     const Vector2 recoil_direction =
-        vector2_from_angle(player->aim_angle_radians + HALF_CIRCLE_RADIANS);
+        pl_vector2_from_angle(player->aim_angle_radians + HALF_CIRCLE_RADIANS);
     player->knockback_velocity = Vector2Add(
         player->knockback_velocity,
         Vector2Scale(recoil_direction, weapon->recoil_knockback));
@@ -1386,7 +1340,7 @@ static void update_player(game_t *const game, const float delta_seconds)
     if (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT)) { input_direction.x += 1.0f; }
 
     const bool is_moving = Vector2LengthSqr(input_direction) > 0.0f;
-    const Vector2 move_direction = vector2_safe_normalize(input_direction);
+    const Vector2 move_direction = pl_vector2_safe_normalize(input_direction);
 
     /* Total velocity is the input velocity plus any knockback. */
     const Vector2 total_velocity = Vector2Add(
@@ -1394,7 +1348,7 @@ static void update_player(game_t *const game, const float delta_seconds)
         player->knockback_velocity);
     player->position = Vector2Add(
         player->position, Vector2Scale(total_velocity, delta_seconds));
-    player->knockback_velocity = decay_velocity(
+    player->knockback_velocity = pl_decay_velocity(
         player->knockback_velocity, PLAYER_KNOCKBACK_DECAY, delta_seconds);
 
     push_circle_out_of_props(&player->position, PLAYER_RADIUS, game->props,
@@ -1478,8 +1432,9 @@ static void update_enemy(game_t *const game, enemy_t *const enemy,
 
     const Vector2 to_player = Vector2Subtract(player->position, enemy->position);
     const float distance_to_player = Vector2Length(to_player);
-    const Vector2 direction_to_player = vector2_safe_normalize(to_player);
-    const Vector2 side_direction = vector2_perpendicular(direction_to_player);
+    const Vector2 direction_to_player = pl_vector2_safe_normalize(to_player);
+    const Vector2 side_direction =
+        pl_vector2_perpendicular(direction_to_player);
 
     enemy->animation_time_seconds += delta_seconds;
     enemy->facing_angle_radians = atan2f(to_player.y, to_player.x);
@@ -1516,7 +1471,7 @@ static void update_enemy(game_t *const game, enemy_t *const enemy,
             fire_enemy_bullet(game, enemy);
             enemy->attack_cooldown_remaining_seconds =
                 BANDIT_FIRE_INTERVAL +
-                random_float_range(0.0f, BANDIT_FIRE_INTERVAL_JITTER);
+                pl_random_float_range(0.0f, BANDIT_FIRE_INTERVAL_JITTER);
         }
     }
     else
@@ -1540,7 +1495,7 @@ static void update_enemy(game_t *const game, enemy_t *const enemy,
         Vector2Add(desired_velocity, enemy->knockback_velocity);
     enemy->position = Vector2Add(
         enemy->position, Vector2Scale(total_velocity, delta_seconds));
-    enemy->knockback_velocity = decay_velocity(
+    enemy->knockback_velocity = pl_decay_velocity(
         enemy->knockback_velocity, ENEMY_KNOCKBACK_DECAY, delta_seconds);
 
     /* Gentle separation so enemies do not stack on top of each other. */
@@ -1672,7 +1627,7 @@ static void resolve_player_bullet_hits(game_t *const game)
             enemy->hit_flash_remaining_seconds = ENEMY_HIT_FLASH_SECONDS;
             enemy->knockback_velocity = Vector2Add(
                 enemy->knockback_velocity,
-                Vector2Scale(vector2_safe_normalize(bullet->velocity),
+                Vector2Scale(pl_vector2_safe_normalize(bullet->velocity),
                              bullet->knockback));
             spawn_radial_burst(game, bullet->position, HIT_PARTICLE_COUNT,
                                COLOR_BLOOD);
@@ -1774,8 +1729,8 @@ static void update_camera(game_t *const game, const float delta_seconds)
     game->shake_magnitude = fmaxf(
         0.0f, game->shake_magnitude - SHAKE_DECAY_PER_SECOND * delta_seconds);
     game->shake_offset = (Vector2){
-        random_float_range(-1.0f, 1.0f) * game->shake_magnitude,
-        random_float_range(-1.0f, 1.0f) * game->shake_magnitude
+        pl_random_float_range(-1.0f, 1.0f) * game->shake_magnitude,
+        pl_random_float_range(-1.0f, 1.0f) * game->shake_magnitude
     };
 }
 
@@ -1992,7 +1947,7 @@ static void draw_cactus(const prop_t *const prop)
         const float angle = FULL_CIRCLE_RADIANS * (float)spine_index /
                             (float)CACTUS_SPINE_COUNT;
         const Vector2 spine_position = Vector2Add(
-            center, Vector2Scale(vector2_from_angle(angle),
+            center, Vector2Scale(pl_vector2_from_angle(angle),
                                  radius * CACTUS_INNER_RADIUS_FACTOR * HALF));
         DrawCircleV(spine_position, CACTUS_SPINE_RADIUS, COLOR_CACTUS_SPINE);
     }
@@ -2088,7 +2043,7 @@ static void draw_whiskey_pickup(const Vector2 center)
 static void draw_pistol_pickup(const Vector2 center)
 {
     const Vector2 barrel_direction =
-        vector2_from_angle(PISTOL_PICKUP_ANGLE_DEGREES * DEG2RAD);
+        pl_vector2_from_angle(PISTOL_PICKUP_ANGLE_DEGREES * DEG2RAD);
     const Vector2 cylinder_position = Vector2Subtract(
         center, Vector2Scale(barrel_direction, PISTOL_BARREL_LENGTH * HALF));
     draw_pistol_shape(cylinder_position, PISTOL_PICKUP_ANGLE_DEGREES);
@@ -2162,7 +2117,8 @@ static void draw_player(const player_t *const player)
     }
 
     const Vector2 position = player->position;
-    const Vector2 aim_direction = vector2_from_angle(player->aim_angle_radians);
+    const Vector2 aim_direction =
+        pl_vector2_from_angle(player->aim_angle_radians);
 
     draw_ground_shadow(position, PLAYER_SHADOW_OFFSET_Y, PLAYER_SHADOW_RADIUS_X,
                        PLAYER_SHADOW_RADIUS_Y);
@@ -2243,7 +2199,7 @@ static void draw_bandit(const enemy_t *const enemy)
 {
     const Vector2 position = enemy->position;
     const Vector2 facing_direction =
-        vector2_from_angle(enemy->facing_angle_radians);
+        pl_vector2_from_angle(enemy->facing_angle_radians);
     const bool is_flashing = enemy->hit_flash_remaining_seconds > 0.0f;
 
     draw_ground_shadow(position, PLAYER_SHADOW_OFFSET_Y, PLAYER_SHADOW_RADIUS_X,
@@ -2269,8 +2225,8 @@ static void draw_bandit(const enemy_t *const enemy)
 static void draw_snake(const enemy_t *const enemy)
 {
     const bool is_flashing = enemy->hit_flash_remaining_seconds > 0.0f;
-    const Vector2 forward = vector2_from_angle(enemy->facing_angle_radians);
-    const Vector2 side = vector2_perpendicular(forward);
+    const Vector2 forward = pl_vector2_from_angle(enemy->facing_angle_radians);
+    const Vector2 side = pl_vector2_perpendicular(forward);
 
     draw_ground_shadow(enemy->position, SNAKE_RADIUS, SNAKE_RADIUS,
                        SNAKE_RADIUS * HALF);

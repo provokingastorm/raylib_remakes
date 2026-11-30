@@ -24,11 +24,15 @@ if (NOT raylib_FOUND)
 	FetchContent_MakeAvailable(raylib)
 endif()
 
+# --- petelib: shared utility library layered on top of raylib --------------
+add_subdirectory(../petelib ${CMAKE_BINARY_DIR}/petelib)
+
 add_executable(dustbowl_outlaw
     src/dustbowl_outlaw.c
 )
 
-target_link_libraries(dustbowl_outlaw PRIVATE raylib)
+# petelib links raylib publicly, so raylib comes along with it.
+target_link_libraries(dustbowl_outlaw PRIVATE petelib)
 
 if (MSVC)
     target_compile_options(dustbowl_outlaw PRIVATE /W4 /wd4996)

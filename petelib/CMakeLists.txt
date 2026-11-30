@@ -1,0 +1,54 @@
+cmake_minimum_required(VERSION 3.8...4.4)
+project(petelib VERSION 0.1.0 LANGUAGES C)
+
+# petelib: small C99 utility library that sits between raylib and the games.
+#
+# Use it from a game's CMakeLists.txt (after raylib is available):
+#     add_subdirectory(../petelib ${CMAKE_BINARY_DIR}/petelib)
+#     target_link_libraries(my_game PRIVATE petelib)
+#
+# It can also be configured on its own, in which case it locates raylib the
+# same way the games do.
+
+# --- Locate raylib (skipped when a parent project already provides it) -----
+if (NOT TARGET raylib)
+	find_package(raylib QUIET)
+
+	if (NOT raylib_FOUND)
+		include(FetchContent)
+		set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+		set(BUILD_GAMES OFF CACHE BOOL "" FORCE)
+
+		FetchContent_Declare(
+			raylib
+			GIT_REPOSITORY https://github.com/raysan5/raylib.git
+			GIT_TAG 5.5
+			GIT_SHALLOW TRUE
+		)
+		FetchContent_MakeAvailable(raylib)
+	endif()
+endif()
+
+add_library(petelib STATIC
+    src/petelib_math.c
+    src/petelib_random.c
+    src/petelib_text.c
+)
+
+target_include_directories(petelib PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+# raylib is PUBLIC: petelib's header exposes raylib types (Vector2, Color).
+target_link_libraries(petelib PUBLIC raylib)
+
+set_target_properties(petelib PROPERTIES
+    C_STANDARD 99
+    C_STANDARD_REQUIRED ON
+)
+
+if (MSVC)
+    target_compile_options(petelib PRIVATE /W4 /wd4996)
+else()
+    target_compile_options(petelib PRIVATE -Wall -Wextra -Wpedantic)
+endif()
