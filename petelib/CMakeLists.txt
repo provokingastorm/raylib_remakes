@@ -30,6 +30,7 @@ if (NOT TARGET raylib)
 endif()
 
 add_library(petelib STATIC
+    src/petelib_behavior.c
     src/petelib_math.c
     src/petelib_random.c
     src/petelib_text.c
@@ -51,4 +52,26 @@ if (MSVC)
     target_compile_options(petelib PRIVATE /W4 /wd4996)
 else()
     target_compile_options(petelib PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+# --- Tests (off by default so games that include petelib skip them) --------
+option(PETELIB_BUILD_TESTS "Build petelib's test programs" OFF)
+
+if (PETELIB_BUILD_TESTS)
+    enable_testing()
+
+    add_executable(petelib_test_behavior tests/test_behavior.c)
+    target_link_libraries(petelib_test_behavior PRIVATE petelib)
+    set_target_properties(petelib_test_behavior PROPERTIES
+        C_STANDARD 99
+        C_STANDARD_REQUIRED ON
+    )
+    if (MSVC)
+        target_compile_options(petelib_test_behavior PRIVATE /W4)
+    else()
+        target_compile_options(petelib_test_behavior PRIVATE
+            -Wall -Wextra -Wpedantic)
+    endif()
+
+    add_test(NAME petelib_behavior COMMAND petelib_test_behavior)
 endif()
