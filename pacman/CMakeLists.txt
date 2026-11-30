@@ -94,7 +94,7 @@ endif()
 # ------------------------------------------------------------------------------
 
 add_executable(cyber_man
-    src/main.c
+    src/cyber_man.c
 )
 
 target_link_libraries(cyber_man PRIVATE raylib)

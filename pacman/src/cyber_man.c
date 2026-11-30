@@ -338,7 +338,8 @@
  * ========================================================================== */
 
 /* The order UP, LEFT, DOWN, RIGHT is also the classic ghost tie-break order. */
-typedef enum {
+typedef enum
+{
     DIRECTION_NONE = 0,
     DIRECTION_UP,
     DIRECTION_LEFT,
@@ -347,7 +348,8 @@ typedef enum {
     DIRECTION_COUNT
 } direction_type;
 
-typedef enum {
+typedef enum
+{
     TILE_EMPTY = 0,
     TILE_WALL,
     TILE_PELLET,
@@ -355,7 +357,8 @@ typedef enum {
     TILE_GHOST_DOOR
 } tile_type;
 
-typedef enum {
+typedef enum
+{
     GHOST_IDENTITY_BLINKY = 0,   /* red:     chases the player directly      */
     GHOST_IDENTITY_PINKY,        /* magenta: ambushes ahead of the player    */
     GHOST_IDENTITY_INKY,         /* cyan:    flanks using Blinky as a pivot  */
@@ -363,7 +366,8 @@ typedef enum {
     GHOST_IDENTITY_COUNT
 } ghost_identity_type;
 
-typedef enum {
+typedef enum
+{
     GHOST_STATE_IN_HOUSE = 0,    /* waiting (bobbing) inside the house       */
     GHOST_STATE_LEAVING_HOUSE,   /* walking out through the door             */
     GHOST_STATE_SCATTER,         /* heading for its home corner              */
@@ -372,12 +376,14 @@ typedef enum {
     GHOST_STATE_EATEN            /* eyes only, racing back to the house      */
 } ghost_state_type;
 
-typedef enum {
+typedef enum
+{
     GHOST_MODE_SCATTER = 0,
     GHOST_MODE_CHASE
 } ghost_mode_type;
 
-typedef enum {
+typedef enum
+{
     GAME_PHASE_TITLE = 0,
     GAME_PHASE_READY,
     GAME_PHASE_PLAYING,
@@ -386,26 +392,30 @@ typedef enum {
     GAME_PHASE_GAME_OVER
 } game_phase_type;
 
-typedef enum {
+typedef enum
+{
     ALIGN_LEFT = 0,
     ALIGN_CENTER,
     ALIGN_RIGHT
 } text_alignment_type;
 
-typedef struct {
+typedef struct
+{
     int column;
     int row;
 } tile_position_type;
 
 /* Shared movement state: an actor sits on `tile` and is `move_progress`
  * (0..1) of the way to the neighbouring tile in `current_direction`. */
-typedef struct {
+typedef struct
+{
     tile_position_type tile;
     direction_type current_direction;
     float move_progress;
 } actor_type;
 
-typedef struct {
+typedef struct
+{
     actor_type actor;
     direction_type desired_direction;   /* buffered steering input          */
     direction_type facing_direction;    /* last direction actually moved in */
@@ -414,7 +424,8 @@ typedef struct {
     Vector2 trail_positions[PLAYER_TRAIL_LENGTH];
 } player_type;
 
-typedef struct {
+typedef struct
+{
     actor_type actor;
     ghost_identity_type identity;
     ghost_state_type state;
@@ -422,18 +433,21 @@ typedef struct {
     bool is_reverse_pending;
 } ghost_type;
 
-typedef struct {
+typedef struct
+{
     Vector2 position_pixels;
     int points;
     float remaining_seconds;
 } score_popup_type;
 
-typedef struct {
+typedef struct
+{
     ghost_mode_type mode;
     float duration_seconds;
 } mode_schedule_entry_type;
 
-typedef struct {
+typedef struct
+{
     tile_type maze_tiles[MAZE_ROW_COUNT][MAZE_COLUMN_COUNT];
     int remaining_pellet_count;
 
@@ -603,7 +617,8 @@ static tile_position_type get_tile_offset_in_direction(const tile_position_type 
 
 static tile_type get_tile_type(const game_state_type *const game, const tile_position_type tile)
 {
-    if ((tile.row < 0) || (tile.row >= MAZE_ROW_COUNT)) {
+    if ((tile.row < 0) || (tile.row >= MAZE_ROW_COUNT))
+    {
         return TILE_WALL;
     }
     return game->maze_tiles[tile.row][wrap_column_index(tile.column)];
@@ -613,10 +628,12 @@ static tile_type get_tile_type(const game_state_type *const game, const tile_pos
 static bool is_tile_walkable(const game_state_type *const game, const tile_position_type tile, const bool can_pass_ghost_door)
 {
     const tile_type tile_kind = get_tile_type(game, tile);
-    if (tile_kind == TILE_WALL) {
+    if (tile_kind == TILE_WALL)
+    {
         return false;
     }
-    if (tile_kind == TILE_GHOST_DOOR) {
+    if (tile_kind == TILE_GHOST_DOOR)
+    {
         return can_pass_ghost_door;
     }
     return true;
@@ -639,7 +656,8 @@ static bool is_tile_in_tunnel(const tile_position_type tile)
 static bool is_wall_or_outside(const game_state_type *const game, const int column_index, const int row_index)
 {
     if ((column_index < 0) || (column_index >= MAZE_COLUMN_COUNT) ||
-        (row_index < 0) || (row_index >= MAZE_ROW_COUNT)) {
+        (row_index < 0) || (row_index >= MAZE_ROW_COUNT))
+    {
         return true;
     }
     return game->maze_tiles[row_index][column_index] == TILE_WALL;
@@ -684,7 +702,8 @@ static Vector2 get_actor_center_pixels(const actor_type *const actor)
 /* The tile the actor is closest to right now (used for pellet pickup). */
 static tile_position_type get_actor_nearest_tile(const actor_type *const actor)
 {
-    if ((actor->current_direction != DIRECTION_NONE) && (actor->move_progress >= ONE_HALF)) {
+    if ((actor->current_direction != DIRECTION_NONE) && (actor->move_progress >= ONE_HALF))
+    {
         return get_neighbor_tile_wrapped(actor->tile, actor->current_direction);
     }
     return actor->tile;
@@ -712,7 +731,8 @@ static bool advance_actor_until_tile_center(actor_type *const actor, float *cons
 {
     const float distance_to_next_tile = 1.0f - actor->move_progress;
 
-    if (*distance_budget_tiles < distance_to_next_tile) {
+    if (*distance_budget_tiles < distance_to_next_tile)
+    {
         actor->move_progress += *distance_budget_tiles;
         *distance_budget_tiles = 0.0f;
         return false;
@@ -728,7 +748,8 @@ static bool advance_actor_until_tile_center(actor_type *const actor, float *cons
  * visual jump: the "from" and "to" tiles swap and the progress is mirrored. */
 static void reverse_actor_mid_tile(actor_type *const actor)
 {
-    if (actor->current_direction == DIRECTION_NONE) {
+    if (actor->current_direction == DIRECTION_NONE)
+    {
         return;
     }
     actor->tile = get_neighbor_tile_wrapped(actor->tile, actor->current_direction);
@@ -770,10 +791,12 @@ static void add_score_points(game_state_type *const game, const int points)
 {
     game->score_points += points;
 
-    if (game->score_points > game->high_score_points) {
+    if (game->score_points > game->high_score_points)
+    {
         game->high_score_points = game->score_points;
     }
-    if (!game->is_extra_life_awarded && (game->score_points >= EXTRA_LIFE_SCORE_THRESHOLD_POINTS)) {
+    if (!game->is_extra_life_awarded && (game->score_points >= EXTRA_LIFE_SCORE_THRESHOLD_POINTS))
+    {
         game->is_extra_life_awarded = true;
         game->lives_remaining += 1;
     }
@@ -784,8 +807,10 @@ static void spawn_score_popup(game_state_type *const game, const Vector2 positio
 {
     score_popup_type *free_slot = &game->score_popups[0];
 
-    for (int popup_index = 0; popup_index < MAX_SCORE_POPUP_COUNT; ++popup_index) {
-        if (game->score_popups[popup_index].remaining_seconds <= 0.0f) {
+    for (int popup_index = 0; popup_index < MAX_SCORE_POPUP_COUNT; ++popup_index)
+    {
+        if (game->score_popups[popup_index].remaining_seconds <= 0.0f)
+        {
             free_slot = &game->score_popups[popup_index];
             break;
         }
@@ -798,9 +823,11 @@ static void spawn_score_popup(game_state_type *const game, const Vector2 positio
 
 static void update_score_popups(game_state_type *const game, const float delta_seconds)
 {
-    for (int popup_index = 0; popup_index < MAX_SCORE_POPUP_COUNT; ++popup_index) {
+    for (int popup_index = 0; popup_index < MAX_SCORE_POPUP_COUNT; ++popup_index)
+    {
         score_popup_type *const popup = &game->score_popups[popup_index];
-        if (popup->remaining_seconds > 0.0f) {
+        if (popup->remaining_seconds > 0.0f)
+        {
             popup->remaining_seconds -= delta_seconds;
             popup->position_pixels.y -= SCORE_POPUP_RISE_PIXELS_PER_SECOND * delta_seconds;
         }
@@ -816,13 +843,16 @@ static void load_maze(game_state_type *const game)
 {
     game->remaining_pellet_count = 0;
 
-    for (int row_index = 0; row_index < MAZE_ROW_COUNT; ++row_index) {
-        for (int column_index = 0; column_index < MAZE_COLUMN_COUNT; ++column_index) {
+    for (int row_index = 0; row_index < MAZE_ROW_COUNT; ++row_index)
+    {
+        for (int column_index = 0; column_index < MAZE_COLUMN_COUNT; ++column_index)
+        {
             const char template_character = maze_template_rows[row_index][column_index];
             const tile_position_type current_tile = { column_index, row_index };
             tile_type tile_kind = TILE_EMPTY;
 
-            switch (template_character) {
+            switch (template_character)
+            {
             case MAZE_CHAR_WALL:
                 tile_kind = TILE_WALL;
                 break;
@@ -888,13 +918,15 @@ static void reset_actors_to_spawn_positions(game_state_type *const game)
     player->trail_sample_timer_seconds = 0.0f;
 
     const Vector2 player_spawn_center = get_actor_center_pixels(&player->actor);
-    for (int trail_index = 0; trail_index < PLAYER_TRAIL_LENGTH; ++trail_index) {
+    for (int trail_index = 0; trail_index < PLAYER_TRAIL_LENGTH; ++trail_index)
+    {
         player->trail_positions[trail_index] = player_spawn_center;
     }
 
     reset_global_mode(game);
 
-    for (int ghost_index = 0; ghost_index < GHOST_IDENTITY_COUNT; ++ghost_index) {
+    for (int ghost_index = 0; ghost_index < GHOST_IDENTITY_COUNT; ++ghost_index)
+    {
         ghost_type *const ghost = &game->ghosts[ghost_index];
 
         ghost->identity = (ghost_identity_type)ghost_index;
@@ -903,11 +935,14 @@ static void reset_actors_to_spawn_positions(game_state_type *const game)
         ghost->is_reverse_pending = false;
         ghost->release_timer_seconds = ghost_release_delays_seconds[ghost_index];
 
-        if (ghost_index == GHOST_IDENTITY_BLINKY) {
+        if (ghost_index == GHOST_IDENTITY_BLINKY)
+        {
             /* Blinky starts outside the house, already on patrol. */
             ghost->state = get_ghost_state_for_mode(game->global_ghost_mode);
             ghost->actor.current_direction = GHOST_INITIAL_DIRECTION;
-        } else {
+        }
+        else
+        {
             ghost->state = GHOST_STATE_IN_HOUSE;
             ghost->actor.current_direction = DIRECTION_NONE;
         }
@@ -927,7 +962,8 @@ static void start_new_level(game_state_type *const game)
     load_maze(game);
     reset_actors_to_spawn_positions(game);
 
-    for (int popup_index = 0; popup_index < MAX_SCORE_POPUP_COUNT; ++popup_index) {
+    for (int popup_index = 0; popup_index < MAX_SCORE_POPUP_COUNT; ++popup_index)
+    {
         game->score_popups[popup_index].remaining_seconds = 0.0f;
     }
 
@@ -965,7 +1001,8 @@ static tile_position_type get_scatter_corner_tile(const ghost_identity_type iden
 {
     tile_position_type corner_tile;
 
-    switch (identity) {
+    switch (identity)
+    {
     case GHOST_IDENTITY_BLINKY:
         corner_tile.column = MAZE_COLUMN_COUNT - 2;
         corner_tile.row = 0;
@@ -996,11 +1033,13 @@ static tile_position_type get_chase_target_tile(const game_state_type *const gam
                                                 ? player_actor->current_direction
                                                 : game->player.facing_direction;
 
-    switch (ghost->identity) {
+    switch (ghost->identity)
+    {
     case GHOST_IDENTITY_PINKY:
         return get_tile_offset_in_direction(player_tile, player_direction, PINKY_LOOKAHEAD_TILES);
 
-    case GHOST_IDENTITY_INKY: {
+    case GHOST_IDENTITY_INKY:
+    {
         /* Take the tile just ahead of the player, then double the vector
          * from Blinky to that tile. */
         const tile_position_type pivot_tile = get_tile_offset_in_direction(player_tile, player_direction, INKY_PIVOT_LOOKAHEAD_TILES);
@@ -1011,7 +1050,8 @@ static tile_position_type get_chase_target_tile(const game_state_type *const gam
         return target_tile;
     }
 
-    case GHOST_IDENTITY_CLYDE: {
+    case GHOST_IDENTITY_CLYDE:
+    {
         /* Chases from afar, but runs home once he gets too close. */
         const int column_difference = ghost->actor.tile.column - player_tile.column;
         const int row_difference = ghost->actor.tile.row - player_tile.row;
@@ -1038,8 +1078,10 @@ static direction_type choose_direction_toward_house_by_path(const game_state_typ
     int queue_head_index = 0;
     int queue_tail_index = 0;
 
-    for (int row_index = 0; row_index < MAZE_ROW_COUNT; ++row_index) {
-        for (int column_index = 0; column_index < MAZE_COLUMN_COUNT; ++column_index) {
+    for (int row_index = 0; row_index < MAZE_ROW_COUNT; ++row_index)
+    {
+        for (int column_index = 0; column_index < MAZE_COLUMN_COUNT; ++column_index)
+        {
             distance_field[row_index][column_index] = UNREACHED_DISTANCE;
         }
     }
@@ -1048,16 +1090,20 @@ static direction_type choose_direction_toward_house_by_path(const game_state_typ
     distance_field[house_tile.row][house_tile.column] = 0;
     search_queue[queue_tail_index++] = house_tile;
 
-    while (queue_head_index < queue_tail_index) {
+    while (queue_head_index < queue_tail_index)
+    {
         const tile_position_type current_tile = search_queue[queue_head_index++];
         const int current_distance = distance_field[current_tile.row][current_tile.column];
 
-        for (int direction_index = DIRECTION_UP; direction_index < DIRECTION_COUNT; ++direction_index) {
+        for (int direction_index = DIRECTION_UP; direction_index < DIRECTION_COUNT; ++direction_index)
+        {
             const tile_position_type neighbor_tile = get_neighbor_tile_wrapped(current_tile, (direction_type)direction_index);
-            if (!is_tile_walkable(game, neighbor_tile, true)) {
+            if (!is_tile_walkable(game, neighbor_tile, true))
+            {
                 continue;
             }
-            if (distance_field[neighbor_tile.row][neighbor_tile.column] != UNREACHED_DISTANCE) {
+            if (distance_field[neighbor_tile.row][neighbor_tile.column] != UNREACHED_DISTANCE)
+            {
                 continue;
             }
             distance_field[neighbor_tile.row][neighbor_tile.column] = current_distance + 1;
@@ -1068,13 +1114,16 @@ static direction_type choose_direction_toward_house_by_path(const game_state_typ
     direction_type best_direction = DIRECTION_NONE;
     int best_distance = INT_MAX;
 
-    for (int direction_index = DIRECTION_UP; direction_index < DIRECTION_COUNT; ++direction_index) {
+    for (int direction_index = DIRECTION_UP; direction_index < DIRECTION_COUNT; ++direction_index)
+    {
         const tile_position_type neighbor_tile = get_neighbor_tile_wrapped(from_tile, (direction_type)direction_index);
-        if (!is_tile_walkable(game, neighbor_tile, true)) {
+        if (!is_tile_walkable(game, neighbor_tile, true))
+        {
             continue;
         }
         const int neighbor_distance = distance_field[neighbor_tile.row][neighbor_tile.column];
-        if ((neighbor_distance != UNREACHED_DISTANCE) && (neighbor_distance < best_distance)) {
+        if ((neighbor_distance != UNREACHED_DISTANCE) && (neighbor_distance < best_distance))
+        {
             best_distance = neighbor_distance;
             best_direction = (direction_type)direction_index;
         }
@@ -1092,7 +1141,8 @@ static direction_type choose_ghost_direction(const game_state_type *const game, 
 {
     const actor_type *const actor = &ghost->actor;
 
-    if (ghost->state == GHOST_STATE_EATEN) {
+    if (ghost->state == GHOST_STATE_EATEN)
+    {
         return choose_direction_toward_house_by_path(game, actor->tile);
     }
 
@@ -1102,11 +1152,16 @@ static direction_type choose_ghost_direction(const game_state_type *const game, 
                                                    : opposite_directions[actor->current_direction];
 
     tile_position_type target_tile = actor->tile;
-    if (ghost->state == GHOST_STATE_LEAVING_HOUSE) {
+    if (ghost->state == GHOST_STATE_LEAVING_HOUSE)
+    {
         target_tile = game->ghost_house_exit_tile;
-    } else if (ghost->state == GHOST_STATE_SCATTER) {
+    }
+    else if (ghost->state == GHOST_STATE_SCATTER)
+    {
         target_tile = get_scatter_corner_tile(ghost->identity);
-    } else if (ghost->state == GHOST_STATE_CHASE) {
+    }
+    else if (ghost->state == GHOST_STATE_CHASE)
+    {
         target_tile = get_chase_target_tile(game, ghost);
     }
 
@@ -1115,12 +1170,15 @@ static direction_type choose_ghost_direction(const game_state_type *const game, 
     direction_type best_direction = DIRECTION_NONE;
     int best_distance_squared = INT_MAX;
 
-    for (int direction_index = DIRECTION_UP; direction_index < DIRECTION_COUNT; ++direction_index) {
+    for (int direction_index = DIRECTION_UP; direction_index < DIRECTION_COUNT; ++direction_index)
+    {
         const direction_type candidate_direction = (direction_type)direction_index;
-        if (candidate_direction == forbidden_direction) {
+        if (candidate_direction == forbidden_direction)
+        {
             continue;
         }
-        if (!is_direction_open(game, actor->tile, candidate_direction, can_pass_ghost_door)) {
+        if (!is_direction_open(game, actor->tile, candidate_direction, can_pass_ghost_door))
+        {
             continue;
         }
 
@@ -1131,19 +1189,22 @@ static direction_type choose_ghost_direction(const game_state_type *const game, 
         const int row_difference = next_tile.row - target_tile.row;
         const int distance_squared = column_difference * column_difference + row_difference * row_difference;
 
-        if (distance_squared < best_distance_squared) {
+        if (distance_squared < best_distance_squared)
+        {
             best_distance_squared = distance_squared;
             best_direction = candidate_direction;
         }
     }
 
-    if ((ghost->state == GHOST_STATE_FRIGHTENED) && (legal_direction_count > 0)) {
+    if ((ghost->state == GHOST_STATE_FRIGHTENED) && (legal_direction_count > 0))
+    {
         return legal_directions[GetRandomValue(0, legal_direction_count - 1)];
     }
 
     /* Dead end: the only way out is back where we came from. */
     if ((best_direction == DIRECTION_NONE) && (forbidden_direction != DIRECTION_NONE) &&
-        is_direction_open(game, actor->tile, forbidden_direction, can_pass_ghost_door)) {
+        is_direction_open(game, actor->tile, forbidden_direction, can_pass_ghost_door))
+    {
         return forbidden_direction;
     }
     return best_direction;
@@ -1155,17 +1216,21 @@ static void handle_ghost_arrival(game_state_type *const game, ghost_type *const 
 {
     actor_type *const actor = &ghost->actor;
 
-    if ((ghost->state == GHOST_STATE_LEAVING_HOUSE) && is_same_tile(actor->tile, game->ghost_house_exit_tile)) {
+    if ((ghost->state == GHOST_STATE_LEAVING_HOUSE) && is_same_tile(actor->tile, game->ghost_house_exit_tile))
+    {
         /* Made it outside: join the current global mode. */
         ghost->state = get_ghost_state_for_mode(game->global_ghost_mode);
-    } else if ((ghost->state == GHOST_STATE_EATEN) && is_same_tile(actor->tile, game->ghost_house_center_tile)) {
+    }
+    else if ((ghost->state == GHOST_STATE_EATEN) && is_same_tile(actor->tile, game->ghost_house_center_tile))
+    {
         /* Revived: forget the incoming direction so it may head straight up. */
         ghost->state = GHOST_STATE_LEAVING_HOUSE;
         actor->current_direction = DIRECTION_NONE;
     }
 
     if (ghost->is_reverse_pending && is_ghost_state_roaming(ghost->state) &&
-        (actor->current_direction != DIRECTION_NONE)) {
+        (actor->current_direction != DIRECTION_NONE))
+    {
         ghost->is_reverse_pending = false;
         actor->current_direction = opposite_directions[actor->current_direction];
         return;
@@ -1176,7 +1241,8 @@ static void handle_ghost_arrival(game_state_type *const game, ghost_type *const 
 
 static float get_ghost_speed_tiles_per_second(const game_state_type *const game, const ghost_type *const ghost)
 {
-    switch (ghost->state) {
+    switch (ghost->state)
+    {
     case GHOST_STATE_EATEN:
         return GHOST_EATEN_SPEED_TILES_PER_SECOND;
     case GHOST_STATE_LEAVING_HOUSE:
@@ -1187,7 +1253,8 @@ static float get_ghost_speed_tiles_per_second(const game_state_type *const game,
         break;
     }
 
-    if (is_tile_in_tunnel(ghost->actor.tile)) {
+    if (is_tile_in_tunnel(ghost->actor.tile))
+    {
         return GHOST_TUNNEL_SPEED_TILES_PER_SECOND;
     }
     return GHOST_BASE_SPEED_TILES_PER_SECOND * get_level_speed_multiplier(game->level_number);
@@ -1197,9 +1264,11 @@ static void update_ghost(game_state_type *const game, ghost_type *const ghost, c
 {
     actor_type *const actor = &ghost->actor;
 
-    if (ghost->state == GHOST_STATE_IN_HOUSE) {
+    if (ghost->state == GHOST_STATE_IN_HOUSE)
+    {
         ghost->release_timer_seconds -= delta_seconds;
-        if (ghost->release_timer_seconds <= 0.0f) {
+        if (ghost->release_timer_seconds <= 0.0f)
+        {
             ghost->state = GHOST_STATE_LEAVING_HOUSE;
             actor->current_direction = DIRECTION_NONE;
         }
@@ -1208,16 +1277,20 @@ static void update_ghost(game_state_type *const game, ghost_type *const ghost, c
 
     float distance_budget_tiles = get_ghost_speed_tiles_per_second(game, ghost) * delta_seconds;
 
-    while (distance_budget_tiles > 0.0f) {
-        if (actor->current_direction == DIRECTION_NONE) {
+    while (distance_budget_tiles > 0.0f)
+    {
+        if (actor->current_direction == DIRECTION_NONE)
+        {
             actor->current_direction = choose_ghost_direction(game, ghost);
-            if (actor->current_direction == DIRECTION_NONE) {
+            if (actor->current_direction == DIRECTION_NONE)
+            {
                 break;
             }
         }
 
         const bool has_arrived = advance_actor_until_tile_center(actor, &distance_budget_tiles);
-        if (!has_arrived) {
+        if (!has_arrived)
+        {
             break;
         }
         handle_ghost_arrival(game, ghost);
@@ -1231,16 +1304,20 @@ static void update_ghost(game_state_type *const game, ghost_type *const ghost, c
 /* Buffers the most recent steering key press. */
 static void read_player_input(player_type *const player)
 {
-    if (IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W)) {
+    if (IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W))
+    {
         player->desired_direction = DIRECTION_UP;
     }
-    if (IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_A)) {
+    if (IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_A))
+    {
         player->desired_direction = DIRECTION_LEFT;
     }
-    if (IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S)) {
+    if (IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S))
+    {
         player->desired_direction = DIRECTION_DOWN;
     }
-    if (IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_D)) {
+    if (IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_D))
+    {
         player->desired_direction = DIRECTION_RIGHT;
     }
 }
@@ -1249,12 +1326,14 @@ static void read_player_input(player_type *const player)
 static void update_player_trail(player_type *const player, const float delta_seconds)
 {
     player->trail_sample_timer_seconds += delta_seconds;
-    if (player->trail_sample_timer_seconds < PLAYER_TRAIL_SAMPLE_INTERVAL_SECONDS) {
+    if (player->trail_sample_timer_seconds < PLAYER_TRAIL_SAMPLE_INTERVAL_SECONDS)
+    {
         return;
     }
     player->trail_sample_timer_seconds = 0.0f;
 
-    for (int trail_index = PLAYER_TRAIL_LENGTH - 1; trail_index > 0; --trail_index) {
+    for (int trail_index = PLAYER_TRAIL_LENGTH - 1; trail_index > 0; --trail_index)
+    {
         player->trail_positions[trail_index] = player->trail_positions[trail_index - 1];
     }
     player->trail_positions[0] = get_actor_center_pixels(&player->actor);
@@ -1269,7 +1348,8 @@ static void update_player(game_state_type *const game, const float delta_seconds
 
     /* Reversing is allowed at any moment, even between two tiles. */
     if ((actor->current_direction != DIRECTION_NONE) &&
-        (player->desired_direction == opposite_directions[actor->current_direction])) {
+        (player->desired_direction == opposite_directions[actor->current_direction]))
+    {
         reverse_actor_mid_tile(actor);
     }
 
@@ -1277,12 +1357,15 @@ static void update_player(game_state_type *const game, const float delta_seconds
                                                 get_level_speed_multiplier(game->level_number) * delta_seconds;
     float distance_budget_tiles = initial_distance_budget_tiles;
 
-    while (distance_budget_tiles > 0.0f) {
-        if (actor->current_direction == DIRECTION_NONE) {
+    while (distance_budget_tiles > 0.0f)
+    {
+        if (actor->current_direction == DIRECTION_NONE)
+        {
             /* Standing still against a wall: start moving if a turn opens up. */
             const bool can_start_moving = (player->desired_direction != DIRECTION_NONE) &&
                                           is_direction_open(game, actor->tile, player->desired_direction, false);
-            if (!can_start_moving) {
+            if (!can_start_moving)
+            {
                 break;
             }
             actor->current_direction = player->desired_direction;
@@ -1291,7 +1374,8 @@ static void update_player(game_state_type *const game, const float delta_seconds
         player->facing_direction = actor->current_direction;
 
         const bool has_arrived = advance_actor_until_tile_center(actor, &distance_budget_tiles);
-        if (!has_arrived) {
+        if (!has_arrived)
+        {
             break;
         }
 
@@ -1299,9 +1383,12 @@ static void update_player(game_state_type *const game, const float delta_seconds
          * going, otherwise stop at the wall. */
         const bool can_turn = (player->desired_direction != DIRECTION_NONE) &&
                               is_direction_open(game, actor->tile, player->desired_direction, false);
-        if (can_turn) {
+        if (can_turn)
+        {
             actor->current_direction = player->desired_direction;
-        } else if (!is_direction_open(game, actor->tile, actor->current_direction, false)) {
+        }
+        else if (!is_direction_open(game, actor->tile, actor->current_direction, false))
+        {
             actor->current_direction = DIRECTION_NONE;
         }
     }
@@ -1320,9 +1407,11 @@ static void trigger_frightened_mode(game_state_type *const game)
     game->frightened_timer_seconds = get_frightened_duration_seconds(game->level_number);
     game->next_ghost_eaten_score_points = GHOST_EATEN_BASE_SCORE_POINTS;
 
-    for (int ghost_index = 0; ghost_index < GHOST_IDENTITY_COUNT; ++ghost_index) {
+    for (int ghost_index = 0; ghost_index < GHOST_IDENTITY_COUNT; ++ghost_index)
+    {
         ghost_type *const ghost = &game->ghosts[ghost_index];
-        if (is_ghost_state_roaming(ghost->state)) {
+        if (is_ghost_state_roaming(ghost->state))
+        {
             ghost->state = GHOST_STATE_FRIGHTENED;
             ghost->is_reverse_pending = true;
         }
@@ -1331,19 +1420,23 @@ static void trigger_frightened_mode(game_state_type *const game)
 
 static void update_frightened_timer(game_state_type *const game, const float delta_seconds)
 {
-    if (game->frightened_timer_seconds <= 0.0f) {
+    if (game->frightened_timer_seconds <= 0.0f)
+    {
         return;
     }
 
     game->frightened_timer_seconds -= delta_seconds;
-    if (game->frightened_timer_seconds > 0.0f) {
+    if (game->frightened_timer_seconds > 0.0f)
+    {
         return;
     }
 
     game->frightened_timer_seconds = 0.0f;
-    for (int ghost_index = 0; ghost_index < GHOST_IDENTITY_COUNT; ++ghost_index) {
+    for (int ghost_index = 0; ghost_index < GHOST_IDENTITY_COUNT; ++ghost_index)
+    {
         ghost_type *const ghost = &game->ghosts[ghost_index];
-        if (ghost->state == GHOST_STATE_FRIGHTENED) {
+        if (ghost->state == GHOST_STATE_FRIGHTENED)
+        {
             ghost->state = get_ghost_state_for_mode(game->global_ghost_mode);
         }
     }
@@ -1352,24 +1445,29 @@ static void update_frightened_timer(game_state_type *const game, const float del
 /* Advances the scatter / chase schedule (paused while ghosts are frightened). */
 static void update_global_mode(game_state_type *const game, const float delta_seconds)
 {
-    if (game->frightened_timer_seconds > 0.0f) {
+    if (game->frightened_timer_seconds > 0.0f)
+    {
         return;
     }
 
     game->mode_timer_seconds -= delta_seconds;
-    if (game->mode_timer_seconds > 0.0f) {
+    if (game->mode_timer_seconds > 0.0f)
+    {
         return;
     }
 
-    if ((game->mode_schedule_index + 1) < MODE_SCHEDULE_ENTRY_COUNT) {
+    if ((game->mode_schedule_index + 1) < MODE_SCHEDULE_ENTRY_COUNT)
+    {
         game->mode_schedule_index += 1;
     }
     game->global_ghost_mode = mode_schedule[game->mode_schedule_index].mode;
     game->mode_timer_seconds = mode_schedule[game->mode_schedule_index].duration_seconds;
 
-    for (int ghost_index = 0; ghost_index < GHOST_IDENTITY_COUNT; ++ghost_index) {
+    for (int ghost_index = 0; ghost_index < GHOST_IDENTITY_COUNT; ++ghost_index)
+    {
         ghost_type *const ghost = &game->ghosts[ghost_index];
-        if ((ghost->state == GHOST_STATE_SCATTER) || (ghost->state == GHOST_STATE_CHASE)) {
+        if ((ghost->state == GHOST_STATE_SCATTER) || (ghost->state == GHOST_STATE_CHASE))
+        {
             ghost->state = get_ghost_state_for_mode(game->global_ghost_mode);
             ghost->is_reverse_pending = true;
         }
@@ -1382,11 +1480,14 @@ static void consume_pellet_under_player(game_state_type *const game)
     const tile_position_type nearest_tile = get_actor_nearest_tile(&game->player.actor);
     tile_type *const tile_cell = &game->maze_tiles[nearest_tile.row][wrap_column_index(nearest_tile.column)];
 
-    if (*tile_cell == TILE_PELLET) {
+    if (*tile_cell == TILE_PELLET)
+    {
         *tile_cell = TILE_EMPTY;
         game->remaining_pellet_count -= 1;
         add_score_points(game, PELLET_SCORE_POINTS);
-    } else if (*tile_cell == TILE_POWER_PELLET) {
+    }
+    else if (*tile_cell == TILE_POWER_PELLET)
+    {
         *tile_cell = TILE_EMPTY;
         game->remaining_pellet_count -= 1;
         add_score_points(game, POWER_PELLET_SCORE_POINTS);
@@ -1397,17 +1498,21 @@ static void consume_pellet_under_player(game_state_type *const game)
 /* Player vs. ghost contact: eat frightened ghosts, die to the others. */
 static void resolve_ghost_collisions(game_state_type *const game)
 {
-    for (int ghost_index = 0; ghost_index < GHOST_IDENTITY_COUNT; ++ghost_index) {
+    for (int ghost_index = 0; ghost_index < GHOST_IDENTITY_COUNT; ++ghost_index)
+    {
         ghost_type *const ghost = &game->ghosts[ghost_index];
 
-        if (!is_ghost_state_roaming(ghost->state)) {
+        if (!is_ghost_state_roaming(ghost->state))
+        {
             continue;
         }
-        if (get_actor_distance_in_tiles(&game->player.actor, &ghost->actor) > COLLISION_DISTANCE_TILES) {
+        if (get_actor_distance_in_tiles(&game->player.actor, &ghost->actor) > COLLISION_DISTANCE_TILES)
+        {
             continue;
         }
 
-        if (ghost->state == GHOST_STATE_FRIGHTENED) {
+        if (ghost->state == GHOST_STATE_FRIGHTENED)
+        {
             ghost->state = GHOST_STATE_EATEN;
             ghost->is_reverse_pending = false;
 
@@ -1418,7 +1523,9 @@ static void resolve_ghost_collisions(game_state_type *const game)
             game->next_ghost_eaten_score_points = (multiplied_score > GHOST_EATEN_MAX_SCORE_POINTS)
                                                       ? GHOST_EATEN_MAX_SCORE_POINTS
                                                       : multiplied_score;
-        } else {
+        }
+        else
+        {
             game->phase = GAME_PHASE_PLAYER_DYING;
             game->phase_timer_seconds = PLAYER_DEATH_DURATION_SECONDS;
             return;
@@ -1434,12 +1541,14 @@ static void update_playing(game_state_type *const game, const float delta_second
     update_player(game, delta_seconds);
     update_player_trail(&game->player, delta_seconds);
 
-    for (int ghost_index = 0; ghost_index < GHOST_IDENTITY_COUNT; ++ghost_index) {
+    for (int ghost_index = 0; ghost_index < GHOST_IDENTITY_COUNT; ++ghost_index)
+    {
         update_ghost(game, &game->ghosts[ghost_index], delta_seconds);
     }
 
     consume_pellet_under_player(game);
-    if (game->remaining_pellet_count <= 0) {
+    if (game->remaining_pellet_count <= 0)
+    {
         game->phase = GAME_PHASE_LEVEL_COMPLETE;
         game->phase_timer_seconds = LEVEL_COMPLETE_DURATION_SECONDS;
         return;
@@ -1456,37 +1565,46 @@ static void update_game(game_state_type *const game, const float delta_seconds)
     game->animation_clock_seconds += delta_seconds;
     update_score_popups(game, delta_seconds);
 
-    switch (game->phase) {
+    switch (game->phase)
+    {
     case GAME_PHASE_TITLE:
-        if (is_confirm_pressed) {
+        if (is_confirm_pressed)
+        {
             start_new_game(game);
         }
         break;
 
     case GAME_PHASE_READY:
         game->phase_timer_seconds -= delta_seconds;
-        if (game->phase_timer_seconds <= 0.0f) {
+        if (game->phase_timer_seconds <= 0.0f)
+        {
             game->phase = GAME_PHASE_PLAYING;
         }
         break;
 
     case GAME_PHASE_PLAYING:
-        if (IsKeyPressed(KEY_P)) {
+        if (IsKeyPressed(KEY_P))
+        {
             game->is_paused = !game->is_paused;
         }
-        if (!game->is_paused) {
+        if (!game->is_paused)
+        {
             update_playing(game, delta_seconds);
         }
         break;
 
     case GAME_PHASE_PLAYER_DYING:
         game->phase_timer_seconds -= delta_seconds;
-        if (game->phase_timer_seconds <= 0.0f) {
+        if (game->phase_timer_seconds <= 0.0f)
+        {
             game->lives_remaining -= 1;
-            if (game->lives_remaining > 0) {
+            if (game->lives_remaining > 0)
+            {
                 reset_actors_to_spawn_positions(game);
                 begin_ready_phase(game);
-            } else {
+            }
+            else
+            {
                 game->phase = GAME_PHASE_GAME_OVER;
             }
         }
@@ -1494,14 +1612,16 @@ static void update_game(game_state_type *const game, const float delta_seconds)
 
     case GAME_PHASE_LEVEL_COMPLETE:
         game->phase_timer_seconds -= delta_seconds;
-        if (game->phase_timer_seconds <= 0.0f) {
+        if (game->phase_timer_seconds <= 0.0f)
+        {
             game->level_number += 1;
             start_new_level(game);
         }
         break;
 
     case GAME_PHASE_GAME_OVER:
-        if (is_confirm_pressed) {
+        if (is_confirm_pressed)
+        {
             game->phase = GAME_PHASE_TITLE;
         }
         break;
@@ -1516,7 +1636,8 @@ static void update_game(game_state_type *const game, const float delta_seconds)
 static void draw_glow_circle(const Vector2 center_pixels, const float core_radius_pixels, const Color glow_color, const float intensity)
 {
     BeginBlendMode(BLEND_ADDITIVE);
-    for (int layer_index = 1; layer_index <= GLOW_LAYER_COUNT; ++layer_index) {
+    for (int layer_index = 1; layer_index <= GLOW_LAYER_COUNT; ++layer_index)
+    {
         const float layer_ratio = (float)layer_index / (float)GLOW_LAYER_COUNT;
         const float layer_radius = core_radius_pixels + GLOW_MAX_SPREAD_PIXELS * layer_ratio;
         const float layer_alpha = intensity * GLOW_BASE_ALPHA * (1.0f - layer_ratio);
@@ -1566,7 +1687,8 @@ static void draw_glitch_text(const char *const text, const int center_x_pixels, 
 
 static Color get_ghost_body_color(const ghost_identity_type identity)
 {
-    switch (identity) {
+    switch (identity)
+    {
     case GHOST_IDENTITY_BLINKY:
         return COLOR_NEON_RED;
     case GHOST_IDENTITY_PINKY:
@@ -1589,7 +1711,8 @@ static void draw_city_skyline(const float clock_seconds)
     int building_left_x_pixels = 0;
     unsigned int building_index = 0;
 
-    while (building_left_x_pixels < WINDOW_WIDTH_PIXELS) {
+    while (building_left_x_pixels < WINDOW_WIDTH_PIXELS)
+    {
         const unsigned int building_hash = hash_unsigned(building_index);
         const int building_width_pixels = SKYLINE_MIN_BUILDING_WIDTH_PIXELS +
                                           (int)(building_hash % SKYLINE_BUILDING_WIDTH_VARIATION);
@@ -1604,16 +1727,19 @@ static void draw_city_skyline(const float clock_seconds)
         /* Lit windows; a few of them blink. */
         for (int window_y_pixels = building_top_y_pixels + SKYLINE_WINDOW_MARGIN_PIXELS;
              window_y_pixels + SKYLINE_WINDOW_SIZE_PIXELS < HUD_TOP_HEIGHT_PIXELS;
-             window_y_pixels += SKYLINE_WINDOW_STEP_PIXELS) {
+             window_y_pixels += SKYLINE_WINDOW_STEP_PIXELS)
+        {
             for (int window_x_pixels = building_left_x_pixels + SKYLINE_WINDOW_MARGIN_PIXELS;
                  window_x_pixels + SKYLINE_WINDOW_SIZE_PIXELS < building_left_x_pixels + building_width_pixels;
-                 window_x_pixels += SKYLINE_WINDOW_STEP_PIXELS) {
+                 window_x_pixels += SKYLINE_WINDOW_STEP_PIXELS)
+            {
                 const unsigned int window_hash = hash_unsigned(building_hash +
                                                                (unsigned int)window_x_pixels * HASH_WINDOW_X_SALT +
                                                                (unsigned int)window_y_pixels * HASH_WINDOW_Y_SALT);
                 const bool is_lit = (window_hash % SKYLINE_WINDOW_LIT_DIVISOR) < SKYLINE_WINDOW_LIT_THRESHOLD;
                 const bool is_blinking = (window_hash % SKYLINE_WINDOW_BLINK_DIVISOR) == 0u;
-                if (is_lit && (!is_blinking || is_flash_on(clock_seconds, SKYLINE_WINDOW_BLINK_RATE_HZ))) {
+                if (is_lit && (!is_blinking || is_flash_on(clock_seconds, SKYLINE_WINDOW_BLINK_RATE_HZ)))
+                {
                     const Color window_color = (window_hash & 1u) ? COLOR_NEON_YELLOW : COLOR_NEON_CYAN;
                     DrawRectangle(window_x_pixels, window_y_pixels, SKYLINE_WINDOW_SIZE_PIXELS, SKYLINE_WINDOW_SIZE_PIXELS, Fade(window_color, SKYLINE_WINDOW_ALPHA));
                 }
@@ -1635,10 +1761,12 @@ static void draw_background(const float clock_seconds)
     const Color grid_color = Fade(COLOR_NEON_PURPLE, GRID_LINE_ALPHA);
 
     BeginBlendMode(BLEND_ADDITIVE);
-    for (int line_x_pixels = 0; line_x_pixels <= WINDOW_WIDTH_PIXELS; line_x_pixels += GRID_SPACING_PIXELS) {
+    for (int line_x_pixels = 0; line_x_pixels <= WINDOW_WIDTH_PIXELS; line_x_pixels += GRID_SPACING_PIXELS)
+    {
         DrawLine(line_x_pixels, 0, line_x_pixels, WINDOW_HEIGHT_PIXELS, grid_color);
     }
-    for (int line_y_pixels = -GRID_SPACING_PIXELS; line_y_pixels <= WINDOW_HEIGHT_PIXELS; line_y_pixels += GRID_SPACING_PIXELS) {
+    for (int line_y_pixels = -GRID_SPACING_PIXELS; line_y_pixels <= WINDOW_HEIGHT_PIXELS; line_y_pixels += GRID_SPACING_PIXELS)
+    {
         const int scrolled_y_pixels = line_y_pixels + scroll_offset_pixels;
         DrawLine(0, scrolled_y_pixels, WINDOW_WIDTH_PIXELS, scrolled_y_pixels, grid_color);
     }
@@ -1666,9 +1794,12 @@ static void draw_maze_walls(const game_state_type *const game)
     const float brightness = lerp_float(WALL_PULSE_MIN_BRIGHTNESS, 1.0f, pulse_ratio);
 
     /* Pass 1: dark filled wall blocks. */
-    for (int row_index = 0; row_index < MAZE_ROW_COUNT; ++row_index) {
-        for (int column_index = 0; column_index < MAZE_COLUMN_COUNT; ++column_index) {
-            if (game->maze_tiles[row_index][column_index] == TILE_WALL) {
+    for (int row_index = 0; row_index < MAZE_ROW_COUNT; ++row_index)
+    {
+        for (int column_index = 0; column_index < MAZE_COLUMN_COUNT; ++column_index)
+        {
+            if (game->maze_tiles[row_index][column_index] == TILE_WALL)
+            {
                 DrawRectangle(MAZE_ORIGIN_X_PIXELS + column_index * TILE_SIZE_PIXELS,
                               MAZE_ORIGIN_Y_PIXELS + row_index * TILE_SIZE_PIXELS,
                               TILE_SIZE_PIXELS, TILE_SIZE_PIXELS, COLOR_WALL_FILL);
@@ -1679,12 +1810,15 @@ static void draw_maze_walls(const game_state_type *const game)
     /* Pass 2: neon outlines, only where a wall borders open space. Colors
      * blend from cyan (top) to magenta (bottom). */
     BeginBlendMode(BLEND_ADDITIVE);
-    for (int row_index = 0; row_index < MAZE_ROW_COUNT; ++row_index) {
+    for (int row_index = 0; row_index < MAZE_ROW_COUNT; ++row_index)
+    {
         const float row_ratio = (float)row_index / (float)(MAZE_ROW_COUNT - 1);
         const Color edge_color = is_flashing_white ? COLOR_NEON_WHITE : lerp_color(COLOR_NEON_CYAN, COLOR_NEON_MAGENTA, row_ratio);
 
-        for (int column_index = 0; column_index < MAZE_COLUMN_COUNT; ++column_index) {
-            if (game->maze_tiles[row_index][column_index] != TILE_WALL) {
+        for (int column_index = 0; column_index < MAZE_COLUMN_COUNT; ++column_index)
+        {
+            if (game->maze_tiles[row_index][column_index] != TILE_WALL)
+            {
                 continue;
             }
 
@@ -1693,16 +1827,20 @@ static void draw_maze_walls(const game_state_type *const game)
             const float right_x = left_x + TILE_SIZE_PIXELS_FLOAT;
             const float bottom_y = top_y + TILE_SIZE_PIXELS_FLOAT;
 
-            if (!is_wall_or_outside(game, column_index, row_index - 1)) {
+            if (!is_wall_or_outside(game, column_index, row_index - 1))
+            {
                 draw_neon_edge((Vector2){ left_x, top_y }, (Vector2){ right_x, top_y }, edge_color, brightness);
             }
-            if (!is_wall_or_outside(game, column_index, row_index + 1)) {
+            if (!is_wall_or_outside(game, column_index, row_index + 1))
+            {
                 draw_neon_edge((Vector2){ left_x, bottom_y }, (Vector2){ right_x, bottom_y }, edge_color, brightness);
             }
-            if (!is_wall_or_outside(game, column_index - 1, row_index)) {
+            if (!is_wall_or_outside(game, column_index - 1, row_index))
+            {
                 draw_neon_edge((Vector2){ left_x, top_y }, (Vector2){ left_x, bottom_y }, edge_color, brightness);
             }
-            if (!is_wall_or_outside(game, column_index + 1, row_index)) {
+            if (!is_wall_or_outside(game, column_index + 1, row_index))
+            {
                 draw_neon_edge((Vector2){ right_x, top_y }, (Vector2){ right_x, bottom_y }, edge_color, brightness);
             }
         }
@@ -1711,9 +1849,12 @@ static void draw_maze_walls(const game_state_type *const game)
     /* Ghost door: a pulsing magenta laser gate. */
     const float door_pulse_ratio = ONE_HALF + ONE_HALF * sinf(clock_seconds * GHOST_DOOR_PULSE_SPEED);
     const float door_alpha = lerp_float(GHOST_DOOR_MIN_ALPHA, 1.0f, door_pulse_ratio);
-    for (int row_index = 0; row_index < MAZE_ROW_COUNT; ++row_index) {
-        for (int column_index = 0; column_index < MAZE_COLUMN_COUNT; ++column_index) {
-            if (game->maze_tiles[row_index][column_index] != TILE_GHOST_DOOR) {
+    for (int row_index = 0; row_index < MAZE_ROW_COUNT; ++row_index)
+    {
+        for (int column_index = 0; column_index < MAZE_COLUMN_COUNT; ++column_index)
+        {
+            if (game->maze_tiles[row_index][column_index] != TILE_GHOST_DOOR)
+            {
                 continue;
             }
             const float door_center_y = (float)(MAZE_ORIGIN_Y_PIXELS + row_index * TILE_SIZE_PIXELS) + TILE_SIZE_PIXELS_FLOAT * ONE_HALF;
@@ -1735,13 +1876,18 @@ static void draw_pellets(const game_state_type *const game)
 
     /* Pass 1: glows (additive). */
     BeginBlendMode(BLEND_ADDITIVE);
-    for (int row_index = 0; row_index < MAZE_ROW_COUNT; ++row_index) {
-        for (int column_index = 0; column_index < MAZE_COLUMN_COUNT; ++column_index) {
+    for (int row_index = 0; row_index < MAZE_ROW_COUNT; ++row_index)
+    {
+        for (int column_index = 0; column_index < MAZE_COLUMN_COUNT; ++column_index)
+        {
             const tile_type tile_kind = game->maze_tiles[row_index][column_index];
             const tile_position_type tile = { column_index, row_index };
-            if (tile_kind == TILE_PELLET) {
+            if (tile_kind == TILE_PELLET)
+            {
                 DrawCircleV(get_tile_center_pixels(tile), pellet_radius * PELLET_GLOW_RADIUS_FACTOR, Fade(COLOR_NEON_CYAN, PELLET_GLOW_ALPHA));
-            } else if (tile_kind == TILE_POWER_PELLET) {
+            }
+            else if (tile_kind == TILE_POWER_PELLET)
+            {
                 DrawCircleV(get_tile_center_pixels(tile), power_pellet_radius * POWER_PELLET_GLOW_RADIUS_FACTOR, Fade(COLOR_NEON_MAGENTA, POWER_PELLET_GLOW_ALPHA));
             }
         }
@@ -1749,13 +1895,18 @@ static void draw_pellets(const game_state_type *const game)
     EndBlendMode();
 
     /* Pass 2: solid cores. */
-    for (int row_index = 0; row_index < MAZE_ROW_COUNT; ++row_index) {
-        for (int column_index = 0; column_index < MAZE_COLUMN_COUNT; ++column_index) {
+    for (int row_index = 0; row_index < MAZE_ROW_COUNT; ++row_index)
+    {
+        for (int column_index = 0; column_index < MAZE_COLUMN_COUNT; ++column_index)
+        {
             const tile_type tile_kind = game->maze_tiles[row_index][column_index];
             const tile_position_type tile = { column_index, row_index };
-            if (tile_kind == TILE_PELLET) {
+            if (tile_kind == TILE_PELLET)
+            {
                 DrawCircleV(get_tile_center_pixels(tile), pellet_radius, COLOR_NEON_WHITE);
-            } else if (tile_kind == TILE_POWER_PELLET) {
+            }
+            else if (tile_kind == TILE_POWER_PELLET)
+            {
                 DrawCircleV(get_tile_center_pixels(tile), power_pellet_radius, COLOR_NEON_MAGENTA);
             }
         }
@@ -1779,7 +1930,8 @@ static void draw_player_trail(const player_type *const player)
     const float player_radius = TILE_SIZE_PIXELS_FLOAT * PLAYER_RADIUS_TILE_FRACTION;
 
     BeginBlendMode(BLEND_ADDITIVE);
-    for (int trail_index = 1; trail_index < PLAYER_TRAIL_LENGTH; ++trail_index) {
+    for (int trail_index = 1; trail_index < PLAYER_TRAIL_LENGTH; ++trail_index)
+    {
         const float age_ratio = (float)trail_index / (float)PLAYER_TRAIL_LENGTH;
         const float fade_ratio = 1.0f - age_ratio;
         DrawCircleV(player->trail_positions[trail_index],
@@ -1812,7 +1964,8 @@ static void draw_player_death(const game_state_type *const game)
     const Vector2 center_pixels = get_actor_center_pixels(&game->player.actor);
     const float progress_ratio = 1.0f - game->phase_timer_seconds / PLAYER_DEATH_DURATION_SECONDS;
 
-    if (progress_ratio < DEATH_ANIMATION_END_PROGRESS) {
+    if (progress_ratio < DEATH_ANIMATION_END_PROGRESS)
+    {
         const float mouth_half_angle = progress_ratio * DEATH_FINAL_MOUTH_ANGLE_DEGREES;
         DrawCircleSector(center_pixels, player_radius,
                          ANGLE_UP_DEGREES + mouth_half_angle,
@@ -1854,7 +2007,8 @@ static void draw_ghost_body(const Vector2 center_pixels, const float radius_pixe
     DrawRectangleV((Vector2){ center_pixels.x - radius_pixels, center_pixels.y },
                    (Vector2){ radius_pixels * RADIUS_TO_DIAMETER_FACTOR, skirt_height }, body_color);
 
-    for (int scallop_index = 0; scallop_index < GHOST_SCALLOP_COUNT; ++scallop_index) {
+    for (int scallop_index = 0; scallop_index < GHOST_SCALLOP_COUNT; ++scallop_index)
+    {
         const float wiggle_pixels = sinf(clock_seconds * GHOST_SCALLOP_WIGGLE_SPEED +
                                          (float)scallop_index * GHOST_SCALLOP_WIGGLE_PHASE_STEP) * GHOST_SCALLOP_WIGGLE_PIXELS;
         const Vector2 scallop_center = {
@@ -1866,7 +2020,8 @@ static void draw_ghost_body(const Vector2 center_pixels, const float radius_pixe
     }
 
     /* Thin dark horizontal lines give a holographic, scanned look. */
-    for (int line_index = 0; line_index < GHOST_HOLOGRAM_LINE_COUNT; ++line_index) {
+    for (int line_index = 0; line_index < GHOST_HOLOGRAM_LINE_COUNT; ++line_index)
+    {
         const float line_y = center_pixels.y + radius_pixels * GHOST_HOLOGRAM_LINE_SPACING_FACTOR * (float)line_index;
         DrawRectangleV((Vector2){ center_pixels.x - radius_pixels, line_y },
                        (Vector2){ radius_pixels * RADIUS_TO_DIAMETER_FACTOR, 1.0f },
@@ -1889,7 +2044,8 @@ static void draw_frightened_face(const Vector2 center_pixels, const float radius
     const float mouth_amplitude = radius_pixels * FRIGHTENED_MOUTH_AMPLITUDE_FACTOR;
     const float segment_width = (mouth_half_width * RADIUS_TO_DIAMETER_FACTOR) / (float)FRIGHTENED_MOUTH_SEGMENT_COUNT;
 
-    for (int segment_index = 0; segment_index < FRIGHTENED_MOUTH_SEGMENT_COUNT; ++segment_index) {
+    for (int segment_index = 0; segment_index < FRIGHTENED_MOUTH_SEGMENT_COUNT; ++segment_index)
+    {
         const bool is_start_high = (segment_index % ZIGZAG_PERIOD) == 0;
         const Vector2 segment_start = {
             center_pixels.x - mouth_half_width + (float)segment_index * segment_width,
@@ -1909,7 +2065,8 @@ static void draw_ghost(const game_state_type *const game, const ghost_type *cons
     const float radius_pixels = TILE_SIZE_PIXELS_FLOAT * GHOST_RADIUS_TILE_FRACTION;
     Vector2 center_pixels = get_actor_center_pixels(&ghost->actor);
 
-    if (ghost->state == GHOST_STATE_IN_HOUSE) {
+    if (ghost->state == GHOST_STATE_IN_HOUSE)
+    {
         center_pixels.y += sinf(clock_seconds * GHOST_HOUSE_BOB_SPEED + (float)ghost->identity) * GHOST_HOUSE_BOB_AMPLITUDE_PIXELS;
     }
 
@@ -1919,7 +2076,8 @@ static void draw_ghost(const game_state_type *const game, const ghost_type *cons
                                   (game->frightened_timer_seconds <= FRIGHTENED_WARNING_DURATION_SECONDS) &&
                                   is_flash_on(clock_seconds, FRIGHTENED_WARNING_FLASH_RATE_HZ);
 
-    if (!is_eaten) {
+    if (!is_eaten)
+    {
         const Color glow_color = is_frightened ? COLOR_NEON_CYAN : get_ghost_body_color(ghost->identity);
         const Color body_color = is_warning_flash ? COLOR_NEON_WHITE
                                  : is_frightened  ? COLOR_FRIGHTENED_BODY
@@ -1928,9 +2086,12 @@ static void draw_ghost(const game_state_type *const game, const ghost_type *cons
         draw_ghost_body(center_pixels, radius_pixels, body_color, clock_seconds);
     }
 
-    if (is_frightened) {
+    if (is_frightened)
+    {
         draw_frightened_face(center_pixels, radius_pixels);
-    } else {
+    }
+    else
+    {
         const float eye_radius = radius_pixels * GHOST_EYE_RADIUS_FACTOR;
         const float eye_offset_x = radius_pixels * GHOST_EYE_SPACING_FACTOR;
         const float eye_y = center_pixels.y - radius_pixels * GHOST_EYE_HEIGHT_FACTOR;
@@ -1969,7 +2130,8 @@ static void draw_hud(const game_state_type *const game)
 
     /* Bottom row: remaining lives and a control hint. */
     const int bottom_row_top_y_pixels = MAZE_ORIGIN_Y_PIXELS + MAZE_HEIGHT_PIXELS;
-    for (int life_index = 0; life_index < game->lives_remaining; ++life_index) {
+    for (int life_index = 0; life_index < game->lives_remaining; ++life_index)
+    {
         const Vector2 icon_center = {
             (float)(left_anchor_x_pixels + HUD_BOTTOM_ICON_SPACING_PIXELS * life_index) + HUD_BOTTOM_ICON_RADIUS_PIXELS,
             (float)(bottom_row_top_y_pixels + HUD_BOTTOM_CENTER_Y_OFFSET_PIXELS)
@@ -1982,9 +2144,11 @@ static void draw_hud(const game_state_type *const game)
 
 static void draw_score_popups(const game_state_type *const game)
 {
-    for (int popup_index = 0; popup_index < MAX_SCORE_POPUP_COUNT; ++popup_index) {
+    for (int popup_index = 0; popup_index < MAX_SCORE_POPUP_COUNT; ++popup_index)
+    {
         const score_popup_type *const popup = &game->score_popups[popup_index];
-        if (popup->remaining_seconds <= 0.0f) {
+        if (popup->remaining_seconds <= 0.0f)
+        {
             continue;
         }
         const float fade_ratio = popup->remaining_seconds / SCORE_POPUP_DURATION_SECONDS;
@@ -2007,7 +2171,8 @@ static void draw_banner(const char *const main_text, const Color main_color, con
                   plate_width_pixels, plate_height_pixels, Fade(COLOR_MAZE_FLOOR, BANNER_PLATE_ALPHA));
     draw_neon_text(main_text, (int)banner_center.x, plate_top_y_pixels + BANNER_PADDING_PIXELS, BANNER_FONT_SIZE, main_color, ALIGN_CENTER);
 
-    if (sub_text != NULL) {
+    if (sub_text != NULL)
+    {
         draw_neon_text(sub_text, (int)banner_center.x, plate_top_y_pixels + plate_height_pixels + BANNER_SUBTEXT_OFFSET_PIXELS - BANNER_SUBTEXT_FONT_SIZE,
                        BANNER_SUBTEXT_FONT_SIZE, COLOR_NEON_WHITE, ALIGN_CENTER);
     }
@@ -2025,7 +2190,8 @@ static void draw_title_overlay(const game_state_type *const game)
     draw_glitch_text("CYBER-MAN", center_x_pixels, title_y_pixels, TITLE_MAIN_FONT_SIZE, clock_seconds);
     draw_neon_text("2077", center_x_pixels, title_y_pixels + TITLE_SUBTITLE_Y_OFFSET_PIXELS, TITLE_SUBTITLE_FONT_SIZE, COLOR_NEON_MAGENTA, ALIGN_CENTER);
 
-    if (is_flash_on(clock_seconds, TITLE_BLINK_RATE_HZ)) {
+    if (is_flash_on(clock_seconds, TITLE_BLINK_RATE_HZ))
+    {
         draw_neon_text("PRESS ENTER TO JACK IN", center_x_pixels, title_y_pixels + TITLE_PROMPT_Y_OFFSET_PIXELS,
                        TITLE_PROMPT_FONT_SIZE, COLOR_NEON_CYAN, ALIGN_CENTER);
     }
@@ -2040,7 +2206,8 @@ static void draw_title_overlay(const game_state_type *const game)
 static void draw_post_processing(void)
 {
     const Color scanline_color = Fade(COLOR_SCANLINE, SCANLINE_ALPHA);
-    for (int line_y_pixels = 0; line_y_pixels < WINDOW_HEIGHT_PIXELS; line_y_pixels += SCANLINE_SPACING_PIXELS) {
+    for (int line_y_pixels = 0; line_y_pixels < WINDOW_HEIGHT_PIXELS; line_y_pixels += SCANLINE_SPACING_PIXELS)
+    {
         DrawRectangle(0, line_y_pixels, WINDOW_WIDTH_PIXELS, SCANLINE_THICKNESS_PIXELS, scanline_color);
     }
 
@@ -2060,21 +2227,27 @@ static void draw_game(const game_state_type *const game)
                                     (game->phase != GAME_PHASE_LEVEL_COMPLETE) &&
                                     (game->phase != GAME_PHASE_GAME_OVER);
 
-    if (game->phase == GAME_PHASE_PLAYER_DYING) {
+    if (game->phase == GAME_PHASE_PLAYER_DYING)
+    {
         draw_player_death(game);
-    } else if (game->phase != GAME_PHASE_GAME_OVER) {
+    }
+    else if (game->phase != GAME_PHASE_GAME_OVER)
+    {
         draw_player(&game->player);
     }
 
-    if (are_ghosts_visible) {
-        for (int ghost_index = 0; ghost_index < GHOST_IDENTITY_COUNT; ++ghost_index) {
+    if (are_ghosts_visible)
+    {
+        for (int ghost_index = 0; ghost_index < GHOST_IDENTITY_COUNT; ++ghost_index)
+        {
             draw_ghost(game, &game->ghosts[ghost_index]);
         }
     }
 
     draw_score_popups(game);
 
-    switch (game->phase) {
+    switch (game->phase)
+    {
     case GAME_PHASE_TITLE:
         draw_title_overlay(game);
         break;
@@ -2082,7 +2255,8 @@ static void draw_game(const game_state_type *const game)
         draw_banner("READY!", COLOR_NEON_YELLOW, NULL);
         break;
     case GAME_PHASE_PLAYING:
-        if (game->is_paused) {
+        if (game->is_paused)
+        {
             DrawRectangle(MAZE_ORIGIN_X_PIXELS, MAZE_ORIGIN_Y_PIXELS, MAZE_WIDTH_PIXELS, MAZE_HEIGHT_PIXELS,
                           Fade(COLOR_OVERLAY_DIM, PAUSE_OVERLAY_ALPHA));
             draw_banner("PAUSED", COLOR_NEON_CYAN, "PRESS P TO RESUME");
@@ -2117,7 +2291,8 @@ int main(void)
     game_state_type game_state = { 0 };
     initialize_game_state(&game_state);
 
-    while (!WindowShouldClose()) {
+    while (!WindowShouldClose())
+    {
         /* Clamp the step so a long stall (window drag, breakpoint) cannot
          * teleport actors through walls. */
         const float frame_time_seconds = GetFrameTime();

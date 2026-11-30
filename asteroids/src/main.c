@@ -30,18 +30,21 @@
 #define SHIP_INVULN_TIME  2.0f
 #define SHIP_RESPAWN_DELAY 1.2f
 
-typedef struct Vec2f {
+typedef struct Vec2f
+{
     float x, y;
 } Vec2f;
 
-typedef enum AsteroidSize {
+typedef enum AsteroidSize
+{
     AST_LARGE = 0,
     AST_MEDIUM,
     AST_SMALL,
     AST_SIZE_COUNT
 } AsteroidSize;
 
-typedef struct Asteroid {
+typedef struct Asteroid
+{
     bool active;
     Vec2f pos;
     Vec2f vel;
@@ -52,14 +55,16 @@ typedef struct Asteroid {
     int shapeCount;
 } Asteroid;
 
-typedef struct Bullet {
+typedef struct Bullet
+{
     bool active;
     Vec2f pos;
     Vec2f vel;
     float life;
 } Bullet;
 
-typedef struct Ship {
+typedef struct Ship
+{
     Vec2f pos;
     Vec2f vel;
     float rotation;   /* radians, 0 = pointing up (screen -Y) */
@@ -69,7 +74,8 @@ typedef struct Ship {
     float respawnTimer;
 } Ship;
 
-typedef struct GameState {
+typedef struct GameState
+{
     Ship ship;
     Bullet bullets[MAX_BULLETS];
     Asteroid asteroids[MAX_ASTEROIDS];
@@ -99,15 +105,28 @@ static Vec2f Vec2fScale(Vec2f a, float s)
 
 static void WrapPosition(Vec2f *p)
 {
-    if (p->x < 0.0f)          p->x += (float)SCREEN_W;
-    if (p->x >= (float)SCREEN_W) p->x -= (float)SCREEN_W;
-    if (p->y < 0.0f)          p->y += (float)SCREEN_H;
-    if (p->y >= (float)SCREEN_H) p->y -= (float)SCREEN_H;
+    if (p->x < 0.0f)
+    {
+        p->x += (float)SCREEN_W;
+    }
+    if (p->x >= (float)SCREEN_W)
+    {
+        p->x -= (float)SCREEN_W;
+    }
+    if (p->y < 0.0f)
+    {
+        p->y += (float)SCREEN_H;
+    }
+    if (p->y >= (float)SCREEN_H)
+    {
+        p->y -= (float)SCREEN_H;
+    }
 }
 
 static float AsteroidRadius(AsteroidSize size)
 {
-    switch (size) {
+    switch (size)
+    {
         case AST_LARGE:  return 46.0f;
         case AST_MEDIUM: return 28.0f;
         case AST_SMALL:  return 14.0f;
@@ -119,7 +138,8 @@ static void BuildAsteroidShape(Asteroid *a)
 {
     float radius = AsteroidRadius(a->size);
     a->shapeCount = GetRandomValue(8, 12);
-    for (int i = 0; i < a->shapeCount; i++) {
+    for (int i = 0; i < a->shapeCount; i++)
+    {
         float angle = ((float)i / (float)a->shapeCount) * 2.0f * PI;
         float jitter = RandRangeF(0.72f, 1.15f);
         a->shape[i].x = cosf(angle) * radius * jitter;
@@ -129,9 +149,13 @@ static void BuildAsteroidShape(Asteroid *a)
 
 static void SpawnAsteroid(GameState *gs, Vec2f pos, AsteroidSize size)
 {
-    for (int i = 0; i < MAX_ASTEROIDS; i++) {
+    for (int i = 0; i < MAX_ASTEROIDS; i++)
+    {
         Asteroid *a = &gs->asteroids[i];
-        if (a->active) continue;
+        if (a->active)
+        {
+            continue;
+        }
 
         a->active = true;
         a->pos = pos;
@@ -152,11 +176,13 @@ static void SpawnAsteroid(GameState *gs, Vec2f pos, AsteroidSize size)
 
 static void SpawnAsteroidWave(GameState *gs, int count)
 {
-    for (int i = 0; i < count; i++) {
+    for (int i = 0; i < count; i++)
+    {
         Vec2f pos;
         /* Spawn along the edges so the ship doesn't start boxed in */
         int edge = GetRandomValue(0, 3);
-        switch (edge) {
+        switch (edge)
+        {
             case 0: pos.x = 0.0f;              pos.y = RandRangeF(0, SCREEN_H); break;
             case 1: pos.x = (float)SCREEN_W;   pos.y = RandRangeF(0, SCREEN_H); break;
             case 2: pos.x = RandRangeF(0, SCREEN_W); pos.y = 0.0f;              break;
@@ -192,8 +218,12 @@ static void InitGame(GameState *gs)
 
 static void FireBullet(GameState *gs)
 {
-    for (int i = 0; i < MAX_BULLETS; i++) {
-        if (gs->bullets[i].active) continue;
+    for (int i = 0; i < MAX_BULLETS; i++)
+    {
+        if (gs->bullets[i].active)
+        {
+            continue;
+        }
 
         Vec2f dir = { sinf(gs->ship.rotation), -cosf(gs->ship.rotation) };
         Vec2f nose = Vec2fAdd(gs->ship.pos, Vec2fScale(dir, SHIP_SIZE));
@@ -210,52 +240,74 @@ static void UpdateShip(GameState *gs, float dt)
 {
     Ship *s = &gs->ship;
 
-    if (!s->alive) {
+    if (!s->alive)
+    {
         s->respawnTimer -= dt;
-        if (s->respawnTimer <= 0.0f) {
+        if (s->respawnTimer <= 0.0f)
+        {
             /* Only respawn if it's clear-ish near center; simple approach: just respawn */
             ResetShip(s);
         }
         return;
     }
 
-    if (s->invulnTimer > 0.0f) s->invulnTimer -= dt;
+    if (s->invulnTimer > 0.0f)
+    {
+        s->invulnTimer -= dt;
+    }
 
-    if (IsKeyDown(KEY_LEFT) || IsKeyDown(KEY_A))  s->rotation -= SHIP_TURN_SPEED * dt;
-    if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)) s->rotation += SHIP_TURN_SPEED * dt;
+    if (IsKeyDown(KEY_LEFT) || IsKeyDown(KEY_A))
+    {
+        s->rotation -= SHIP_TURN_SPEED * dt;
+    }
+    if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D))
+    {
+        s->rotation += SHIP_TURN_SPEED * dt;
+    }
 
     s->thrusting = (IsKeyDown(KEY_UP) || IsKeyDown(KEY_W));
-    if (s->thrusting) {
+    if (s->thrusting)
+    {
         Vec2f dir = { sinf(s->rotation), -cosf(s->rotation) };
         s->vel = Vec2fAdd(s->vel, Vec2fScale(dir, SHIP_ACCEL * dt));
 
         float speed = sqrtf(s->vel.x * s->vel.x + s->vel.y * s->vel.y);
-        if (speed > SHIP_MAX_SPEED) {
+        if (speed > SHIP_MAX_SPEED)
+        {
             s->vel = Vec2fScale(s->vel, SHIP_MAX_SPEED / speed);
         }
     }
 
     /* drag */
     float dragFactor = 1.0f - SHIP_DRAG * dt;
-    if (dragFactor < 0.0f) dragFactor = 0.0f;
+    if (dragFactor < 0.0f)
+    {
+        dragFactor = 0.0f;
+    }
     s->vel = Vec2fScale(s->vel, dragFactor);
 
     s->pos = Vec2fAdd(s->pos, Vec2fScale(s->vel, dt));
     WrapPosition(&s->pos);
 
-    if (IsKeyPressed(KEY_SPACE)) {
+    if (IsKeyPressed(KEY_SPACE))
+    {
         FireBullet(gs);
     }
 }
 
 static void UpdateBullets(GameState *gs, float dt)
 {
-    for (int i = 0; i < MAX_BULLETS; i++) {
+    for (int i = 0; i < MAX_BULLETS; i++)
+    {
         Bullet *b = &gs->bullets[i];
-        if (!b->active) continue;
+        if (!b->active)
+        {
+            continue;
+        }
 
         b->life -= dt;
-        if (b->life <= 0.0f) {
+        if (b->life <= 0.0f)
+        {
             b->active = false;
             continue;
         }
@@ -267,9 +319,13 @@ static void UpdateBullets(GameState *gs, float dt)
 
 static void UpdateAsteroids(GameState *gs, float dt)
 {
-    for (int i = 0; i < MAX_ASTEROIDS; i++) {
+    for (int i = 0; i < MAX_ASTEROIDS; i++)
+    {
         Asteroid *a = &gs->asteroids[i];
-        if (!a->active) continue;
+        if (!a->active)
+        {
+            continue;
+        }
 
         a->pos = Vec2fAdd(a->pos, Vec2fScale(a->vel, dt));
         a->rotation += a->rotSpeed * dt;
@@ -279,7 +335,8 @@ static void UpdateAsteroids(GameState *gs, float dt)
 
 static int ScoreForSize(AsteroidSize size)
 {
-    switch (size) {
+    switch (size)
+    {
         case AST_LARGE:  return 20;
         case AST_MEDIUM: return 50;
         case AST_SMALL:  return 100;
@@ -291,9 +348,11 @@ static void BreakAsteroid(GameState *gs, Asteroid *a)
 {
     gs->score += ScoreForSize(a->size);
 
-    if (a->size != AST_SMALL) {
+    if (a->size != AST_SMALL)
+    {
         AsteroidSize childSize = (AsteroidSize)(a->size + 1);
-        for (int c = 0; c < 2; c++) {
+        for (int c = 0; c < 2; c++)
+        {
             SpawnAsteroid(gs, a->pos, childSize);
         }
     }
@@ -312,15 +371,24 @@ static bool CircleHit(Vec2f a, float ra, Vec2f b, float rb)
 static void HandleCollisions(GameState *gs)
 {
     /* Bullets vs asteroids */
-    for (int bi = 0; bi < MAX_BULLETS; bi++) {
+    for (int bi = 0; bi < MAX_BULLETS; bi++)
+    {
         Bullet *b = &gs->bullets[bi];
-        if (!b->active) continue;
+        if (!b->active)
+        {
+            continue;
+        }
 
-        for (int ai = 0; ai < MAX_ASTEROIDS; ai++) {
+        for (int ai = 0; ai < MAX_ASTEROIDS; ai++)
+        {
             Asteroid *a = &gs->asteroids[ai];
-            if (!a->active) continue;
+            if (!a->active)
+            {
+                continue;
+            }
 
-            if (CircleHit(b->pos, 2.0f, a->pos, AsteroidRadius(a->size))) {
+            if (CircleHit(b->pos, 2.0f, a->pos, AsteroidRadius(a->size)))
+            {
                 b->active = false;
                 BreakAsteroid(gs, a);
                 break;
@@ -330,17 +398,24 @@ static void HandleCollisions(GameState *gs)
 
     /* Ship vs asteroids */
     Ship *s = &gs->ship;
-    if (s->alive && s->invulnTimer <= 0.0f) {
-        for (int ai = 0; ai < MAX_ASTEROIDS; ai++) {
+    if (s->alive && s->invulnTimer <= 0.0f)
+    {
+        for (int ai = 0; ai < MAX_ASTEROIDS; ai++)
+        {
             Asteroid *a = &gs->asteroids[ai];
-            if (!a->active) continue;
+            if (!a->active)
+            {
+                continue;
+            }
 
-            if (CircleHit(s->pos, SHIP_SIZE * 0.6f, a->pos, AsteroidRadius(a->size))) {
+            if (CircleHit(s->pos, SHIP_SIZE * 0.6f, a->pos, AsteroidRadius(a->size)))
+            {
                 BreakAsteroid(gs, a);
                 s->alive = false;
                 s->respawnTimer = SHIP_RESPAWN_DELAY;
                 gs->lives--;
-                if (gs->lives < 0) {
+                if (gs->lives < 0)
+                {
                     gs->gameOver = true;
                 }
                 break;
@@ -351,16 +426,22 @@ static void HandleCollisions(GameState *gs)
 
 static bool AnyAsteroidsActive(const GameState *gs)
 {
-    for (int i = 0; i < MAX_ASTEROIDS; i++) {
-        if (gs->asteroids[i].active) return true;
+    for (int i = 0; i < MAX_ASTEROIDS; i++)
+    {
+        if (gs->asteroids[i].active)
+        {
+            return true;
+        }
     }
     return false;
 }
 
 static void UpdateGame(GameState *gs, float dt)
 {
-    if (gs->gameOver) {
-        if (IsKeyPressed(KEY_ENTER)) {
+    if (gs->gameOver)
+    {
+        if (IsKeyPressed(KEY_ENTER))
+        {
             InitGame(gs);
         }
         return;
@@ -371,7 +452,8 @@ static void UpdateGame(GameState *gs, float dt)
     UpdateAsteroids(gs, dt);
     HandleCollisions(gs);
 
-    if (!AnyAsteroidsActive(gs)) {
+    if (!AnyAsteroidsActive(gs))
+    {
         gs->level++;
         SpawnAsteroidWave(gs, 4 + gs->level);
     }
@@ -379,12 +461,19 @@ static void UpdateGame(GameState *gs, float dt)
 
 static void DrawShip(const Ship *s)
 {
-    if (!s->alive) return;
+    if (!s->alive)
+    {
+        return;
+    }
 
     /* Blink while invulnerable */
-    if (s->invulnTimer > 0.0f) {
+    if (s->invulnTimer > 0.0f)
+    {
         int blink = (int)(s->invulnTimer * 10.0f) % 2;
-        if (blink == 0) return;
+        if (blink == 0)
+        {
+            return;
+        }
     }
 
     float c = cosf(s->rotation);
@@ -407,7 +496,8 @@ static void DrawShip(const Ship *s)
     DrawTriangleLines(pNose, pLeft, pTail, WHITE);
     DrawTriangleLines(pNose, pTail, pRight, WHITE);
 
-    if (s->thrusting) {
+    if (s->thrusting)
+    {
         Vector2 flame = { 0.0f, SHIP_SIZE * (1.1f + RandRangeF(0.0f, 0.4f)) };
         Vector2 pFlame = ROTATE_TO_WORLD(flame);
         DrawLineV(pTail, pFlame, ORANGE);
@@ -422,14 +512,16 @@ static void DrawAsteroid(const Asteroid *a)
     float sn = sinf(a->rotation);
 
     Vector2 pts[12];
-    for (int i = 0; i < a->shapeCount; i++) {
+    for (int i = 0; i < a->shapeCount; i++)
+    {
         float lx = a->shape[i].x;
         float ly = a->shape[i].y;
         pts[i].x = a->pos.x + (lx * c - ly * sn);
         pts[i].y = a->pos.y + (lx * sn + ly * c);
     }
 
-    for (int i = 0; i < a->shapeCount; i++) {
+    for (int i = 0; i < a->shapeCount; i++)
+    {
         Vector2 p0 = pts[i];
         Vector2 p1 = pts[(i + 1) % a->shapeCount];
         DrawLineV(p0, p1, LIGHTGRAY);
@@ -441,12 +533,18 @@ static void DrawGame(const GameState *gs)
     BeginDrawing();
     ClearBackground(BLACK);
 
-    for (int i = 0; i < MAX_ASTEROIDS; i++) {
-        if (gs->asteroids[i].active) DrawAsteroid(&gs->asteroids[i]);
+    for (int i = 0; i < MAX_ASTEROIDS; i++)
+    {
+        if (gs->asteroids[i].active)
+        {
+            DrawAsteroid(&gs->asteroids[i]);
+        }
     }
 
-    for (int i = 0; i < MAX_BULLETS; i++) {
-        if (gs->bullets[i].active) {
+    for (int i = 0; i < MAX_BULLETS; i++)
+    {
+        if (gs->bullets[i].active)
+        {
             DrawCircleV((Vector2){ gs->bullets[i].pos.x, gs->bullets[i].pos.y }, 2.0f, WHITE);
         }
     }
@@ -462,7 +560,8 @@ static void DrawGame(const GameState *gs)
     DrawText(buf, 12, 38, 20, WHITE);
 
     int livesToShow = gs->lives < 0 ? 0 : gs->lives;
-    for (int i = 0; i < livesToShow; i++) {
+    for (int i = 0; i < livesToShow; i++)
+    {
         float x = (float)(SCREEN_W - 30 - i * 26);
         float y = 24.0f;
         Vector2 p0 = { x, y - 10 };
@@ -471,7 +570,8 @@ static void DrawGame(const GameState *gs)
         DrawTriangleLines(p0, p1, p2, WHITE);
     }
 
-    if (gs->gameOver) {
+    if (gs->gameOver)
+    {
         const char *msg = "GAME OVER";
         int w = MeasureText(msg, 48);
         DrawText(msg, (SCREEN_W - w) / 2, SCREEN_H / 2 - 60, 48, RED);
@@ -493,7 +593,8 @@ int main(void)
     GameState gs;
     InitGame(&gs);
 
-    while (!WindowShouldClose()) {
+    while (!WindowShouldClose())
+    {
         float dt = GetFrameTime();
         UpdateGame(&gs, dt);
         DrawGame(&gs);

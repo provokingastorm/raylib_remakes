@@ -1334,10 +1334,22 @@ static void update_player(game_t *const game, const float delta_seconds)
 
     /* --- movement input --- */
     Vector2 input_direction = { 0.0f, 0.0f };
-    if (IsKeyDown(KEY_W) || IsKeyDown(KEY_UP))    { input_direction.y -= 1.0f; }
-    if (IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN))  { input_direction.y += 1.0f; }
-    if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT))  { input_direction.x -= 1.0f; }
-    if (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT)) { input_direction.x += 1.0f; }
+    if (IsKeyDown(KEY_W) || IsKeyDown(KEY_UP))
+    {
+        input_direction.y -= 1.0f;
+    }
+    if (IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN))
+    {
+        input_direction.y += 1.0f;
+    }
+    if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT))
+    {
+        input_direction.x -= 1.0f;
+    }
+    if (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT))
+    {
+        input_direction.x += 1.0f;
+    }
 
     const bool is_moving = Vector2LengthSqr(input_direction) > 0.0f;
     const Vector2 move_direction = pl_vector2_safe_normalize(input_direction);

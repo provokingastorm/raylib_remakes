@@ -77,14 +77,16 @@ static const Color COLOR_ORANGE = {217, 77, 18, 255};
 
 
 /* ------------------------------------------------------------------------- */
-typedef enum GameState {
+typedef enum GameState
+{
     GAME_STATE_PITCHING,
     GAME_STATE_FIELDING
 } GameState;
 
 
 
-typedef struct GameData {
+typedef struct GameData
+{
     GameState game_state;
     float pitch_timer;
     float swing_timer;
@@ -111,8 +113,14 @@ typedef struct GameData {
 /* ------------------------------------------------------------------------- */
 static float clamp_float_value(float value, float minimum, float maximum)
 {
-    if (value < minimum) return minimum;
-    if (value > maximum) return maximum;
+    if (value < minimum)
+    {
+        return minimum;
+    }
+    if (value > maximum)
+    {
+        return maximum;
+    }
     return value;
 }
 
