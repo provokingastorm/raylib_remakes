@@ -26,4 +26,8 @@ void screens_update(game_t *game, float delta_seconds);
 /* Draws the active screen / overlay (after the HUD). */
 void screens_draw(game_t *game);
 
+/* Sells shop item `index` to `player` if they can have it.  The host
+ * calls this for a co-op client's orders. */
+bool screens_shop_buy(game_t *game, entity_t *player, int index);
+
 #endif /* SCREENS_H */

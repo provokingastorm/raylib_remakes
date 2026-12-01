@@ -17,6 +17,8 @@
 #include "heat.h"
 #include "human.h"
 #include "mission.h"
+#include "net.h"
+#include "netgame.h"
 #include "player.h"
 #include "roads.h"
 #include "turf.h"
@@ -41,8 +43,63 @@ devtools_mode_t devtools_parse_args(const int argc, char **const argv, capture_s
     memset(capture, 0, sizeof(*capture));
     capture->verify_mission = -1;
     capture->seed = 1234u;
+    capture->port = NET_DEFAULT_PORT;
+    capture->net_seconds = 60.0f;
+    capture->net_players = 2;
+    bool net_test = false;
     for (int index = 1; index < argc; ++index)
     {
+        if (strcmp(argv[index], "--host") == 0)
+        {
+            capture->host = true;
+            if (index + 1 < argc && argv[index + 1][0] >= '0' && argv[index + 1][0] <= '9')
+            {
+                capture->port = (unsigned short)strtoul(argv[index + 1], NULL, 10);
+                ++index;
+            }
+            continue;
+        }
+        if (strcmp(argv[index], "--join") == 0 && index + 1 < argc)
+        {
+            snprintf(capture->join, sizeof(capture->join), "%s", argv[index + 1]);
+            ++index;
+            continue;
+        }
+        if (strcmp(argv[index], "--name") == 0 && index + 1 < argc)
+        {
+            snprintf(capture->name, sizeof(capture->name), "%s", argv[index + 1]);
+            ++index;
+            continue;
+        }
+        if (strcmp(argv[index], "--net-test") == 0)
+        {
+            net_test = true;
+            continue;
+        }
+        if (strcmp(argv[index], "--shots") == 0 && index + 1 < argc)
+        {
+            snprintf(capture->folder, sizeof(capture->folder), "%s", argv[index + 1]);
+            ++index;
+            continue;
+        }
+        if (strcmp(argv[index], "--seconds") == 0 && index + 1 < argc)
+        {
+            capture->net_seconds = (float)atof(argv[index + 1]);
+            ++index;
+            continue;
+        }
+        if (strcmp(argv[index], "--loss") == 0 && index + 1 < argc)
+        {
+            capture->net_loss = (float)atof(argv[index + 1]) / 100.0f;
+            ++index;
+            continue;
+        }
+        if (strcmp(argv[index], "--players") == 0 && index + 1 < argc)
+        {
+            capture->net_players = atoi(argv[index + 1]);
+            ++index;
+            continue;
+        }
         if (strcmp(argv[index], "--seed") == 0 && index + 1 < argc)
         {
             capture->seed = (unsigned int)strtoul(argv[index + 1], NULL, 10);
@@ -69,6 +126,10 @@ devtools_mode_t devtools_parse_args(const int argc, char **const argv, capture_s
             capture->folder[sizeof(capture->folder) - 1] = '\0';
             ++index;
         }
+    }
+    if (net_test && (capture->host || capture->join[0] != '\0'))
+    {
+        capture->mode = DEVTOOLS_MODE_NET_TEST;
     }
     return capture->mode;
 }
@@ -834,4 +895,417 @@ bool devtools_capture_after_frame(game_t *const game, capture_state_t *const cap
             return false;
     }
     return true;
+}
+
+/* ========================================================================== */
+/* Co-op soak test                                                            */
+/* ========================================================================== */
+
+/* Runs one fixed step in real time (the other side runs on the wall clock). */
+static void net_test_frame(game_t *const game, double *const next_time)
+{
+    game_frame(game, FIXED_TIMESTEP);
+    *next_time += (double)FIXED_TIMESTEP;
+    const double now = net_time_seconds();
+    if (*next_time > now)
+    {
+        net_sleep_seconds(*next_time - now);
+    }
+    else if (now - *next_time > 0.5)
+    {
+        *next_time = now;   /* fell behind: do not try to catch up */
+    }
+}
+
+/* --shots: a picture every few seconds of play (windowed runs only). */
+static void net_test_shot(game_t *const game, const capture_state_t *const capture, const char *const who,
+                          const float played, int *const taken)
+{
+    if (game->headless || capture->folder[0] == '\0' || played < 6.0f + (float)*taken * 9.0f)
+    {
+        return;
+    }
+    char path[512];
+    snprintf(path, sizeof(path), "%s/%s_%02d.png", capture->folder, who, *taken + 1);
+    Image image = LoadImageFromScreen();
+    ExportImage(image, path);
+    UnloadImage(image);
+    *taken += 1;
+}
+
+static int net_test_host(game_t *const game, const capture_state_t *const capture)
+{
+    int shots_taken = 0;
+    game_new(game);
+    prepare_bot(game, game->city.spots[SPOT_SAFEHOUSE]);
+    if (!netgame_host_start(game, capture->port))
+    {
+        printf("FAIL: %s\n", game->net.status);
+        return 1;
+    }
+    printf("Hosting on port %u, waiting for %d other player(s)\n", (unsigned int)capture->port,
+           capture->net_players - 1);
+    double next_time = net_time_seconds();
+    const double start = next_time;
+    double all_joined = -1.0;
+    int peak = 0;
+    int drops = 0;
+    int previous = 0;
+    float worst_frame = 0.0f;
+    unsigned int sent_start = 0u;
+    for (;;)
+    {
+        const double before = net_time_seconds();
+        net_test_frame(game, &next_time);
+        const float spent = (float)(net_time_seconds() - before);
+        int connected = 0;
+        for (int index = 0; index < NET_MAX_CLIENTS; ++index)
+        {
+            connected += game->net.clients[index].connected ? 1 : 0;
+        }
+        /* Leaving at the end of the run is not a drop. */
+        if (all_joined < 0.0 || net_time_seconds() - all_joined < (double)capture->net_seconds - 1.0)
+        {
+            drops += connected < previous ? previous - connected : 0;
+        }
+        previous = connected;
+        peak = connected > peak ? connected : peak;
+        const double now = net_time_seconds();
+        if (all_joined < 0.0 && connected >= capture->net_players - 1)
+        {
+            all_joined = now;
+            sent_start = game->net.bytes_sent;
+            printf("  everyone joined after %.1f s\n", now - start);
+        }
+        if (all_joined >= 0.0)
+        {
+            worst_frame = fmaxf(worst_frame, spent);
+            net_test_shot(game, capture, "host", (float)(now - all_joined), &shots_taken);
+            static int last_trace = -1;
+            if (capture->trace && (int)((now - all_joined) / 10.0) != last_trace)
+            {
+                last_trace = (int)((now - all_joined) / 10.0);
+                const entity_t *const bot = game_player_const(game);
+                printf("  [%3.0f s] mission %d phase %d step %d, missions done %d, bot at (%.0f, %.0f) %s\n",
+                       now - all_joined, game->mission.active + 1, (int)game->mission.phase, game->mission.step,
+                       game->progress.missions_done, bot != NULL ? bot->position.x : 0.0f,
+                       bot != NULL ? bot->position.z : 0.0f,
+                       bot != NULL && bot->state == HUMAN_STATE_IN_VEHICLE ? "driving" : "on foot");
+                fflush(stdout);
+            }
+            if (now - all_joined > (double)capture->net_seconds + 3.0)
+            {
+                break;   /* a little longer than the clients run */
+            }
+        }
+        else if (now - start > 30.0)
+        {
+            break;
+        }
+    }
+    const double played = all_joined >= 0.0 ? net_time_seconds() - all_joined : 0.0;
+    const unsigned int sent = game->net.bytes_sent - sent_start;
+    printf("  peak clients %d, drops %d, missions done %d, kills %d, deaths %d\n", peak, drops,
+           game->progress.missions_done, game->progress.kills, game->progress.deaths);
+    printf("  sent %.1f KB/s to %d client(s), slowest frame %.1f ms\n",
+           played > 0.0 ? (double)sent / played / 1024.0 : 0.0, peak, worst_frame * 1000.0f);
+    netgame_stop(game, NULL);
+    const bool ok = peak >= capture->net_players - 1 && drops == 0;
+    printf("== NET HOST %s ==\n", ok ? "OK" : "FAILED");
+    return ok ? 0 : 1;
+}
+
+/* A bot at the controller: tags along with the host, steals a car when
+ * the host gets far, and shoots whatever is hostile. */
+static void net_bot_controls(game_t *const game, const float time)
+{
+    input_state_t *const input = &game->input;
+    memset(input->held, 0, sizeof(input->held));
+    memset(input->pressed, 0, sizeof(input->pressed));
+    input->move = CLITERAL(Vector2){ 0.0f, 0.0f };
+    input->accelerate = 0.0f;
+    input->brake = 0.0f;
+    input->weapon_slot = 0;
+    game->paused = false;
+    if (game->screen == GAME_SCREEN_SHOP || game->screen == GAME_SCREEN_MAP)
+    {
+        input->pressed[INPUT_BUTTON_BACK] = true;
+        return;
+    }
+    const entity_t *const me = game_player_const(game);
+    const entity_t *const leader = game_slot_player_const(game, 0);
+    if (me == NULL || !human_alive(me))
+    {
+        return;
+    }
+    if (game->mission.dialogue_line >= 0)
+    {
+        if (fmodf(time, 1.0f) < FIXED_TIMESTEP)
+        {
+            input->pressed[INPUT_BUTTON_CONFIRM] = true;
+        }
+        return;
+    }
+    Vector3 goal = me->position;
+    if (leader != NULL)
+    {
+        const float angle = (float)game->local_slot * 1.3f;
+        goal = CLITERAL(Vector3){ leader->position.x + sinf(angle) * 4.0f, leader->position.y,
+                                  leader->position.z + cosf(angle) * 4.0f };
+    }
+    const float dx = goal.x - me->position.x;
+    const float dz = goal.z - me->position.z;
+    const float distance = sqrtf(dx * dx + dz * dz);
+    const float goal_yaw = yaw_from_direction(dx, dz);
+
+    if (me->state == HUMAN_STATE_IN_VEHICLE)
+    {
+        const entity_t *const car = entity_from_handle_const(game, me->vehicle);
+        if (car == NULL)
+        {
+            return;
+        }
+        const float diff = wrap_angle(goal_yaw - car->yaw);
+        input->move.x = fmaxf(-1.0f, fminf(1.0f, -diff * 2.0f));
+        if (distance > 14.0f)
+        {
+            input->accelerate = fabsf(diff) > 1.2f ? 0.4f : 0.8f;
+        }
+        else if (car->forward_speed > 1.5f)
+        {
+            input->brake = 1.0f;
+        }
+        else if (fmodf(time, 1.0f) < FIXED_TIMESTEP)
+        {
+            input->pressed[INPUT_BUTTON_INTERACT] = true;   /* out */
+        }
+        /* Wedged: get out and walk. */
+        if (car->forward_speed < 0.5f && fmodf(time, 7.0f) < FIXED_TIMESTEP)
+        {
+            input->pressed[INPUT_BUTTON_INTERACT] = true;
+        }
+        game->camera.yaw = car->yaw;
+        return;
+    }
+
+    /* On foot: shoot anything hostile in range, otherwise follow. */
+    const entity_t *enemy = NULL;
+    float best = 35.0f;
+    for (int index = 0; index < MAX_SIM_ENTITIES; ++index)
+    {
+        const entity_t *const other = &game->entities[index];
+        if (other->kind != ENTITY_KIND_HUMAN || !human_alive(other) ||
+            other->state == HUMAN_STATE_IN_VEHICLE || !combat_hostile(game, other, me))
+        {
+            continue;
+        }
+        const float ox = other->position.x - me->position.x;
+        const float oz = other->position.z - me->position.z;
+        const float range = sqrtf(ox * ox + oz * oz);
+        if (range < best)
+        {
+            best = range;
+            enemy = other;
+        }
+    }
+    if (enemy != NULL)
+    {
+        const Vector3 eye = game->camera.position;
+        const Vector3 chest = human_chest(enemy);
+        const float ex = chest.x - eye.x;
+        const float ey = chest.y - eye.y;
+        const float ez = chest.z - eye.z;
+        game->camera.yaw = yaw_from_direction(ex, ez);
+        game->camera.pitch = atan2f(ey, sqrtf(ex * ex + ez * ez));
+        input->held[INPUT_BUTTON_AIM] = true;
+        input->held[INPUT_BUTTON_FIRE] = true;
+        if (fmodf(time, 0.2f) < FIXED_TIMESTEP)
+        {
+            input->pressed[INPUT_BUTTON_FIRE] = true;
+        }
+        if (fmodf(time, 5.0f) < FIXED_TIMESTEP)
+        {
+            input->weapon_slot = me->owned[WEAPON_SMG] ? WEAPON_SMG : WEAPON_PISTOL;
+        }
+        return;
+    }
+    game->camera.yaw += wrap_angle(goal_yaw - game->camera.yaw) * 0.2f;
+    game->camera.pitch = -0.1f;
+    if (distance > 3.0f)
+    {
+        input->move.y = 1.0f;
+        input->held[INPUT_BUTTON_SPRINT] = distance > 12.0f;
+    }
+    /* Far behind: borrow a car (the prompt says when one is in reach). */
+    if (distance > 45.0f && fmodf(time, 0.5f) < FIXED_TIMESTEP)
+    {
+        char prompt[96];
+        if (player_interaction(game, prompt, sizeof(prompt)) == INTERACTION_ENTER_CAR)
+        {
+            input->pressed[INPUT_BUTTON_INTERACT] = true;
+        }
+    }
+}
+
+static int net_test_client(game_t *const game, const capture_state_t *const capture)
+{
+    int shots_taken = 0;
+    char who[32];
+    game->scripted_input = true;
+    if (!netgame_join(game, capture->join, capture->name[0] != '\0' ? capture->name : "Bot"))
+    {
+        printf("FAIL: %s\n", game->net.status);
+        return 1;
+    }
+    double next_time = net_time_seconds();
+    const double start = next_time;
+    double joined = -1.0;
+    int frames = 0;
+    int frames_with_me = 0;
+    int frames_with_leader = 0;
+    int mirrored_total = 0;
+    int peak_crew = 0;
+    int bad_positions = 0;
+    float travelled = 0.0f;
+    Vector3 last = { 0.0f, 0.0f, 0.0f };
+    bool have_last = false;
+    for (;;)
+    {
+        const float time = (float)(net_time_seconds() - start);
+        if (game->net.has_snapshot)
+        {
+            net_bot_controls(game, time);
+        }
+        net_test_frame(game, &next_time);
+        if (game->net.role != NET_ROLE_CLIENT)
+        {
+            printf("  disconnected: %s\n", game->net.status);
+            break;
+        }
+        if (!game->net.has_snapshot)
+        {
+            if (time > 15.0f)
+            {
+                printf("  never got into the game: %s\n", game->net.status);
+                break;
+            }
+            continue;
+        }
+        const double now = net_time_seconds();
+        if (joined < 0.0)
+        {
+            joined = now;
+            printf("  joined as slot %d after %.1f s\n", game->local_slot, now - start);
+        }
+        ++frames;
+        snprintf(who, sizeof(who), "client%d", game->local_slot);
+        net_test_shot(game, capture, who, (float)(now - joined), &shots_taken);
+        const entity_t *const me = game_player_const(game);
+        if (me != NULL)
+        {
+            ++frames_with_me;
+            if (have_last && me->state != HUMAN_STATE_DEAD)
+            {
+                const float mx = me->position.x - last.x;
+                const float mz = me->position.z - last.z;
+                const float step = sqrtf(mx * mx + mz * mz);
+                travelled += step < 5.0f ? step : 0.0f;   /* respawns jump */
+            }
+            last = me->position;
+            have_last = true;
+        }
+        frames_with_leader += game_slot_player_const(game, 0) != NULL ? 1 : 0;
+        int mirrored = 0;
+        for (int index = 0; index < MAX_SIM_ENTITIES; ++index)
+        {
+            const entity_t *const e = &game->entities[index];
+            if (e->kind == ENTITY_KIND_NONE)
+            {
+                continue;
+            }
+            ++mirrored;
+            if (!vector_ok(e->position))
+            {
+                ++bad_positions;
+            }
+        }
+        mirrored_total += mirrored;
+        peak_crew = game_player_count(game) > peak_crew ? game_player_count(game) : peak_crew;
+        if (now - joined > (double)capture->net_seconds)
+        {
+            break;
+        }
+    }
+    const net_state_t *const net = &game->net;
+    const int average = frames > 0 ? mirrored_total / frames : 0;
+    printf("  frames %d, own body %d%%, host visible %d%%, travelled %.0f m\n", frames,
+           frames > 0 ? frames_with_me * 100 / frames : 0, frames > 0 ? frames_with_leader * 100 / frames : 0,
+           travelled);
+    printf("  mirrored entities %d on average, crew of %d, snapshots %u, events %u, messages %u\n", average,
+           peak_crew, net->snapshots_received, net->events_received, net->messages_received);
+    printf("  received %.1f KB/s, money $%d, missions done %d\n",
+           frames > 0 ? (double)net->bytes_received / ((double)frames * (double)FIXED_TIMESTEP) / 1024.0 : 0.0,
+           game->progress.money, game->progress.missions_done);
+    int failures = 0;
+    /* (A windowed run under a software renderer cannot keep 60 fps.) */
+    if (game->headless && frames < (int)(capture->net_seconds * 0.8f / FIXED_TIMESTEP))
+    {
+        printf("  FAIL: played only %d frames\n", frames);
+        ++failures;
+    }
+    if (frames_with_me < frames * 9 / 10)
+    {
+        printf("  FAIL: own character missing too often\n");
+        ++failures;
+    }
+    if (frames_with_leader < frames * 8 / 10)
+    {
+        printf("  FAIL: the host's character missing too often\n");
+        ++failures;
+    }
+    if (travelled < 20.0f)
+    {
+        printf("  FAIL: the bot hardly moved: controls are not getting through\n");
+        ++failures;
+    }
+    if (average < 15)
+    {
+        printf("  FAIL: too few entities mirrored\n");
+        ++failures;
+    }
+    if (peak_crew < capture->net_players)
+    {
+        printf("  FAIL: expected a crew of %d\n", capture->net_players);
+        ++failures;
+    }
+    if (bad_positions > 0)
+    {
+        printf("  FAIL: %d bad positions\n", bad_positions);
+        ++failures;
+    }
+    if (net->events_received == 0u || net->messages_received == 0u)
+    {
+        printf("  FAIL: no effects or messages arrived\n");
+        ++failures;
+    }
+    if (game->net.role == NET_ROLE_CLIENT)
+    {
+        netgame_stop(game, NULL);
+    }
+    printf("== NET CLIENT %s ==\n", failures == 0 ? "OK" : "FAILED");
+    return failures == 0 ? 0 : 1;
+}
+
+int devtools_run_net_test(game_t *const game, const capture_state_t *const capture)
+{
+    if (capture->name[0] != '\0')
+    {
+        snprintf(game->net.name, sizeof(game->net.name), "%s", capture->name);
+    }
+    game->net.simulated_loss = capture->net_loss;
+    if (capture->host)
+    {
+        return net_test_host(game, capture);
+    }
+    return net_test_client(game, capture);
 }

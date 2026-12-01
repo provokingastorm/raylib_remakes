@@ -13,6 +13,8 @@
  * ----------------------------------------------------------------------------
  */
 
+#include <stddef.h>
+
 #include "mission.h"
 
 #define ANY_CAR VEHICLE_COUNT

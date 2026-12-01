@@ -16,6 +16,7 @@
 #include "audio.h"
 #include "combat.h"
 #include "game.h"
+#include "netgame.h"
 #include "human.h"
 #include "particles.h"
 #include "weapon.h"
@@ -148,7 +149,7 @@ static void collect(game_t *const game, entity_t *const player, entity_t *const 
             {
                 char message[64];
                 snprintf(message, sizeof(message), "Picked up the %s", weapon_def(weapon)->name);
-                hud_notify(game, message, CLITERAL(Color){ 255, 230, 160, 255 });
+                netgame_player_notice(game, player, message, CLITERAL(Color){ 255, 230, 160, 255 });
             }
             color = CLITERAL(Color){ 255, 220, 150, 255 };
             audio_play_at(game, SFX_PICKUP, pickup->position, 0.6f, 0.05f);
@@ -161,8 +162,7 @@ static void collect(game_t *const game, entity_t *const player, entity_t *const 
     entity_destroy(pickup);
 }
 
-static void update_pickup(game_t *const game, entity_t *const pickup, entity_t *const player,
-                          const float dt)
+static void update_pickup(game_t *const game, entity_t *const pickup, const float dt)
 {
     pickup->prev_position = pickup->position;
     pickup->angle += dt * 2.0f;
@@ -176,6 +176,7 @@ static void update_pickup(game_t *const game, entity_t *const pickup, entity_t *
             return;
         }
     }
+    entity_t *const player = game_nearest_player(game, pickup->position, true);
     if (player == NULL || !human_alive(player))
     {
         return;
@@ -244,7 +245,7 @@ static void update_grenade(game_t *const game, entity_t *const grenade, const fl
 }
 
 /* Chimney smoke near the camera. */
-static void ambient_emitters(game_t *const game, const float dt)
+void world_ambient(game_t *const game, const float dt)
 {
     const Vector3 eye = game->camera.position;
     for (int index = 0; index < game->city.marker_count; ++index)
@@ -277,7 +278,6 @@ static void ambient_emitters(game_t *const game, const float dt)
 
 void world_update(game_t *const game, const float dt)
 {
-    entity_t *const player = game_player(game);
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
         entity_t *const entity = &game->entities[index];
@@ -287,12 +287,12 @@ void world_update(game_t *const game, const float dt)
         }
         if (entity->kind == ENTITY_KIND_PICKUP)
         {
-            update_pickup(game, entity, player, dt);
+            update_pickup(game, entity, dt);
         }
         else if (entity->kind == ENTITY_KIND_PROJECTILE)
         {
             update_grenade(game, entity, dt);
         }
     }
-    ambient_emitters(game, dt);
+    world_ambient(game, dt);
 }

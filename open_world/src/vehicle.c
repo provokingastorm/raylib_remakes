@@ -851,6 +851,42 @@ static void update_occupants(game_t *const game, entity_t *const car)
     }
 }
 
+void vehicle_effects(game_t *const game, const entity_t *const car)
+{
+    const vehicle_def_t *const def = vehicle_def(car->model);
+    if ((car->flags & ENTITY_FLAG_WRECKED) != 0u)
+    {
+        if (GetRandomValue(0, 9) == 0)
+        {
+            particles_smoke(game, CLITERAL(Vector3){ car->position.x, car->position.y + 1.2f, car->position.z },
+                            0.9f, 1.2f);
+        }
+        return;
+    }
+    if (car->burn_timer > 0.0f)
+    {
+        const Vector3 hood = { car->position.x + sinf(car->yaw) * def->size.z * 0.3f,
+                               car->position.y + def->size.y * 0.7f,
+                               car->position.z + cosf(car->yaw) * def->size.z * 0.3f };
+        if (GetRandomValue(0, 1) == 0)
+        {
+            particles_fire(game, hood, 0.9f);
+        }
+        if (GetRandomValue(0, 4) == 0)
+        {
+            particles_smoke(game, hood, 0.9f, 1.4f);
+        }
+        return;
+    }
+    if (car->health < car->max_health * 0.35f && GetRandomValue(0, 5) == 0)
+    {
+        const Vector3 hood = { car->position.x + sinf(car->yaw) * def->size.z * 0.35f,
+                               car->position.y + def->size.y * 0.7f,
+                               car->position.z + cosf(car->yaw) * def->size.z * 0.35f };
+        particles_smoke(game, hood, car->health < car->max_health * 0.15f ? 0.8f : 0.35f, 0.8f);
+    }
+}
+
 void vehicle_update_all(game_t *const game, const float dt)
 {
     for (int index = 0; index < MAX_ENTITIES; ++index)
@@ -896,42 +932,20 @@ void vehicle_update_all(game_t *const game, const float dt)
         if ((car->flags & ENTITY_FLAG_WRECKED) != 0u)
         {
             car->wreck_timer -= dt;
-            if (GetRandomValue(0, 9) == 0)
-            {
-                particles_smoke(game, CLITERAL(Vector3){ car->position.x, car->position.y + 1.2f,
-                                                         car->position.z },
-                                0.9f, 1.2f);
-            }
+            vehicle_effects(game, car);
             continue;
         }
         if (car->burn_timer > 0.0f)
         {
             car->burn_timer -= dt;
-            const Vector3 hood = { car->position.x + sinf(car->yaw) * def->size.z * 0.3f,
-                                   car->position.y + def->size.y * 0.7f,
-                                   car->position.z + cosf(car->yaw) * def->size.z * 0.3f };
-            if (GetRandomValue(0, 1) == 0)
-            {
-                particles_fire(game, hood, 0.9f);
-            }
-            if (GetRandomValue(0, 4) == 0)
-            {
-                particles_smoke(game, hood, 0.9f, 1.4f);
-            }
+            vehicle_effects(game, car);
             if (car->burn_timer <= 0.0f)
             {
                 explode(game, car);
             }
             continue;
         }
-        if (car->health < car->max_health * 0.35f && GetRandomValue(0, 5) == 0)
-        {
-            const Vector3 hood = { car->position.x + sinf(car->yaw) * def->size.z * 0.35f,
-                                   car->position.y + def->size.y * 0.7f,
-                                   car->position.z + cosf(car->yaw) * def->size.z * 0.35f };
-            particles_smoke(game, hood, car->health < car->max_health * 0.15f ? 0.8f : 0.35f,
-                            0.8f);
-        }
+        vehicle_effects(game, car);
         if (car->health <= 0.0f)
         {
             vehicle_ignite(game, car);

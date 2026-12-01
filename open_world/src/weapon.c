@@ -15,6 +15,7 @@
 #include "audio.h"
 #include "combat.h"
 #include "game.h"
+#include "netgame.h"
 #include "human.h"
 #include "particles.h"
 #include "world.h"
@@ -300,9 +301,12 @@ static void fire_bullets(game_t *const game, entity_t *const shooter, const weap
         if (hit_anyone)
         {
             game->progress.hits += 1;
-            hud_hit_marker(game, killed_anyone, headshot_any);
+            netgame_hit_marker(game, shooter, killed_anyone, headshot_any);
         }
-        camera_shake(game, def->kick);
+        if (game_slot_of(game, shooter) == game->local_slot)
+        {
+            camera_shake(game, def->kick);
+        }
     }
     particles_muzzle(game, muzzle, dir);
     particles_shell(game, muzzle, yaw_right(shooter->yaw));

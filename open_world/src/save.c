@@ -131,13 +131,14 @@ bool save_read(game_t *const game)
 
 void save_write(game_t *const game)
 {
-    /* --verify and --capture never touch the player's save. */
-    if (game->headless || game->scripted_input)
+    /* --verify and --capture never touch the player's save, and a co-op
+     * client's progress is the host's. */
+    if (game->headless || game->scripted_input || game->net.role == NET_ROLE_CLIENT)
     {
         return;
     }
     progress_t *const progress = &game->progress;
-    player_store_loadout(game);
+    player_store_loadout(game, 0);
     progress->clock_hours = game->clock_hours;
     progress->day = game->day;
     FILE *const file = fopen(SAVE_FILE_NAME, "w");

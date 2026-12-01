@@ -38,7 +38,8 @@
 typedef struct traffic_state_s
 {
     float           spawn_timer;
-    entity_handle_t player_car;      /* last car the player drove: kept      */
+    entity_handle_t player_cars[MAX_PLAYERS]; /* last car each player drove: kept */
+    int             anchor_slot;     /* whose surroundings get filled next   */
     float parking_cooldown[MAX_CITY_MARKERS];
     bool  parking_used[MAX_CITY_MARKERS];
 } traffic_state_t;

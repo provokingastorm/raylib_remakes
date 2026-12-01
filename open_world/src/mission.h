@@ -125,6 +125,7 @@ typedef struct mission_state_s
     const char     *fail_reason;
     int             group;           /* id on spawned entities               */
     bool            step_started;
+    int             alive_count;     /* crew left standing (for the HUD)     */
 } mission_state_t;
 
 /* ---- Data (missions.c) ---------------------------------------------------- */

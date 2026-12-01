@@ -90,7 +90,7 @@ void heat_raise_to(game_t *const game, const int level)
     heat->flash = 1.5f;
     heat->evade_timer = 0.0f;
     heat->dispatch_timer = started ? 3.0f : 1.0f;
-    const entity_t *const player = game_player_const(game);
+    const entity_t *const player = game_nearest_player_const(game, heat->last_seen, true);
     if (player != NULL)
     {
         heat->last_seen = player->position;
@@ -101,6 +101,11 @@ void heat_raise_to(game_t *const game, const int level)
 void heat_crime(game_t *const game, const crime_t crime, const Vector3 position)
 {
     heat_state_t *const heat = &game->heat;
+    if (heat->level == 0)
+    {
+        /* So the heat lands on whoever in the crew did it. */
+        heat->last_seen = position;
+    }
     const int level = heat->level;
     switch (crime)
     {
@@ -166,7 +171,7 @@ static void count_units(game_t *const game, int *const out_foot, int *const out_
 {
     int foot = 0;
     int cars = 0;
-    const entity_t *const player = game_player_const(game);
+    const entity_t *const player = game_nearest_player_const(game, game->heat.last_seen, true);
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
         const entity_t *const entity = &game->entities[index];
@@ -229,7 +234,7 @@ static void dispatch(game_t *const game, const entity_t *const player)
             {
                 officer->flags |= ENTITY_FLAG_ARMORED;
             }
-            officer->target = game->player;
+            officer->target = entity_get_handle(game, player);
             officer->target_last_known = heat->last_seen;
             officer->target_unseen = 1.0f;
         }
@@ -239,7 +244,9 @@ static void dispatch(game_t *const game, const entity_t *const player)
 void heat_update(game_t *const game, const float dt)
 {
     heat_state_t *const heat = &game->heat;
-    const entity_t *const player = game_player_const(game);
+    /* The heat is the crew's; the police work from wherever they last saw
+     * any of you. */
+    const entity_t *const player = game_nearest_player_const(game, heat->last_seen, true);
     heat->flash = fmaxf(0.0f, heat->flash - dt);
 
     if (heat->report_timer > 0.0f)

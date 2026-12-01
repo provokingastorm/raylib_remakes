@@ -537,7 +537,7 @@ void traffic_drive(game_t *const game, entity_t *const car, const float dt)
         car->horn_timer = 1.0f;
     }
 
-    entity_t *const player = game_player(game);
+    entity_t *const player = game_nearest_player(game, car->position, true);
     const entity_t *chase_target = NULL;
     const entity_t *const assigned = entity_from_handle_const(game, car->target);
     if (car->drive_mode == DRIVE_CHASE && assigned != NULL)
@@ -906,15 +906,28 @@ static void spawn_parked(game_t *const game, const Vector3 center, const float d
 void traffic_update(game_t *const game, const float dt)
 {
     traffic_state_t *const traffic = &game->traffic;
-    entity_t *const player = game_player(game);
-    if (player == NULL)
+    /* Each spawn round fills in around one member of the crew, in turn. */
+    const entity_t *anchor = NULL;
+    for (int tries = 0; tries <= MAX_PLAYERS && anchor == NULL; ++tries)
+    {
+        anchor = game_slot_player_const(game, traffic->anchor_slot);
+        if (anchor == NULL)
+        {
+            traffic->anchor_slot = (traffic->anchor_slot + 1) % MAX_PLAYERS;
+        }
+    }
+    if (anchor == NULL)
     {
         return;
     }
-    const Vector3 center = player->position;
-    if (player->state == HUMAN_STATE_IN_VEHICLE)
+    const Vector3 center = anchor->position;
+    for (int slot = 0; slot < MAX_PLAYERS; ++slot)
     {
-        traffic->player_car = player->vehicle;
+        const entity_t *const player = game_slot_player_const(game, slot);
+        if (player != NULL && player->state == HUMAN_STATE_IN_VEHICLE)
+        {
+            traffic->player_cars[slot] = player->vehicle;
+        }
     }
 
     int moving = 0;
@@ -945,11 +958,14 @@ void traffic_update(game_t *const game, const float dt)
         {
             continue;
         }
-        const float dx = car->position.x - center.x;
-        const float dz = car->position.z - center.z;
-        const float distance_sq = dx * dx + dz * dz;
-        const bool is_player_car = entity_handle_equals(entity_get_handle(game, car),
-                                                        traffic->player_car);
+        const float nearest = game_nearest_player_distance(game, car->position);
+        const float distance_sq = nearest * nearest;
+        bool is_player_car = false;
+        for (int slot = 0; slot < MAX_PLAYERS; ++slot)
+        {
+            is_player_car = is_player_car ||
+                            entity_handle_equals(entity_get_handle(game, car), traffic->player_cars[slot]);
+        }
         const float limit = (car->flags & ENTITY_FLAG_PARKED) != 0u ? PARKED_DESPAWN : TRAFFIC_DESPAWN;
         if (distance_sq > limit * limit && !(is_player_car && distance_sq < 250.0f * 250.0f))
         {
@@ -967,7 +983,10 @@ void traffic_update(game_t *const game, const float dt)
             despawn_car(game, car);
             continue;
         }
-        if (car->drive_mode == DRIVE_TRAFFIC || car->drive_mode == DRIVE_FLEE)
+        const float ax = car->position.x - center.x;
+        const float az = car->position.z - center.z;
+        if ((car->drive_mode == DRIVE_TRAFFIC || car->drive_mode == DRIVE_FLEE) &&
+            ax * ax + az * az < TRAFFIC_DESPAWN * TRAFFIC_DESPAWN)
         {
             ++moving;
         }
@@ -978,7 +997,9 @@ void traffic_update(game_t *const game, const float dt)
     {
         return;
     }
-    traffic->spawn_timer = SPAWN_INTERVAL;
+    const int crew = game_player_count(game);
+    traffic->spawn_timer = SPAWN_INTERVAL / (float)(crew > 0 ? crew : 1);
+    traffic->anchor_slot = (traffic->anchor_slot + 1) % MAX_PLAYERS;   /* next round: someone else */
     spawn_parked(game, center, SPAWN_INTERVAL);
     const float night = game_night_factor(game);
     const int target = (int)((float)TRAFFIC_TARGET * (1.0f - 0.35f * night));
@@ -1012,5 +1033,8 @@ void traffic_clear_ambient(game_t *const game)
     }
     memset(game->traffic.parking_used, 0, sizeof(game->traffic.parking_used));
     memset(game->traffic.parking_cooldown, 0, sizeof(game->traffic.parking_cooldown));
-    game->traffic.player_car = ENTITY_HANDLE_NONE;
+    for (int slot = 0; slot < MAX_PLAYERS; ++slot)
+    {
+        game->traffic.player_cars[slot] = ENTITY_HANDLE_NONE;
+    }
 }

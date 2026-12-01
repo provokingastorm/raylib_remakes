@@ -16,6 +16,7 @@
 #include "ai.h"
 #include "audio.h"
 #include "game.h"
+#include "netgame.h"
 #include "heat.h"
 #include "human.h"
 #include "particles.h"
@@ -171,6 +172,11 @@ void combat_damage_human(game_t *const game, entity_t *const victim, float amoun
     entity_t *const attacker = entity_from_handle(game, attacker_handle);
     const bool by_player = attacker != NULL && (attacker->flags & ENTITY_FLAG_PLAYER) != 0u;
     const bool victim_is_player = (victim->flags & ENTITY_FLAG_PLAYER) != 0u;
+    /* The crew never hurts each other (a grenade at your own feet still does). */
+    if (by_player && victim_is_player && attacker != victim)
+    {
+        return;
+    }
 
     if ((victim->flags & ENTITY_FLAG_ARMORED) != 0u)
     {
@@ -195,8 +201,7 @@ void combat_damage_human(game_t *const game, entity_t *const victim, float amoun
                                               : CLITERAL(Vector3){ point.x - direction.x * 5.0f,
                                                                    point.y,
                                                                    point.z - direction.z * 5.0f };
-        hud_damage_from(game, from);
-        camera_shake(game, fminf(3.0f, amount * 0.12f));
+        netgame_player_hurt(game, victim, from, fminf(3.0f, amount * 0.12f));
         audio_play_at(game, SFX_HURT, victim->position, 0.7f, 0.1f);
     }
 

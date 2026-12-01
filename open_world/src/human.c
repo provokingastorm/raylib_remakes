@@ -611,7 +611,6 @@ static void separate_people(game_t *const game)
 {
     static int nearby[MAX_ENTITIES];
     int count = 0;
-    const entity_t *const player = game_player_const(game);
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
         const entity_t *const person = &game->entities[index];
@@ -620,14 +619,9 @@ static void separate_people(game_t *const game)
         {
             continue;
         }
-        if (player != NULL)
+        if (game_nearest_player_distance(game, person->position) > 120.0f)
         {
-            const float dx = person->position.x - player->position.x;
-            const float dz = person->position.z - player->position.z;
-            if (dx * dx + dz * dz > 120.0f * 120.0f)
-            {
-                continue;
-            }
+            continue;
         }
         nearby[count++] = index;
     }

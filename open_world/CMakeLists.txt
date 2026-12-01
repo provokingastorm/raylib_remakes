@@ -66,14 +66,21 @@ add_executable(port_calder
     src/save.c
     src/audio.c
     src/devtools.c
+    src/net.c
+    src/netgame.c
 )
 
 # petelib links raylib publicly, so raylib comes along with it.
 target_link_libraries(port_calder PRIVATE petelib)
 
+# Co-op uses plain UDP sockets: Winsock on Windows.
+if (WIN32)
+    target_link_libraries(port_calder PRIVATE ws2_32)
+endif()
+
 if (MSVC)
     target_compile_options(port_calder PRIVATE /W4 /wd4996)
 else()
-    target_compile_options(port_calder PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(port_calder PRIVATE -Wall -Wextra -Wpedantic -Wno-missing-field-initializers)
     target_link_libraries(port_calder PRIVATE m)
 endif()

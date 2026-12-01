@@ -1082,7 +1082,7 @@ static void acquire(game_t *const game, entity_t *const person, entity_t *const 
 
 void ai_engage_player(game_t *const game, entity_t *const person, const float reaction_seconds)
 {
-    entity_t *const player = game_player(game);
+    entity_t *const player = game_nearest_player(game, person->position, true);
     if (player == NULL)
     {
         return;
@@ -1239,6 +1239,26 @@ static bool can_see(const game_t *const game, const entity_t *const viewer,
            city_line_clear(&game->city, eye, head, BOX_FLAG_SHOTS);
 }
 
+/* Which member of the crew this person watches: the one they are already
+ * fighting, unless another is much closer. */
+static entity_t *watched_player(game_t *const game, entity_t *const person)
+{
+    entity_t *const nearest = game_nearest_player(game, person->position, true);
+    entity_t *const current = entity_from_handle(game, person->target);
+    if (current == NULL || (current->flags & ENTITY_FLAG_PLAYER) == 0u || !human_alive(current) ||
+        nearest == NULL || nearest == current)
+    {
+        return nearest;
+    }
+    const float to_current = flat_distance(person->position, current->position);
+    const float to_nearest = flat_distance(person->position, nearest->position);
+    if (to_nearest < to_current * 0.6f && can_see(game, person, nearest))
+    {
+        return nearest;
+    }
+    return current;
+}
+
 static void perceive(game_t *const game, entity_t *const person, entity_t *const player,
                      const float interval)
 {
@@ -1304,7 +1324,6 @@ static void perceive(game_t *const game, entity_t *const person, entity_t *const
 void ai_update_all(game_t *const game, const float dt)
 {
     active_game = game;
-    entity_t *const player = game_player(game);
     int attached = 0;
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
@@ -1348,7 +1367,7 @@ void ai_update_all(game_t *const game, const float dt)
         if (person->think_timer <= 0.0f)
         {
             person->think_timer += AI_THINK_INTERVAL;
-            perceive(game, person, player, AI_THINK_INTERVAL);
+            perceive(game, person, watched_player(game, person), AI_THINK_INTERVAL);
         }
 
         pl_behavior_actor_t *const brain = &game->brains[person->brain_index];
