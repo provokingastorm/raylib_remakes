@@ -2,7 +2,8 @@
  * petelib_random.c - random number helpers built on raylib's RNG.
  */
 
-#include "petelib.h"
+#include "petelib_random.h"
+#include "raylib.h"
 
 #define PL_RANDOM_RESOLUTION 10000
 

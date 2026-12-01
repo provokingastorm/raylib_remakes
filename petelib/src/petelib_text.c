@@ -2,7 +2,7 @@
  * petelib_text.c - shadowed and aligned text drawing.
  */
 
-#include "petelib.h"
+#include "petelib_text.h"
 
 void pl_draw_text_shadowed(const char *const text, const int x, const int y,
                            const int font_size, const Color color,

@@ -4,7 +4,7 @@
 
 #include <math.h>
 
-#include "petelib.h"
+#include "petelib_math.h"
 #include "raymath.h"
 
 #define PL_SMALL_LENGTH_EPSILON 0.0001f
