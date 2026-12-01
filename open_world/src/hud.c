@@ -789,6 +789,24 @@ static void draw_messages(game_t *const game, const entity_t *const player)
         ui_rect(cx - w * 0.5f, UI_HEIGHT * 0.5f + 60.0f, w, 34.0f, fade(BLACK, 0.55f));
         hud_text_centered(line, cx, UI_HEIGHT * 0.5f + 66.0f, 22.0f, WHITE);
     }
+    else if (player->state == HUMAN_STATE_ACTIVE)
+    {
+        /* Cover hints, smaller than interactions. */
+        const char *const crouch_key = game->input.using_gamepad ? "B" : "C";
+        char line[96] = "";
+        if (player->in_cover)
+        {
+            snprintf(line, sizeof(line), "In cover: aim to pop up, [%s] to leave", crouch_key);
+        }
+        else if (player_cover_available(game, player))
+        {
+            snprintf(line, sizeof(line), "[%s] Take cover", crouch_key);
+        }
+        if (line[0] != '\0')
+        {
+            hud_text_centered(line, cx, UI_HEIGHT * 0.5f + 150.0f, 18.0f, fade(WHITE, 0.8f));
+        }
+    }
 }
 
 /* Co-op: everyone's name, health and whether they are down. */

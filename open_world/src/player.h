@@ -83,6 +83,14 @@ interaction_t player_interaction(game_t *game, char *prompt, int prompt_size);
 interaction_t player_interaction_for(game_t *game, const entity_t *player, char *prompt,
                                      int prompt_size);
 
+/* True when crouching right now would take cover (a low crate, barrier,
+ * barrel, planter or hedge within reach).
+ *
+ * Cover: crouch next to one to hug it.  Left / right slides along the
+ * face and a little past each end to peek round; aiming or firing pops up
+ * over the top; crouch again, jump, sprint or walk away to leave. */
+bool player_cover_available(const game_t *game, const entity_t *player);
+
 /* Loadout <-> a player slot.  Slot 0's loadout is also the saved one. */
 void player_store_loadout(game_t *game, int slot);
 void player_apply_loadout(game_t *game, int slot, entity_t *player);

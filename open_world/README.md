@@ -22,7 +22,7 @@ and every sound effect, the music, the engine and the sirens are synthesized.
 | Drive: gas / brake        | W / S                   | RT / LT               |
 | Sprint                    | Left Shift              | Left stick click      |
 | Jump / handbrake          | Space                   | A                     |
-| Crouch                    | C                       | B                     |
+| Crouch / take cover       | C                       | B                     |
 | Reload                    | R                       | X                     |
 | Weapons                   | 1-5, mouse wheel, Q     | LB / RB               |
 | Enter car, talk, shop     | E                       | Y                     |
@@ -62,6 +62,10 @@ car and press E to get in. If someone is driving, you pull them out.
 - Shots come from the gun toward whatever is under the crosshair, so cover
   between you and the target matters. Aiming tightens the spread. Firing,
   running and hip fire widen it. Headshots do 2.2 times the damage.
+- **Cover.** Press crouch next to a crate, barrier, barrel, planter or
+  hedge to duck behind it. Left and right slide along it and a little past
+  each end so you can peek round. Aim or fire to pop up over the top, and
+  let go to duck again. Crouch again, jump, sprint or walk away to leave.
 - Enemies use cover. They crouch behind crates and barriers, pop up to fire
   bursts, move when you flank them, fall back when hurt, and rush you if
   they are enforcers. They hear gunfire and call their friends.

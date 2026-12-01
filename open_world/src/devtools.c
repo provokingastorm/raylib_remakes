@@ -517,6 +517,138 @@ static int verify_hideout(game_t *const game, const int hideout)
     return cleared ? 0 : 1;
 }
 
+/* Runs `seconds` of the world with whatever is in game->input. */
+static void run_seconds(game_t *const game, const float seconds)
+{
+    const int frames = (int)(seconds / FIXED_TIMESTEP);
+    for (int frame = 0; frame < frames; ++frame)
+    {
+        game_frame(game, FIXED_TIMESTEP);
+    }
+}
+
+/* A jersey barrier in the middle of a parking plaza, open on its south
+ * side: somewhere to test and show off cover.  `skip` plazas are passed
+ * over first. */
+static const city_box_t *find_plaza_barrier(const game_t *const game, int skip)
+{
+    for (int block_z = 0; block_z < CITY_BLOCKS; ++block_z)
+    {
+        for (int block_x = 0; block_x < CITY_BLOCKS; ++block_x)
+        {
+            if (game->city.blocks[block_z][block_x].type != BLOCK_PLAZA)
+            {
+                continue;
+            }
+            const Rectangle lot = city_block_lot_rect(block_x, block_z);
+            for (int index = 0; index < game->city.box_count; ++index)
+            {
+                const city_box_t *const box = &game->city.boxes[index];
+                const float cx = (box->min.x + box->max.x) * 0.5f;
+                const float cz = (box->min.z + box->max.z) * 0.5f;
+                if ((box->flags & BOX_FLAG_COVER) != 0u && box->max.x - box->min.x > 2.0f &&
+                    box->max.y - box->min.y < 1.3f && fabsf(cx - (lot.x + lot.width * 0.5f)) < 8.0f &&
+                    fabsf(cz - (lot.y + lot.height * 0.5f)) < 1.0f &&
+                    city_point_free(&game->city, cx, box->max.z + 1.2f, HUMAN_RADIUS))
+                {
+                    if (skip-- <= 0)
+                    {
+                        return box;
+                    }
+                    break;
+                }
+            }
+        }
+    }
+    return NULL;
+}
+
+/* Player cover with real input: take it behind a plaza barrier, check it
+ * stops a bullet, slide to the end, pop up to aim over it, walk away. */
+static int verify_cover(game_t *const game)
+{
+    game_new(game);
+    entity_t *const player = game_player(game);
+    const city_box_t *const barrier = find_plaza_barrier(game, 0);
+    if (player == NULL || barrier == NULL)
+    {
+        printf("  FAIL: no player or no plaza barrier to test with\n");
+        return 1;
+    }
+    int failures = 0;
+    player->flags |= ENTITY_FLAG_GOD;
+    const float cx = (barrier->min.x + barrier->max.x) * 0.5f;
+    player->position = CLITERAL(Vector3){ cx, CURB_HEIGHT, barrier->max.z + 1.2f };
+    player->prev_position = player->position;
+    player->yaw = PI;                       /* facing the barrier (-z)      */
+    game->camera.yaw = PI;
+    game->camera.pitch = -0.1f;
+    camera_snap(game);
+    game->camera.yaw = PI;
+    run_seconds(game, 0.5f);
+
+    /* Take cover. */
+    game->input.pressed[INPUT_BUTTON_CROUCH] = true;
+    run_seconds(game, 1.0f);
+    const float target = HUMAN_RADIUS + 0.06f;
+    const float gap = player->position.z - barrier->max.z;
+    if (!player->in_cover || !player->crouching || fabsf(gap - target) > 0.15f)
+    {
+        printf("  FAIL: taking cover (in %d crouched %d gap %.2f)\n", player->in_cover, player->crouching, gap);
+        ++failures;
+    }
+    /* A shot from across the barrier at the crouched player's chest. */
+    const Vector3 chest = human_chest(player);
+    const Vector3 gunman = { player->position.x, 1.6f, barrier->min.z - 12.0f };
+    const Vector3 delta = { chest.x - gunman.x, chest.y - gunman.y, chest.z - gunman.z };
+    const float length = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+    const combat_hit_t shot = combat_raycast(game, gunman, CLITERAL(Vector3){ delta.x / length, delta.y / length,
+                                                                             delta.z / length },
+                                             length + 1.0f, NULL);
+    if (shot.entity == player)
+    {
+        printf("  FAIL: a bullet reached the player behind cover\n");
+        ++failures;
+    }
+
+    /* Slide right (the camera faces -z, so right is -x) to the end. */
+    game->input.move = CLITERAL(Vector2){ 1.0f, 0.0f };
+    run_seconds(game, 4.0f);
+    game->input.move = CLITERAL(Vector2){ 0.0f, 0.0f };
+    const float end_gap = player->position.z - barrier->max.z;
+    if (!player->in_cover || fabsf(end_gap - target) > 0.2f || player->position.x < barrier->min.x - 0.4f)
+    {
+        printf("  FAIL: sliding (in %d x %.2f vs end %.2f gap %.2f)\n", player->in_cover, player->position.x,
+               barrier->min.x, end_gap);
+        ++failures;
+    }
+
+    /* Aim: stand up over the top with a clear line past the barrier. */
+    game->input.held[INPUT_BUTTON_AIM] = true;
+    run_seconds(game, 0.5f);
+    const Vector3 eye = human_eye(player);
+    const bool clear = city_line_clear(&game->city, eye, CLITERAL(Vector3){ eye.x, eye.y, barrier->min.z - 12.0f },
+                                       BOX_FLAG_SHOTS);
+    if (!player->in_cover || player->crouching || !clear)
+    {
+        printf("  FAIL: popping up (in %d crouched %d clear %d)\n", player->in_cover, player->crouching, clear);
+        ++failures;
+    }
+    game->input.held[INPUT_BUTTON_AIM] = false;
+
+    /* Walk away from it. */
+    game->input.move = CLITERAL(Vector2){ 0.0f, -1.0f };
+    run_seconds(game, 1.0f);
+    game->input.move = CLITERAL(Vector2){ 0.0f, 0.0f };
+    if (player->in_cover || player->crouching)
+    {
+        printf("  FAIL: leaving cover (in %d crouched %d)\n", player->in_cover, player->crouching);
+        ++failures;
+    }
+    printf("  cover: %s\n", failures == 0 ? "ok" : "FAILED");
+    return failures;
+}
+
 int devtools_run_verify(game_t *const game, const capture_state_t *const capture)
 {
     int failures = 0;
@@ -527,6 +659,8 @@ int devtools_run_verify(game_t *const game, const capture_state_t *const capture
         failures += verify_city(game);
         printf("== Traffic ==\n");
         failures += verify_traffic(game);
+        printf("== Cover ==\n");
+        failures += verify_cover(game);
     }
     printf("== Missions ==\n");
     for (int index = 0; index < MISSION_COUNT; ++index)
@@ -567,6 +701,7 @@ typedef enum capture_phase_e
     CAPTURE_DOWNTOWN,
     CAPTURE_AIMING,
     CAPTURE_FIREFIGHT,
+    CAPTURE_COVER,
     CAPTURE_DRIVING,
     CAPTURE_NIGHT,
     CAPTURE_POLICE,
@@ -740,6 +875,47 @@ bool devtools_capture_after_frame(game_t *const game, capture_state_t *const cap
                 next_phase(capture);
             }
             break;
+        case CAPTURE_COVER:
+        {
+            /* Into cover behind a plaza barrier, then up over it to aim. */
+            const city_box_t *const barrier = find_plaza_barrier(game, 0);
+            if (player == NULL || barrier == NULL)
+            {
+                next_phase(capture);
+                break;
+            }
+            if (frame == 0)
+            {
+                game->has_waypoint = false;
+                game->clock_hours = 16.0f;
+                player->flags &= ~ENTITY_FLAG_AUTOPILOT;
+                place_player(game, CLITERAL(Vector3){ (barrier->min.x + barrier->max.x) * 0.5f, 0.0f,
+                                                      barrier->max.z + 1.2f },
+                             PI);
+                game->camera.pitch = -0.22f;
+            }
+            game->camera.yaw = PI + 0.35f;
+            if (frame == 10)
+            {
+                game->input.pressed[INPUT_BUTTON_CROUCH] = true;
+            }
+            if (frame >= 130)
+            {
+                game->input.held[INPUT_BUTTON_AIM] = true;
+                game->camera.pitch = -0.05f;
+            }
+            if (frame == 100)
+            {
+                shoot(game, capture, "cover");
+            }
+            if (frame == 170)
+            {
+                shoot(game, capture, "cover_aim");
+                player->flags |= ENTITY_FLAG_AUTOPILOT;
+                next_phase(capture);
+            }
+            break;
+        }
         case CAPTURE_DRIVING:
             if (frame == 0 && player != NULL)
             {

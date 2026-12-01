@@ -324,6 +324,177 @@ static Vector3 crosshair_point(game_t *const game, const entity_t *const player,
 }
 
 /* ========================================================================== */
+/* Cover                                                                      */
+/* ========================================================================== */
+
+#define COVER_REACH       1.4f   /* a face this far from the player's edge  */
+#define COVER_GAP         0.06f  /* player's edge to the face when hugging  */
+#define COVER_EDGE_PEEK   0.25f  /* how far past a corner a slide can go    */
+#define COVER_MIN_HEIGHT  0.6f   /* lower than this hides nothing           */
+#define COVER_MAX_HEIGHT  1.6f   /* taller than this is a wall, not cover   */
+#define COVER_LOST        2.5f   /* blown further than this: out of cover   */
+
+/* Distance from the player to the face of `box` that `normal` points out
+ * of, plus where along the face they are and the face's two ends. */
+static float cover_face(const city_box_t *const box, const Vector3 normal, const Vector3 position,
+                        float *const out_along, float *const out_lo, float *const out_hi)
+{
+    if (normal.x != 0.0f)
+    {
+        const float plane = normal.x > 0.0f ? box->max.x : box->min.x;
+        *out_along = position.z;
+        *out_lo = box->min.z;
+        *out_hi = box->max.z;
+        return (position.x - plane) * normal.x;
+    }
+    const float plane = normal.z > 0.0f ? box->max.z : box->min.z;
+    *out_along = position.x;
+    *out_lo = box->min.x;
+    *out_hi = box->max.x;
+    return (position.z - plane) * normal.z;
+}
+
+/* The best low cover face within reach: crates, barriers, barrels,
+ * planters, hedges.  Faces in the direction `prefer` (unit XZ) win ties.
+ * Returns the box index and its outward normal, or -1. */
+static int find_cover(const game_t *const game, const entity_t *const player, const Vector3 prefer,
+                      Vector3 *const out_normal)
+{
+    const Vector3 p = player->position;
+    const float reach = HUMAN_RADIUS + COVER_REACH;
+    int boxes[64];
+    const int count = city_query_boxes(&game->city, p.x - reach, p.z - reach, p.x + reach, p.z + reach,
+                                       boxes, 64);
+    int best = -1;
+    float best_score = 1.0e9f;
+    for (int index = 0; index < count; ++index)
+    {
+        const city_box_t *const box = &game->city.boxes[boxes[index]];
+        const float height = box->max.y - p.y;
+        if ((box->flags & BOX_FLAG_COVER) == 0u || height < COVER_MIN_HEIGHT || height > COVER_MAX_HEIGHT)
+        {
+            continue;
+        }
+        const float cx = fmaxf(box->min.x, fminf(box->max.x, p.x));
+        const float cz = fmaxf(box->min.z, fminf(box->max.z, p.z));
+        const float dx = p.x - cx;
+        const float dz = p.z - cz;
+        const float distance = sqrtf(dx * dx + dz * dz);
+        if (distance < 1.0e-3f || distance - HUMAN_RADIUS > COVER_REACH)
+        {
+            continue;
+        }
+        Vector3 normal = { 0.0f, 0.0f, 0.0f };
+        if (fabsf(dx) >= fabsf(dz))
+        {
+            normal.x = dx > 0.0f ? 1.0f : -1.0f;
+        }
+        else
+        {
+            normal.z = dz > 0.0f ? 1.0f : -1.0f;
+        }
+        /* Facing the box is better than having it behind you. */
+        const float facing = -(prefer.x * normal.x + prefer.z * normal.z);
+        const float score = distance - 0.8f * facing;
+        if (score < best_score)
+        {
+            best_score = score;
+            best = boxes[index];
+            *out_normal = normal;
+        }
+    }
+    return best;
+}
+
+static void leave_cover(entity_t *const player)
+{
+    player->in_cover = false;
+    player->cover_box = -1;
+    player->ctl_crouch = false;
+}
+
+/* Which way the player would like to take cover: where they are walking,
+ * or else where the camera looks. */
+static Vector3 cover_preference(const player_cmd_t *const cmd, const float move_x, const float move_z)
+{
+    const float length = sqrtf(move_x * move_x + move_z * move_z);
+    if (length > 0.2f)
+    {
+        return CLITERAL(Vector3){ move_x / length, 0.0f, move_z / length };
+    }
+    return yaw_forward(cmd->yaw);
+}
+
+bool player_cover_available(const game_t *const game, const entity_t *const player)
+{
+    if (player == NULL || player->in_cover || !human_can_act(player))
+    {
+        return false;
+    }
+    Vector3 normal;
+    return find_cover(game, player, yaw_forward(player->yaw), &normal) >= 0;
+}
+
+/* One step of hugging a face: slide along it with left / right, stay
+ * pressed against it, duck unless aiming or firing (that pops up over the
+ * top).  Walking away from it, sprinting, or being blown clear leaves.
+ * Returns false once out of cover. */
+static bool cover_step(game_t *const game, entity_t *const player, const player_cmd_t *const cmd,
+                       const float move_x, const float move_z)
+{
+    if (player->cover_box < 0 || player->cover_box >= game->city.box_count)
+    {
+        leave_cover(player);
+        return false;
+    }
+    const city_box_t *const box = &game->city.boxes[player->cover_box];
+    const Vector3 n = player->cover_normal;
+    float along;
+    float lo;
+    float hi;
+    const float distance = cover_face(box, n, player->position, &along, &lo, &hi);
+    const bool moving = fabsf(move_x) + fabsf(move_z) > 0.1f;
+    const float away = move_x * n.x + move_z * n.z;
+    if (distance > COVER_LOST || (cmd->held[INPUT_BUTTON_SPRINT] && moving) ||
+        (away > 0.7f && distance < HUMAN_RADIUS + 0.4f))
+    {
+        leave_cover(player);
+        return false;
+    }
+
+    /* Slide along the face, a little way past either end to peek round. */
+    const Vector3 tangent = n.x != 0.0f ? CLITERAL(Vector3){ 0.0f, 0.0f, 1.0f }
+                                        : CLITERAL(Vector3){ 1.0f, 0.0f, 0.0f };
+    float slide = move_x * tangent.x + move_z * tangent.z;
+    if ((along >= hi + COVER_EDGE_PEEK && slide > 0.0f) || (along <= lo - COVER_EDGE_PEEK && slide < 0.0f))
+    {
+        slide = 0.0f;
+    }
+
+    /* Stay pressed against it (and dash in when just taking it). */
+    const float target = HUMAN_RADIUS + COVER_GAP;
+    const float pull = fmaxf(-1.0f, fminf(1.0f, (target - distance) * 5.0f));
+    Vector2 move = { tangent.x * slide + n.x * pull, tangent.z * slide + n.z * pull };
+    const float length = sqrtf(move.x * move.x + move.y * move.y);
+    if (length > 1.0f)
+    {
+        move.x /= length;
+        move.y /= length;
+    }
+    player->ctl_move = move;
+    player->ctl_speed = fabsf(distance - target) > 0.35f ? RUN_SPEED : CROUCH_MOVE_SPEED;
+    player->sprinting = false;
+    player->ctl_crouch = !(player->aiming || cmd->held[INPUT_BUTTON_FIRE]);
+
+    /* Keep the AI away from this spot when it hunts for cover itself. */
+    const float clamped = fmaxf(lo, fminf(hi, along));
+    player->cover_point = n.x != 0.0f
+                              ? CLITERAL(Vector3){ player->position.x, player->position.y, clamped }
+                              : CLITERAL(Vector3){ clamped, player->position.y, player->position.z };
+    return true;
+}
+
+/* ========================================================================== */
 /* Human controls                                                             */
 /* ========================================================================== */
 
@@ -354,22 +525,50 @@ static void foot_controls(game_t *const game, entity_t *const player, const play
     const float move_z = forward.z * input->move.y + right.z * input->move.x;
     player->ctl_move = CLITERAL(Vector2){ move_x, move_z };
 
+    /* Crouch next to something low takes cover behind it; crouch again
+     * leaves.  Away from cover it just toggles crouching. */
     if (cmd->pressed[INPUT_BUTTON_CROUCH])
     {
-        player->ctl_crouch = !player->ctl_crouch;
+        Vector3 normal = { 0.0f, 0.0f, 0.0f };
+        const int box = player->in_cover
+                            ? -1
+                            : find_cover(game, player, cover_preference(cmd, move_x, move_z), &normal);
+        if (player->in_cover)
+        {
+            leave_cover(player);
+        }
+        else if (box >= 0)
+        {
+            player->in_cover = true;
+            player->cover_box = box;
+            player->cover_normal = normal;
+            player->ctl_crouch = true;
+            audio_play_at(game, SFX_SWITCH, player->position, 0.4f, 0.1f);
+        }
+        else
+        {
+            player->ctl_crouch = !player->ctl_crouch;
+        }
+    }
+    if (cmd->pressed[INPUT_BUTTON_JUMP] && player->in_cover)
+    {
+        leave_cover(player);
     }
     player->aiming = cmd->held[INPUT_BUTTON_AIM] && player->weapon != WEAPON_NONE;
     const bool moving = fabsf(input->move.x) + fabsf(input->move.y) > 0.1f;
-    player->sprinting = cmd->held[INPUT_BUTTON_SPRINT] && !player->aiming && moving &&
-                        input->move.y > 0.2f;
-    if (player->sprinting)
+    if (!(player->in_cover && cover_step(game, player, cmd, move_x, move_z)))
     {
-        player->ctl_crouch = false;
+        player->sprinting = cmd->held[INPUT_BUTTON_SPRINT] && !player->aiming && moving &&
+                            input->move.y > 0.2f;
+        if (player->sprinting)
+        {
+            player->ctl_crouch = false;
+        }
+        player->ctl_speed = player->aiming      ? AIM_MOVE_SPEED
+                            : player->ctl_crouch ? CROUCH_MOVE_SPEED
+                            : player->sprinting  ? SPRINT_SPEED
+                                                 : RUN_SPEED;
     }
-    player->ctl_speed = player->aiming      ? AIM_MOVE_SPEED
-                        : player->ctl_crouch ? CROUCH_MOVE_SPEED
-                        : player->sprinting  ? SPRINT_SPEED
-                                             : RUN_SPEED;
     if (cmd->pressed[INPUT_BUTTON_JUMP])
     {
         player->ctl_jump = true;
@@ -384,6 +583,12 @@ static void foot_controls(game_t *const game, entity_t *const player, const play
     {
         player->ctl_face_yaw = yaw;
         player->ctl_face_now = true;
+    }
+    else if (player->in_cover)
+    {
+        /* Hunkered down facing the cover. */
+        player->ctl_face_now = false;
+        player->ctl_face_yaw = yaw_from_direction(-player->cover_normal.x, -player->cover_normal.z);
     }
     else
     {
@@ -422,6 +627,10 @@ static void clear_controls(entity_t *const player)
     player->ctl_jump = false;
     player->aiming = false;
     player->sprinting = false;
+    if (player->in_cover)
+    {
+        leave_cover(player);
+    }
 }
 
 /* ========================================================================== */

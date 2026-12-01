@@ -268,6 +268,7 @@ typedef struct entity_s
     int             cover_box;      /* city box index, -1 = none              */
     bool            in_cover;
     float           cover_timer;
+    Vector3         cover_normal;   /* player cover: out of the face we hug   */
     float           peek_timer;
     float           strafe_timer;
     float           strafe_dir;
