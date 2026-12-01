@@ -29,6 +29,7 @@ add_subdirectory(../petelib ${CMAKE_BINARY_DIR}/petelib)
 
 add_executable(dustbowl_outlaw
     src/dustbowl_outlaw.c
+    src/dustbowl_graphics.c
 )
 
 # petelib links raylib publicly, so raylib comes along with it.
