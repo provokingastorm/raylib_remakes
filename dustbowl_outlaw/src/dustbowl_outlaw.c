@@ -39,6 +39,14 @@
  *   Uses CMake: the game links petelib (../petelib), which links raylib.
  *     cmake -S . -B build
  *     cmake --build build
+ *
+ * Hot reload (DUSTBOWL_HOT_RELOAD, on by default)
+ *   This file and dustbowl_graphics.c build into the dustbowl_game shared
+ *   library; dustbowl_host.c owns the window and the game memory and reloads
+ *   the library whenever it changes.  While the game runs, rebuild just the
+ *   game code and the change appears within a moment:
+ *     cmake --build build --target dustbowl_game
+ *   See dustbowl_api.h for the rules game code must follow.
  * ----------------------------------------------------------------------------
  */
 
@@ -46,13 +54,13 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <string.h>
-#include <time.h>
 
 #include "raylib.h"
 #include "raymath.h"
 
 #include "petelib.h"
 
+#include "dustbowl_api.h"
 #include "dustbowl_graphics.h"
 #include "dustbowl_outlaw.h"
 
@@ -1175,34 +1183,55 @@ static void update_game(game_t *const game, const float delta_seconds)
 }
 
 /* ========================================================================== */
-/* Program entry point                                                        */
+/* Game API (see dustbowl_api.h)                                              */
 /* ========================================================================== */
 
-int main(void)
+/* The host hands the game an opaque block of memory; this is its layout. */
+static game_t *as_game(void *const game_memory)
 {
-    InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, WINDOW_TITLE);
-    SetTargetFPS(TARGET_FRAMES_PER_SECOND);
-    SetRandomSeed((unsigned int)time(NULL));
-    HideCursor(); /* we draw our own crosshair */
+    return (game_t *)game_memory;
+}
 
-    /* The game struct is large, so keep it in static storage (zeroed). */
-    static game_t game;
-    reset_game(&game);
-    game.state = GAME_STATE_TITLE; /* show the title screen first */
+static void api_init(void *const game_memory)
+{
+    game_t *const game = as_game(game_memory);
+    reset_game(game);
+    game->state = GAME_STATE_TITLE; /* show the title screen first */
+}
 
-    while (!WindowShouldClose())
-    {
-        /* Clamp the frame time so a stall never teleports entities. */
-        const float delta_seconds =
-            fminf(GetFrameTime(), MAX_FRAME_TIME_SECONDS);
+static void api_on_reload(void *const game_memory)
+{
+    (void)game_memory;
+    TraceLog(LOG_INFO, "DUSTBOWL: game code reloaded");
+}
 
-        update_game(&game, delta_seconds);
+static void api_update(void *const game_memory, const float delta_seconds)
+{
+    /* Clamp the frame time so a stall (or a reload) never teleports
+     * entities. */
+    update_game(as_game(game_memory),
+                fminf(delta_seconds, MAX_FRAME_TIME_SECONDS));
+}
 
-        BeginDrawing();
-        draw_game(&game);
-        EndDrawing();
-    }
+static void api_draw(const void *const game_memory)
+{
+    draw_game((const game_t *)game_memory);
+}
 
-    CloseWindow();
-    return 0;
+DUSTBOWL_EXPORT const void *dustbowl_get_api(void)
+{
+    static const dustbowl_api_t api = {
+        .api_version = DUSTBOWL_API_VERSION,
+        .state_version = DUSTBOWL_STATE_VERSION,
+        .state_size = sizeof(game_t),
+        .window_width = SCREEN_WIDTH,
+        .window_height = SCREEN_HEIGHT,
+        .target_frames_per_second = TARGET_FRAMES_PER_SECOND,
+        .window_title = WINDOW_TITLE,
+        .init = api_init,
+        .on_reload = api_on_reload,
+        .update = api_update,
+        .draw = api_draw
+    };
+    return &api;
 }

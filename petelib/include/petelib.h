@@ -8,10 +8,11 @@
  * This is the umbrella header: include it to get every module, or include a
  * single module header directly.
  *
- *   petelib_random.h    random floats and chance rolls
- *   petelib_math.h      Vector2 helpers
- *   petelib_text.h      shadowed / aligned text drawing
- *   petelib_behavior.h  Halo 2 style behavior trees
+ *   petelib_random.h      random floats and chance rolls
+ *   petelib_math.h        Vector2 helpers
+ *   petelib_text.h        shadowed / aligned text drawing
+ *   petelib_behavior.h    Halo 2 style behavior trees
+ *   petelib_hot_reload.h  reloading game code from a shared library
  *
  * Conventions (same as the games)
  *   - Every public identifier is snake_case with a `pl_` prefix.
@@ -27,5 +28,6 @@
 #include "petelib_math.h"
 #include "petelib_text.h"
 #include "petelib_behavior.h"
+#include "petelib_hot_reload.h"
 
 #endif /* PETELIB_H */

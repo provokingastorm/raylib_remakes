@@ -1,0 +1,881 @@
+/*
+ * player.c
+ * ----------------------------------------------------------------------------
+ * Player controls, interactions, loadout and the autopilot (see player.h).
+ * ----------------------------------------------------------------------------
+ */
+
+#include "player.h"
+
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "petelib_random.h"
+
+#include "ai.h"
+#include "audio.h"
+#include "combat.h"
+#include "game.h"
+#include "heat.h"
+#include "human.h"
+#include "mission.h"
+#include "roads.h"
+#include "traffic.h"
+#include "turf.h"
+#include "vehicle.h"
+#include "weapon.h"
+
+#define CONTACT_RADIUS   2.6f
+#define SHOP_RADIUS      2.6f
+#define CAR_REACH        1.7f    /* meters from the car's side            */
+#define AIM_RANGE        300.0f
+
+/* ========================================================================== */
+/* Spawning and loadout                                                       */
+/* ========================================================================== */
+
+void player_store_loadout(game_t *const game)
+{
+    const entity_t *const player = game_player_const(game);
+    if (player == NULL)
+    {
+        return;
+    }
+    for (int weapon = 0; weapon < WEAPON_COUNT; ++weapon)
+    {
+        game->progress.owned[weapon] = player->owned[weapon];
+        game->progress.ammo[weapon] = weapon_total_ammo(player, (weapon_id_t)weapon);
+    }
+    game->progress.armor = player->armor;
+}
+
+void player_apply_loadout(game_t *const game, entity_t *const player)
+{
+    for (int weapon = 0; weapon < WEAPON_COUNT; ++weapon)
+    {
+        player->owned[weapon] = game->progress.owned[weapon];
+        player->mag[weapon] = 0;
+        player->reserve[weapon] = 0;
+        if (!player->owned[weapon])
+        {
+            continue;
+        }
+        const weapon_def_t *const def = weapon_def((weapon_id_t)weapon);
+        const int total = game->progress.ammo[weapon];
+        if (weapon == WEAPON_GRENADE)
+        {
+            player->mag[weapon] = total;
+            continue;
+        }
+        player->mag[weapon] = total < def->mag_size ? total : def->mag_size;
+        player->reserve[weapon] = total - player->mag[weapon];
+    }
+    player->owned[WEAPON_NONE] = true;
+    player->owned[WEAPON_PISTOL] = true;
+    if (player->mag[WEAPON_PISTOL] == 0)
+    {
+        player->mag[WEAPON_PISTOL] = weapon_def(WEAPON_PISTOL)->mag_size;
+    }
+    player->armor = game->progress.armor;
+    player->weapon = WEAPON_PISTOL;
+}
+
+entity_t *player_spawn(game_t *const game, const Vector3 position, const float yaw)
+{
+    entity_t *const player = human_spawn(game, FACTION_PLAYER, position, yaw);
+    if (player == NULL)
+    {
+        return NULL;
+    }
+    player->flags |= ENTITY_FLAG_PLAYER;
+    player_apply_loadout(game, player);
+    game->player = entity_get_handle(game, player);
+    return player;
+}
+
+/* ========================================================================== */
+/* Interactions                                                               */
+/* ========================================================================== */
+
+static float flat_distance(const Vector3 a, const Vector3 b)
+{
+    const float dx = a.x - b.x;
+    const float dz = a.z - b.z;
+    return sqrtf(dx * dx + dz * dz);
+}
+
+static entity_t *nearest_car(game_t *const game, const entity_t *const player)
+{
+    entity_t *best = NULL;
+    float best_distance = CAR_REACH;
+    for (int index = 0; index < MAX_ENTITIES; ++index)
+    {
+        entity_t *const car = &game->entities[index];
+        if (!entity_is_live(car) || car->kind != ENTITY_KIND_VEHICLE || !vehicle_is_drivable(car) ||
+            (car->flags & ENTITY_FLAG_LOCKED) != 0u)
+        {
+            continue;
+        }
+        const float distance = vehicle_distance_to(car, player->position);
+        if (distance < best_distance)
+        {
+            best_distance = distance;
+            best = car;
+        }
+    }
+    return best;
+}
+
+static bool near_spot(const game_t *const game, const entity_t *const player, const spot_t spot,
+                      const float radius)
+{
+    return game->city.spot_valid[spot] &&
+           flat_distance(player->position, game->city.spots[spot]) < radius;
+}
+
+interaction_t player_interaction(game_t *const game, char *const prompt, const int prompt_size)
+{
+    entity_t *const player = game_player(game);
+    if (prompt_size > 0)
+    {
+        prompt[0] = '\0';
+    }
+    if (player == NULL || !human_alive(player))
+    {
+        return INTERACTION_NONE;
+    }
+    if (player->state == HUMAN_STATE_IN_VEHICLE)
+    {
+        snprintf(prompt, (size_t)prompt_size, "Get out");
+        return INTERACTION_EXIT_CAR;
+    }
+    if (player->state != HUMAN_STATE_ACTIVE)
+    {
+        return INTERACTION_NONE;
+    }
+    for (int contact = 0; contact < CONTACT_COUNT; ++contact)
+    {
+        const int offered = mission_offered_by(game, (contact_t)contact);
+        if (offered >= 0 && near_spot(game, player, contact_spot((contact_t)contact), CONTACT_RADIUS))
+        {
+            snprintf(prompt, (size_t)prompt_size, "Talk to %s: \"%s\"",
+                     contact_name((contact_t)contact), mission_def(offered)->title);
+            return INTERACTION_CONTACT;
+        }
+    }
+    if (near_spot(game, player, SPOT_SHOP_ELM, SHOP_RADIUS) ||
+        near_spot(game, player, SPOT_SHOP_FOUNDRY, SHOP_RADIUS))
+    {
+        snprintf(prompt, (size_t)prompt_size, "Shop at Calder Hardware");
+        return INTERACTION_SHOP;
+    }
+    const entity_t *const car = nearest_car(game, player);
+    if (car != NULL)
+    {
+        const entity_t *const driver = entity_from_handle_const(game, car->occupants[0]);
+        snprintf(prompt, (size_t)prompt_size, driver != NULL ? "Take the %s" : "Get in the %s",
+                 vehicle_def(car->model)->name);
+        return INTERACTION_ENTER_CAR;
+    }
+    return INTERACTION_NONE;
+}
+
+/* Gets in, dragging out whoever is behind the wheel. */
+static void enter_car(game_t *const game, entity_t *const player, entity_t *const car)
+{
+    entity_t *const driver = vehicle_driver(game, car);
+    if (driver != NULL)
+    {
+        vehicle_exit(game, driver);
+        human_knock(game, driver, CLITERAL(Vector3){ -yaw_right(car->yaw).x * 2.0f, 1.5f,
+                                                     -yaw_right(car->yaw).z * 2.0f });
+        driver->danger_position = player->position;
+        if (driver->faction == FACTION_POLICE)
+        {
+            heat_crime(game, CRIME_COP_ASSAULT, car->position);
+        }
+        else if (driver->faction == FACTION_NONE)
+        {
+            heat_crime(game, CRIME_CAR_THEFT, car->position);
+        }
+        else
+        {
+            game->faction_anger[driver->faction] = FACTION_ANGER_SECONDS;
+        }
+        audio_play_at(game, SFX_HURT, driver->position, 0.5f, 0.2f);
+    }
+    if (vehicle_enter(game, car, player, 0))
+    {
+        game->progress.cars_stolen += driver != NULL || (car->flags & ENTITY_FLAG_PARKED) != 0u ? 1 : 0;
+        car->drive_mode = DRIVE_NONE;
+        audio_play_at(game, SFX_DOOR, car->position, 0.8f, 0.1f);
+    }
+}
+
+static void interact(game_t *const game, entity_t *const player)
+{
+    char prompt[96];
+    const interaction_t interaction = player_interaction(game, prompt, sizeof(prompt));
+    switch (interaction)
+    {
+        case INTERACTION_EXIT_CAR:
+        {
+            entity_t *const car = entity_from_handle(game, player->vehicle);
+            vehicle_exit(game, player);
+            if (car != NULL)
+            {
+                car->drive_mode = DRIVE_NONE;
+                car->ctl_throttle = 0.0f;
+            }
+            break;
+        }
+        case INTERACTION_CONTACT:
+            for (int contact = 0; contact < CONTACT_COUNT; ++contact)
+            {
+                const int offered = mission_offered_by(game, (contact_t)contact);
+                if (offered >= 0 && near_spot(game, player, contact_spot((contact_t)contact),
+                                              CONTACT_RADIUS))
+                {
+                    mission_start(game, offered);
+                    break;
+                }
+            }
+            break;
+        case INTERACTION_SHOP:
+            game_set_screen(game, GAME_SCREEN_SHOP);
+            break;
+        case INTERACTION_ENTER_CAR:
+        {
+            entity_t *const car = nearest_car(game, player);
+            if (car != NULL)
+            {
+                enter_car(game, player, car);
+            }
+            break;
+        }
+        default:
+            break;
+    }
+}
+
+/* ========================================================================== */
+/* Aiming                                                                     */
+/* ========================================================================== */
+
+/* What the crosshair is on, starting the ray past the player. */
+static Vector3 crosshair_point(game_t *const game, const entity_t *const player)
+{
+    const camera_state_t *const camera = &game->camera;
+    const Vector3 origin = camera->aim_origin;
+    const Vector3 dir = camera->aim_dir;
+    /* Skip the stretch between the camera and the player's shoulder. */
+    const float skip = fmaxf(0.0f, (player->position.x - origin.x) * dir.x +
+                                       (player->position.y + 1.4f - origin.y) * dir.y +
+                                       (player->position.z - origin.z) * dir.z);
+    const Vector3 start = { origin.x + dir.x * skip, origin.y + dir.y * skip,
+                            origin.z + dir.z * skip };
+    const combat_hit_t hit = combat_raycast(game, start, dir, AIM_RANGE, player);
+    if (hit.hit)
+    {
+        return hit.point;
+    }
+    return CLITERAL(Vector3){ start.x + dir.x * AIM_RANGE, start.y + dir.y * AIM_RANGE,
+                              start.z + dir.z * AIM_RANGE };
+}
+
+/* ========================================================================== */
+/* Human controls                                                             */
+/* ========================================================================== */
+
+static void drive_controls(game_t *const game, entity_t *const player)
+{
+    entity_t *const car = entity_from_handle(game, player->vehicle);
+    if (car == NULL)
+    {
+        return;
+    }
+    const input_state_t *const input = &game->input;
+    car->ctl_throttle = input->accelerate - input->brake;
+    car->ctl_brake = 0.0f;
+    car->ctl_steer = input->move.x;
+    car->ctl_handbrake = input_held(game, INPUT_BUTTON_JUMP);
+    if (input_held(game, INPUT_BUTTON_HORN))
+    {
+        car->horn_timer = 0.12f;
+    }
+}
+
+static void foot_controls(game_t *const game, entity_t *const player)
+{
+    const input_state_t *const input = &game->input;
+    const float yaw = game->camera.yaw;
+    const Vector3 forward = yaw_forward(yaw);
+    const Vector3 right = yaw_right(yaw);
+    const float move_x = forward.x * input->move.y + right.x * input->move.x;
+    const float move_z = forward.z * input->move.y + right.z * input->move.x;
+    player->ctl_move = CLITERAL(Vector2){ move_x, move_z };
+
+    if (input_pressed(game, INPUT_BUTTON_CROUCH))
+    {
+        player->ctl_crouch = !player->ctl_crouch;
+    }
+    player->aiming = input_held(game, INPUT_BUTTON_AIM) && player->weapon != WEAPON_NONE;
+    const bool moving = fabsf(input->move.x) + fabsf(input->move.y) > 0.1f;
+    player->sprinting = input_held(game, INPUT_BUTTON_SPRINT) && !player->aiming && moving &&
+                        input->move.y > 0.2f;
+    if (player->sprinting)
+    {
+        player->ctl_crouch = false;
+    }
+    player->ctl_speed = player->aiming      ? AIM_MOVE_SPEED
+                        : player->ctl_crouch ? CROUCH_MOVE_SPEED
+                        : player->sprinting  ? SPRINT_SPEED
+                                             : RUN_SPEED;
+    if (input_pressed(game, INPUT_BUTTON_JUMP))
+    {
+        player->ctl_jump = true;
+        player->ctl_crouch = false;
+    }
+
+    /* Face where the camera looks while aiming or shooting; otherwise face
+     * the way we walk. */
+    player->ctl_fire = input_held(game, INPUT_BUTTON_FIRE) && !player->sprinting;
+    player->ctl_fire_pressed = input_pressed(game, INPUT_BUTTON_FIRE) && !player->sprinting;
+    if (player->aiming || player->ctl_fire || player->recoil > 0.0f)
+    {
+        player->ctl_face_yaw = yaw;
+        player->ctl_face_now = true;
+    }
+    else
+    {
+        player->ctl_face_now = false;
+        if (moving)
+        {
+            player->ctl_face_yaw = yaw_from_direction(move_x, move_z);
+        }
+    }
+    player->ctl_aim_point = crosshair_point(game, player);
+    player->aim_pitch = game->camera.pitch;
+
+    if (input_pressed(game, INPUT_BUTTON_RELOAD))
+    {
+        weapon_start_reload(game, player);
+    }
+    if (input->weapon_slot > 0)
+    {
+        weapon_select(game, player, (weapon_id_t)input->weapon_slot);
+    }
+    if (input_pressed(game, INPUT_BUTTON_WEAPON_NEXT))
+    {
+        weapon_cycle(game, player, 1);
+    }
+    if (input_pressed(game, INPUT_BUTTON_WEAPON_PREV))
+    {
+        weapon_cycle(game, player, -1);
+    }
+}
+
+static void clear_controls(entity_t *const player)
+{
+    player->ctl_move = CLITERAL(Vector2){ 0.0f, 0.0f };
+    player->ctl_fire = false;
+    player->ctl_fire_pressed = false;
+    player->ctl_jump = false;
+    player->aiming = false;
+    player->sprinting = false;
+}
+
+/* ========================================================================== */
+/* Autopilot                                                                  */
+/* ========================================================================== */
+
+static void bot_move_to(game_t *const game, entity_t *const player, const Vector3 final_goal,
+                        const float speed)
+{
+    const float distance = flat_distance(player->position, final_goal);
+    if (distance < 1.0f)
+    {
+        return;
+    }
+    /* Long walks go corner to corner so each search stays small. */
+    const Vector3 goal = road_walk_waypoint(player->position, final_goal, 60.0f);
+    player->repath_timer -= FIXED_TIMESTEP;
+    if (player->path_count == 0 || player->repath_timer <= 0.0f ||
+        flat_distance(goal, player->path_goal) > 2.0f)
+    {
+        player->repath_timer = 1.0f;
+        player->path_goal = goal;
+        player->path_index = 0;
+        player->path_count = nav_find_path(&game->nav, player->position, goal, player->path,
+                                           MAX_PATH_POINTS, NULL);
+        if (player->path_count == 0)
+        {
+            player->path[0] = goal;
+            player->path_count = 1;
+        }
+    }
+    Vector3 waypoint = player->path[player->path_index];
+    if (flat_distance(player->position, waypoint) < 0.8f && player->path_index < player->path_count - 1)
+    {
+        ++player->path_index;
+        waypoint = player->path[player->path_index];
+    }
+    const float dx = waypoint.x - player->position.x;
+    const float dz = waypoint.z - player->position.z;
+    const float length = sqrtf(dx * dx + dz * dz) + 1.0e-4f;
+    player->ctl_move = human_steer_around_cars(game, player, CLITERAL(Vector2){ dx / length, dz / length });
+    player->ctl_speed = speed;
+    if (!player->aiming)
+    {
+        player->ctl_face_yaw = yaw_from_direction(dx, dz);
+        player->ctl_face_now = false;
+    }
+}
+
+/* Nearest hostile the bot can see.  Mission and hideout crews come first;
+ * anyone else (police, passing gang patrols) only when they are close, so
+ * the bot does not get dragged into a street war on the way. */
+static entity_t *bot_enemy(game_t *const game, const entity_t *const player, const float range)
+{
+    entity_t *best = NULL;
+    float best_score = 1.0e9f;
+    const Vector3 eye = human_eye(player);
+    for (int index = 0; index < MAX_ENTITIES; ++index)
+    {
+        entity_t *const other = &game->entities[index];
+        if (!entity_is_live(other) || other->kind != ENTITY_KIND_HUMAN || !human_alive(other) ||
+            other->state == HUMAN_STATE_IN_VEHICLE || (other->flags & ENTITY_FLAG_CONTACT) != 0u)
+        {
+            continue;
+        }
+        const bool mission_target = (other->flags & ENTITY_FLAG_MISSION) != 0u &&
+                                    other->group == game->mission.group &&
+                                    game->mission.phase == MISSION_PHASE_RUNNING;
+        const bool crew = mission_target || (other->flags & ENTITY_FLAG_HIDEOUT) != 0u;
+        if (!mission_target && !combat_hostile(game, other, player))
+        {
+            continue;
+        }
+        const float distance = flat_distance(other->position, player->position);
+        if (distance >= range || (!crew && distance > 15.0f))
+        {
+            continue;
+        }
+        const float score = distance + (crew ? 0.0f : 30.0f);
+        if (score >= best_score)
+        {
+            continue;
+        }
+        if (!city_line_clear(&game->city, eye, human_chest(other), BOX_FLAG_SHOTS))
+        {
+            continue;
+        }
+        best = other;
+        best_score = score;
+    }
+    return best;
+}
+
+static entity_t *bot_free_car(game_t *const game, const entity_t *const player, const float range)
+{
+    entity_t *best = NULL;
+    float best_distance = range;
+    for (int index = 0; index < MAX_ENTITIES; ++index)
+    {
+        entity_t *const car = &game->entities[index];
+        /* Only cars out on the street: lots and yards are hard to leave. */
+        if (!entity_is_live(car) || car->kind != ENTITY_KIND_VEHICLE || !vehicle_is_drivable(car) ||
+            (car->flags & (ENTITY_FLAG_LOCKED | ENTITY_FLAG_MISSION)) != 0u ||
+            car->model == VEHICLE_TRUCK || !city_on_road(car->position.x, car->position.z) ||
+            car->stuck_timer > 2.0f)
+        {
+            continue;
+        }
+        const float distance = flat_distance(car->position, player->position);
+        if (distance < best_distance && nav_walkable(&game->nav, car->position.x + 2.0f,
+                                                     car->position.z))
+        {
+            best_distance = distance;
+            best = car;
+        }
+    }
+    if (best == NULL)
+    {
+        for (int index = 0; index < MAX_ENTITIES; ++index)
+        {
+            entity_t *const car = &game->entities[index];
+            if (entity_is_live(car) && car->kind == ENTITY_KIND_VEHICLE && vehicle_is_drivable(car) &&
+                (car->flags & (ENTITY_FLAG_LOCKED | ENTITY_FLAG_MISSION)) == 0u &&
+                city_on_road(car->position.x, car->position.z) &&
+                flat_distance(car->position, player->position) < best_distance)
+            {
+                best_distance = flat_distance(car->position, player->position);
+                best = car;
+            }
+        }
+    }
+    return best;
+}
+
+static void bot_walk_to_car(game_t *const game, entity_t *const player, entity_t *const car)
+{
+    if (vehicle_distance_to(car, player->position) < CAR_REACH - 0.2f)
+    {
+        enter_car(game, player, car);
+        return;
+    }
+    const Vector3 right = yaw_right(car->yaw);
+    const float side = vehicle_def(car->model)->size.x * 0.5f + 0.6f;
+    Vector3 door = { car->position.x - right.x * side, car->position.y, car->position.z - right.z * side };
+    if (!nav_walkable(&game->nav, door.x, door.z))
+    {
+        door = CLITERAL(Vector3){ car->position.x + right.x * side, car->position.y,
+                                  car->position.z + right.z * side };
+    }
+    bot_move_to(game, player, door, RUN_SPEED);
+}
+
+static void bot_shoot(game_t *const game, entity_t *const player, const Vector3 point)
+{
+    player->aiming = true;
+    player->ctl_face_yaw = yaw_from_direction(point.x - player->position.x,
+                                              point.z - player->position.z);
+    player->ctl_face_now = true;
+    player->ctl_aim_point = point;
+    const float facing = fabsf(wrap_angle(player->ctl_face_yaw - player->yaw));
+    if (facing < 0.1f)
+    {
+        player->ctl_fire = true;
+        player->ctl_fire_pressed = player->fire_cooldown <= 0.0f;
+    }
+    if (player->weapon == WEAPON_PISTOL && player->owned[WEAPON_SMG])
+    {
+        weapon_select(game, player, WEAPON_SMG);
+    }
+}
+
+/* Hands the wheel to the traffic driver: route to `goal`, or run down
+ * `quarry` (may be NULL) like a police pursuit. */
+static void bot_drive(game_t *const game, entity_t *const player, const Vector3 goal,
+                      const entity_t *const quarry)
+{
+    entity_t *const car = entity_from_handle(game, player->vehicle);
+    if (car == NULL)
+    {
+        return;
+    }
+    if (quarry != NULL)
+    {
+        const entity_handle_t handle = entity_get_handle(game, quarry);
+        if (car->drive_mode != DRIVE_CHASE || !entity_handle_equals(car->target, handle))
+        {
+            traffic_set_destination(game, car, goal, DRIVE_CHASE);
+            car->target = handle;
+        }
+        return;
+    }
+    if (car->drive_mode != DRIVE_ROUTE || flat_distance(car->drive_goal, goal) > 8.0f)
+    {
+        traffic_set_destination(game, car, goal, DRIVE_ROUTE);
+        car->cruise_speed = 14.0f;
+    }
+}
+
+/* The mission vehicle (van) nearest `goal`, for the chase. */
+static const entity_t *bot_quarry(const game_t *const game, const Vector3 goal)
+{
+    for (int index = 0; index < MAX_ENTITIES; ++index)
+    {
+        const entity_t *const van = &game->entities[index];
+        if (entity_is_live(van) && van->kind == ENTITY_KIND_VEHICLE && van->group == game->mission.group &&
+            vehicle_is_drivable(van) && flat_distance(van->position, goal) < 1.0f)
+        {
+            return van;
+        }
+    }
+    return NULL;
+}
+
+static void autopilot(game_t *const game, entity_t *const player)
+{
+    mission_state_t *const mission = &game->mission;
+    clear_controls(player);
+    player->ctl_face_now = false;
+    player->ctl_aim_point = human_chest(player);
+
+    if (mission->dialogue_line >= 0)
+    {
+        if (mission->dialogue_time > 0.4f)
+        {
+            mission_advance_dialogue(game);
+        }
+        return;
+    }
+    if (game->death_timer > 0.0f)
+    {
+        return;
+    }
+
+    const bool in_car = player->state == HUMAN_STATE_IN_VEHICLE;
+    Vector3 goal = player->position;
+    bool have_goal = false;
+    bool combat_step = false;
+    bool wants_car = false;
+    bool mission_car = false;
+    step_kind_t kind = STEP_GOTO;
+
+    if (mission->phase == MISSION_PHASE_IDLE && game->has_waypoint)
+    {
+        /* Free roam with a waypoint: head there and fight whatever is in
+         * the way (used to test hideouts). */
+        goal = game->waypoint;
+        have_goal = true;
+        combat_step = true;
+        kind = STEP_CLEAR;
+        wants_car = flat_distance(player->position, goal) > 90.0f;
+    }
+    else if (mission->phase == MISSION_PHASE_IDLE)
+    {
+        const int next = game->progress.missions_done;
+        const mission_def_t *const def = mission_def(next);
+        if (def != NULL)
+        {
+            goal = game->city.spots[contact_spot(def->contact)];
+            have_goal = true;
+            wants_car = flat_distance(player->position, goal) > 90.0f;
+            if (!in_car && flat_distance(player->position, goal) < CONTACT_RADIUS - 0.5f)
+            {
+                mission_start(game, next);
+                return;
+            }
+        }
+    }
+    else if (mission->phase == MISSION_PHASE_RUNNING)
+    {
+        const mission_def_t *const def = mission_def(mission->active);
+        kind = def->steps[mission->step].kind;
+        have_goal = mission_objective_position(game, &goal);
+        if (kind == STEP_DESTROY_CARS)
+        {
+            /* Go for a van that has stopped (its crew got out) before one
+             * that is still driving away. */
+            float best = 1.0e9f;
+            for (int index = 0; index < MAX_ENTITIES; ++index)
+            {
+                const entity_t *const van = &game->entities[index];
+                if (!entity_is_live(van) || van->kind != ENTITY_KIND_VEHICLE || van->group != mission->group ||
+                    !vehicle_is_drivable(van))
+                {
+                    continue;
+                }
+                const float score = flat_distance(van->position, player->position) +
+                                    (van->drive_mode == DRIVE_NONE ? 0.0f : 120.0f);
+                if (score < best)
+                {
+                    best = score;
+                    goal = van->position;
+                    have_goal = true;
+                }
+            }
+        }
+        combat_step = kind == STEP_CLEAR || kind == STEP_KILL_BOSS || kind == STEP_SURVIVE ||
+                      kind == STEP_DESTROY_CARS;
+        mission_car = kind == STEP_DELIVER || (kind == STEP_ENTER_CAR &&
+                                               entity_from_handle(game, mission->car) != NULL);
+        wants_car = kind == STEP_ENTER_CAR || kind == STEP_DELIVER ||
+                    (have_goal && flat_distance(player->position, goal) > 90.0f);
+    }
+
+    /* Driving. */
+    if (in_car)
+    {
+        entity_t *const car = entity_from_handle(game, player->vehicle);
+        const float to_goal = flat_distance(player->position, goal);
+        const bool in_mission_car = entity_handle_equals(player->vehicle, mission->car);
+        const float stop_short = kind == STEP_DESTROY_CARS ? 28.0f : 45.0f;
+        bool keep_driving = have_goal && (kind == STEP_DELIVER || !combat_step || to_goal > stop_short) &&
+                            to_goal > 3.0f;
+        if (mission_car && !in_mission_car)
+        {
+            /* A borrowed ride to the car the mission wants. */
+            keep_driving = to_goal > 25.0f;
+        }
+        /* Wedged somewhere: get out and walk (unless this is the car the
+         * mission needs). */
+        if (car != NULL && car->stuck_timer > 5.0f && kind != STEP_DELIVER)
+        {
+            keep_driving = false;
+            car->ctl_brake = 1.0f;
+            car->drive_mode = DRIVE_NONE;
+            interact(game, player);
+            return;
+        }
+        if (keep_driving && car != NULL)
+        {
+            bot_drive(game, player, goal, kind == STEP_DESTROY_CARS ? bot_quarry(game, goal) : NULL);
+            return;
+        }
+        if (car != NULL && fabsf(car->forward_speed) > 2.0f)
+        {
+            car->drive_mode = DRIVE_NONE;
+            car->ctl_throttle = 0.0f;
+            car->ctl_brake = 1.0f;
+            return;
+        }
+        /* Stopped short of the goal: get out, unless sitting in the car a
+         * delivery needs (the step completes once it is parked). */
+        if (!(in_mission_car && kind == STEP_DELIVER))
+        {
+            interact(game, player);
+        }
+        return;
+    }
+
+    /* Fighting. */
+    entity_t *const enemy = bot_enemy(game, player, 40.0f);
+    if (enemy != NULL)
+    {
+        bot_shoot(game, player, human_chest(enemy));
+    }
+    else if (kind == STEP_DESTROY_CARS && have_goal && flat_distance(player->position, goal) < 60.0f &&
+             city_line_clear(&game->city, human_eye(player),
+                             CLITERAL(Vector3){ goal.x, goal.y + 0.8f, goal.z }, BOX_FLAG_SHOTS))
+    {
+        bot_shoot(game, player, CLITERAL(Vector3){ goal.x, goal.y + 0.8f, goal.z });
+    }
+
+    /* Moving. */
+    if (mission_car)
+    {
+        entity_t *const car = entity_from_handle(game, mission->car);
+        if (car != NULL)
+        {
+            /* Far away: borrow something to get there first. */
+            entity_t *const ride = flat_distance(car->position, player->position) > 90.0f
+                                       ? bot_free_car(game, player, 45.0f)
+                                       : NULL;
+            bot_walk_to_car(game, player, ride != NULL ? ride : car);
+            return;
+        }
+    }
+    if (wants_car && !combat_step && mission->phase == MISSION_PHASE_RUNNING &&
+        kind == STEP_ENTER_CAR)
+    {
+        entity_t *const car = bot_free_car(game, player, 200.0f);
+        if (car != NULL)
+        {
+            bot_walk_to_car(game, player, car);
+            return;
+        }
+    }
+    if (wants_car && enemy == NULL)
+    {
+        entity_t *const car = bot_free_car(game, player, 45.0f);
+        if (car != NULL)
+        {
+            bot_walk_to_car(game, player, car);
+            return;
+        }
+    }
+    if (!have_goal)
+    {
+        return;
+    }
+    /* Nobody in sight: go to the nearest member of the crew being fought. */
+    if (combat_step && enemy == NULL && kind != STEP_DESTROY_CARS)
+    {
+        float best = 70.0f;
+        for (int index = 0; index < MAX_ENTITIES; ++index)
+        {
+            const entity_t *const other = &game->entities[index];
+            if (!entity_is_live(other) || other->kind != ENTITY_KIND_HUMAN || !human_alive(other) ||
+                other->state != HUMAN_STATE_ACTIVE)
+            {
+                continue;
+            }
+            const bool crew = (other->flags & ENTITY_FLAG_HIDEOUT) != 0u ||
+                              ((other->flags & ENTITY_FLAG_MISSION) != 0u &&
+                               other->group == game->mission.group);
+            const float distance = flat_distance(other->position, goal);
+            if (crew && distance < best)
+            {
+                best = distance;
+                goal = other->position;
+            }
+        }
+    }
+    const float hold = combat_step ? (enemy != NULL ? 14.0f : 4.0f) : 0.8f;
+    if (flat_distance(player->position, goal) > hold)
+    {
+        bot_move_to(game, player, goal, enemy != NULL ? AIM_MOVE_SPEED : RUN_SPEED);
+    }
+}
+
+/* ========================================================================== */
+/* Update                                                                     */
+/* ========================================================================== */
+
+void player_update(game_t *const game, const float dt)
+{
+    (void)dt;
+    entity_t *const player = game_player(game);
+    if (player == NULL)
+    {
+        return;
+    }
+    if ((player->flags & ENTITY_FLAG_AUTOPILOT) != 0u)
+    {
+        if (human_can_act(player) || player->state == HUMAN_STATE_IN_VEHICLE)
+        {
+            autopilot(game, player);
+        }
+        return;
+    }
+    if (!human_alive(player))
+    {
+        clear_controls(player);
+        return;
+    }
+
+    /* Dialogue: the interact or confirm button moves it on. */
+    if (game->mission.dialogue_line >= 0)
+    {
+        clear_controls(player);
+        if (input_pressed(game, INPUT_BUTTON_INTERACT) || input_pressed(game, INPUT_BUTTON_CONFIRM))
+        {
+            mission_advance_dialogue(game);
+        }
+        if (player->state == HUMAN_STATE_IN_VEHICLE)
+        {
+            entity_t *const car = entity_from_handle(game, player->vehicle);
+            if (car != NULL)
+            {
+                car->ctl_throttle = 0.0f;
+                car->ctl_brake = 1.0f;
+            }
+        }
+        return;
+    }
+
+    if (player->state == HUMAN_STATE_IN_VEHICLE)
+    {
+        clear_controls(player);
+        drive_controls(game, player);
+        if (input_pressed(game, INPUT_BUTTON_INTERACT))
+        {
+            interact(game, player);
+        }
+        return;
+    }
+    if (player->state != HUMAN_STATE_ACTIVE)
+    {
+        clear_controls(player);
+        return;
+    }
+    foot_controls(game, player);
+    if (input_pressed(game, INPUT_BUTTON_INTERACT))
+    {
+        interact(game, player);
+    }
+}

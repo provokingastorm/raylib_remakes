@@ -24,6 +24,10 @@
 #define WINDOW_TITLE                 "Dustbowl Outlaw"
 #define MAX_FRAME_TIME_SECONDS       0.05f   /* clamps huge frame spikes       */
 
+/* Bump when game_t changes meaning without changing size, so a hot reload
+ * starts a fresh game instead of misreading the old state. */
+#define DUSTBOWL_STATE_VERSION       1
+
 /* ========================================================================== */
 /* Configuration: generic math helpers                                        */
 /* ========================================================================== */

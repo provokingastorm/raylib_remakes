@@ -31,6 +31,7 @@ endif()
 
 add_library(petelib STATIC
     src/petelib_behavior.c
+    src/petelib_hot_reload.c
     src/petelib_math.c
     src/petelib_random.c
     src/petelib_text.c
@@ -42,6 +43,9 @@ target_include_directories(petelib PUBLIC
 
 # raylib is PUBLIC: petelib's header exposes raylib types (Vector2, Color).
 target_link_libraries(petelib PUBLIC raylib)
+
+# The hot reload module uses dlopen on Linux (empty elsewhere).
+target_link_libraries(petelib PUBLIC ${CMAKE_DL_LIBS})
 
 set_target_properties(petelib PROPERTIES
     C_STANDARD 99
