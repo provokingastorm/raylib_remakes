@@ -31,10 +31,8 @@ faction_t district_gang(const district_t district)
     }
 }
 
-bool crowd_point_in_view(const game_t *const game, const Vector3 point)
+static bool point_in_one_view(const Vector3 eye, const Vector3 forward, const Vector3 point)
 {
-    const Vector3 eye = game->camera.position;
-    const Vector3 forward = game->camera.forward;
     const float dx = point.x - eye.x;
     const float dy = point.y + 1.0f - eye.y;
     const float dz = point.z - eye.z;
@@ -49,6 +47,25 @@ bool crowd_point_in_view(const game_t *const game, const Vector3 point)
     }
     const float dot = (dx * forward.x + dy * forward.y + dz * forward.z) / distance;
     return dot > 0.45f;
+}
+
+/* On anyone's screen: the local camera, or a co-op client's. */
+bool crowd_point_in_view(const game_t *const game, const Vector3 point)
+{
+    if (point_in_one_view(game->camera.position, game->camera.forward, point))
+    {
+        return true;
+    }
+    for (int slot = 0; slot < MAX_PLAYERS; ++slot)
+    {
+        const player_slot_t *const seat = &game->players[slot];
+        if (seat->active && seat->remote &&
+            point_in_one_view(seat->cmd.view_position, seat->cmd.view_forward, point))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 /* A point on some block's sidewalk loop. */
@@ -164,9 +181,8 @@ static census_t take_census(game_t *const game, const Vector3 center, const floa
         {
             continue;
         }
-        const float dx = person->position.x - center.x;
-        const float dz = person->position.z - center.z;
-        const float distance_sq = dx * dx + dz * dz;
+        const float nearest = game_nearest_player_distance(game, person->position);
+        const float distance_sq = nearest * nearest;
 
         /* Bodies fade away. */
         if (person->state == HUMAN_STATE_DEAD && (person->flags & ENTITY_FLAG_PLAYER) == 0u)
@@ -189,6 +205,13 @@ static census_t take_census(game_t *const game, const Vector3 center, const floa
         if (distance_sq > CROWD_DESPAWN * CROWD_DESPAWN)
         {
             entity_destroy(person);
+            continue;
+        }
+        /* Count only the crowd around the player being filled in. */
+        const float cx = person->position.x - center.x;
+        const float cz = person->position.z - center.z;
+        if (cx * cx + cz * cz > CROWD_DESPAWN * CROWD_DESPAWN)
+        {
             continue;
         }
         if (person->faction == FACTION_NONE)
@@ -321,7 +344,16 @@ static void spawn_walkers_near(game_t *const game, const Vector3 center, const b
 void crowd_update(game_t *const game, const float dt)
 {
     crowd_state_t *const crowd = &game->crowd;
-    const entity_t *const player = game_player_const(game);
+    /* Like traffic: each round fills in around one member of the crew. */
+    const entity_t *player = NULL;
+    for (int tries = 0; tries <= MAX_PLAYERS && player == NULL; ++tries)
+    {
+        player = game_slot_player_const(game, crowd->anchor_slot);
+        if (player == NULL)
+        {
+            crowd->anchor_slot = (crowd->anchor_slot + 1) % MAX_PLAYERS;
+        }
+    }
     if (player == NULL)
     {
         return;
@@ -334,7 +366,9 @@ void crowd_update(game_t *const game, const float dt)
     {
         return;
     }
-    crowd->spawn_timer = SPAWN_INTERVAL;
+    const int crew = game_player_count(game);
+    crowd->spawn_timer = SPAWN_INTERVAL / (float)(crew > 0 ? crew : 1);
+    crowd->anchor_slot = (crowd->anchor_slot + 1) % MAX_PLAYERS;   /* next round: someone else */
 
     const float night = game_night_factor(game);
     const int civilian_target = (int)((float)CROWD_TARGET_DAY +

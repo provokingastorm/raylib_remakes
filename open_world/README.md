@@ -84,6 +84,46 @@ To lose them, break line of sight. The bar under the badges fills while no
 officer can see you, and fills faster once you are far from where they last
 saw you.
 
+### Co-op (up to 8 players)
+
+One player hosts and runs the city. Everyone else joins over the network
+and plays in the same city with them. The story, the money and the police
+heat belong to the whole crew.
+
+- **Host.** Pick **Host Co-op** on the title screen. It continues your
+  saved story (or starts a new one) and opens UDP port 27960. The pause
+  menu shows the address your friends should use. To play across the
+  internet, forward UDP 27960 on your router to the host's PC, or use a
+  LAN tunnel such as a VPN.
+- **Join.** Pick **Join Co-op**, type the host's address (add `:port` if
+  it is not 27960) and your name, then press Enter. You appear next to the
+  host. The address and name are remembered in `port_calder_coop.txt`.
+- **From the command line:** `--host [port]`, `--join address[:port]` and
+  `--name Name`.
+
+How the crew works:
+
+- Anyone can talk to Ines or Teo to start a mission. Anyone can move the
+  dialogue on, and anyone can finish a step: get in the car, reach the
+  spot, deliver the van. A mission fails only when the **whole crew** is
+  down at once (or the timer or the vehicle runs out). Survive-the-diner
+  steps need at least one of you to stay inside.
+- Money is one shared wallet. Rewards go into it, the shop and hospital
+  bills come out of it. Each player keeps their own guns, ammo and armor.
+- Heat is shared. Police chase whichever of you they last saw, and they
+  forget only once nobody is wanted. Gangs fight whoever is nearest or
+  whoever shot them.
+- No friendly fire. Your crew's names float over their heads, they show
+  on the minimap and map in their shirt colors, and the top right of the
+  HUD lists everyone's health.
+- The city keeps running while anyone is paused, in the map, or in the
+  shop. Only the host's game saves.
+
+Under the hood, the host simulates everything. Clients send their
+controls about 60 times a second and get back a snapshot of the world
+near them 20 times a second (roughly 50 to 180 KB/s per client, depending
+on how busy it is). Both machines need the same build of the game.
+
 ## Building
 
 Same setup as the other games in this repo (CMake, raylib 5.5, `petelib`):
@@ -94,7 +134,10 @@ cmake --build build --config Release
 .\build\Release\port_calder.exe
 ```
 
-Leave out `FETCHCONTENT_SOURCE_DIR_RAYLIB` to download raylib instead.
+Leave out `FETCHCONTENT_SOURCE_DIR_RAYLIB` to download raylib instead. On
+Linux, install the X11 and ALSA development packages that raylib needs
+(`libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl1-mesa-dev
+libasound2-dev`), then build with the same two cmake commands.
 Progress is saved to `port_calder_save.txt` in the working directory.
 
 ## Developer tools
@@ -105,6 +148,17 @@ Progress is saved to `port_calder_save.txt` in the working directory.
 .\build\Release\port_calder.exe --verify-mission 3       # one mission
 .\build\Release\port_calder.exe --verify --trace         # bot status every 10 s
 .\build\Release\port_calder.exe --capture shots          # scripted screenshots
+```
+
+Co-op soak test: start a bot host, then bot clients. Each one plays for
+`--seconds`, then prints what it saw and exits nonzero on a failure.
+The host's bot plays the story. Client bots follow it, steal cars to keep
+up, and shoot anything hostile.
+
+```powershell
+.\build\Release\port_calder.exe --net-test --host 27960 --players 4 --seconds 120
+.\build\Release\port_calder.exe --net-test --join 127.0.0.1 --players 4 --seconds 120 --name Kit
+# add --shots <folder> to any of them for a window and a screenshot every 9 s
 ```
 
 `--verify` runs headless, with no window or audio. It checks:
@@ -157,7 +211,9 @@ One file per system; `src/main.c` has the full map.
 | `hud.c`            | HUD, rotating minimap with GPS, map drawing                |
 | `screens.c`        | Title, pause, map, shop, death, ending                     |
 | `audio.c`          | Synthesized effects and music, engine and siren stream     |
-| `devtools.c`       | `--verify` and `--capture`                                 |
+| `devtools.c`       | `--verify`, `--capture` and the co-op soak test            |
+| `net.c`            | UDP sockets (Winsock / BSD), kept apart from raylib        |
+| `netgame.c`        | Co-op: controls in, snapshots out, the client's mirror     |
 
 To add a mission, append it to `missions.c` (the step kinds are described
 in `mission.h`), bump `MISSION_COUNT`, and run `--verify`.

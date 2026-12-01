@@ -20,6 +20,7 @@
 #include "combat.h"
 #include "crowd.h"
 #include "game.h"
+#include "netgame.h"
 #include "human.h"
 #include "mission.h"
 #include "player.h"
@@ -136,6 +137,10 @@ void hud_reset(game_t *const game)
 
 void hud_notify(game_t *const game, const char *const text, const Color color)
 {
+    if (game->net.in_world_step)
+    {
+        netgame_broadcast_notice(game, text, color);
+    }
     hud_state_t *const hud = &game->hud;
     for (int index = HUD_MAX_NOTICES - 1; index > 0; --index)
     {
@@ -148,6 +153,10 @@ void hud_notify(game_t *const game, const char *const text, const Color color)
 
 void hud_banner(game_t *const game, const char *const title, const char *const text, const Color color)
 {
+    if (game->net.in_world_step)
+    {
+        netgame_broadcast_banner(game, title, text, color);
+    }
     hud_state_t *const hud = &game->hud;
     snprintf(hud->banner_title, sizeof(hud->banner_title), "%s", title);
     snprintf(hud->banner_text, sizeof(hud->banner_text), "%s", text != NULL ? text : "");
@@ -157,6 +166,10 @@ void hud_banner(game_t *const game, const char *const title, const char *const t
 
 void hud_subtitle(game_t *const game, const char *const text, const float seconds)
 {
+    if (game->net.in_world_step)
+    {
+        netgame_broadcast_subtitle(game, text, seconds);
+    }
     snprintf(game->hud.subtitle, sizeof(game->hud.subtitle), "%s", text);
     game->hud.subtitle_timer = seconds;
 }
@@ -357,12 +370,26 @@ static void render_minimap(game_t *const game, const entity_t *const player)
         hud_draw_route(game, center, game->waypoint, 5.0f / ppm, CLITERAL(Color){ 190, 120, 255, 220 });
     }
 
+    /* The rest of the crew, in their shirt colors. */
+    for (int slot = 0; slot < MAX_PLAYERS; ++slot)
+    {
+        const entity_t *const mate = game_slot_player_const(game, slot);
+        if (mate == NULL || mate == player)
+        {
+            continue;
+        }
+        blip(CLITERAL(Vector2){ mate->position.x, mate->position.z }, 7.0f / ppm, BLACK);
+        blip(CLITERAL(Vector2){ mate->position.x, mate->position.z }, 5.5f / ppm,
+             human_alive(mate) ? game->players[slot].color : GRAY);
+    }
+
     /* People worth knowing about. */
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
         const entity_t *const other = &game->entities[index];
         if (!entity_is_live(other) || other->kind != ENTITY_KIND_HUMAN || other == player ||
-            !human_alive(other) || other->state == HUMAN_STATE_IN_VEHICLE)
+            !human_alive(other) || other->state == HUMAN_STATE_IN_VEHICLE ||
+            (other->flags & ENTITY_FLAG_PLAYER) != 0u)
         {
             continue;
         }
@@ -605,7 +632,7 @@ static void draw_weapon_panel(game_t *const game, const entity_t *const player)
     for (int weapon = WEAPON_PISTOL; weapon < WEAPON_COUNT; ++weapon)
     {
         const bool owned = player->owned[weapon];
-        const bool current = player->weapon == weapon;
+        const bool current = (int)player->weapon == weapon;
         ui_rect(x, bottom - 108.0f, 26.0f, 22.0f, fade(current ? CLITERAL(Color){ 230, 200, 120, 255 } : BLACK,
                                                        current ? 0.85f : 0.5f));
         snprintf(text, sizeof(text), "%d", weapon);
@@ -764,8 +791,85 @@ static void draw_messages(game_t *const game, const entity_t *const player)
     }
 }
 
+/* Co-op: everyone's name, health and whether they are down. */
+static void draw_crew(game_t *const game)
+{
+    if (game_player_count(game) < 2)
+    {
+        return;
+    }
+    const float right = render_ui_width() - 22.0f;
+    float y = 140.0f;
+    for (int slot = 0; slot < MAX_PLAYERS; ++slot)
+    {
+        const player_slot_t *const seat = &game->players[slot];
+        if (!seat->active)
+        {
+            continue;
+        }
+        const entity_t *const mate = entity_from_handle_const(game, seat->entity);
+        const bool alive = mate != NULL && human_alive(mate);
+        char line[48];
+        snprintf(line, sizeof(line), "%s%s", seat->name, slot == game->local_slot ? " (you)" : "");
+        hud_text_right(line, right - 70.0f, y, 16.0f, alive ? seat->color : CLITERAL(Color){ 150, 150, 150, 220 });
+        if (alive)
+        {
+            draw_bar(right - 62.0f, y + 6.0f, 62.0f, 5.0f, mate->health / fmaxf(1.0f, mate->max_health),
+                     mate->health < mate->max_health * 0.3f ? CLITERAL(Color){ 240, 80, 70, 255 }
+                                                             : CLITERAL(Color){ 120, 220, 120, 255 });
+        }
+        else
+        {
+            hud_text_right("down", right, y, 16.0f, CLITERAL(Color){ 240, 90, 80, 230 });
+        }
+        y += 20.0f;
+    }
+}
+
 static void draw_world_labels(game_t *const game, const entity_t *const player)
 {
+    /* Teammates' names over their heads. */
+    for (int slot = 0; slot < MAX_PLAYERS; ++slot)
+    {
+        const entity_t *const mate = game_slot_player_const(game, slot);
+        if (mate == NULL || mate == player)
+        {
+            continue;
+        }
+        Vector3 head = entity_lerp_position(mate, game->alpha);
+        if (mate->state == HUMAN_STATE_IN_VEHICLE)
+        {
+            const entity_t *const car = entity_from_handle_const(game, mate->vehicle);
+            if (car != NULL)
+            {
+                head = entity_lerp_position(car, game->alpha);
+                head.y += 0.6f;
+            }
+        }
+        head.y += 2.15f;
+        const float dx = head.x - player->position.x;
+        const float dz = head.z - player->position.z;
+        const float distance = sqrtf(dx * dx + dz * dz);
+        Vector2 at;
+        if (distance > 400.0f || !render_world_to_ui(game, head, &at))
+        {
+            continue;
+        }
+        char line[48];
+        if (distance > 25.0f)
+        {
+            snprintf(line, sizeof(line), "%s  %dm", game->players[slot].name, (int)distance);
+        }
+        else
+        {
+            snprintf(line, sizeof(line), "%s", game->players[slot].name);
+        }
+        const float size = distance > 60.0f ? 14.0f : 18.0f;
+        const Color color = human_alive(mate) ? game->players[slot].color : CLITERAL(Color){ 160, 160, 160, 255 };
+        hud_text_centered(line, at.x + 1.0f, at.y + 1.0f, size, fade(BLACK, 0.7f));
+        hud_text_centered(line, at.x, at.y, size, color);
+    }
+
     /* Floating texts. */
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
@@ -865,9 +969,12 @@ static void draw_debug_panel(game_t *const game)
     {
         brains += game->brain_used[brain] ? 1 : 0;
     }
-    snprintf(text, sizeof(text), "FPS %d  people %d  cars %d  particles %d  brains %d/%d  chunks %d",
+    unsigned int sent = 0u;
+    unsigned int received = 0u;
+    netgame_rates(game, &sent, &received);
+    snprintf(text, sizeof(text), "FPS %d  people %d  cars %d  particles %d  brains %d/%d  chunks %d  net %u/%u KB/s",
              GetFPS(), humans, cars, game->hud.particle_count, brains, MAX_BRAINS,
-             game->render.chunks_drawn);
+             game->render.chunks_drawn, sent / 1024u, received / 1024u);
     hud_text(text, 240.0f, UI_HEIGHT - 26.0f, 14.0f, YELLOW);
 }
 
@@ -890,6 +997,7 @@ void hud_draw(game_t *const game)
         draw_damage_arcs(game);
         draw_minimap_panel(game, player);
         draw_top_right(game);
+        draw_crew(game);
         draw_weapon_panel(game, player);
     }
     draw_messages(game, player);

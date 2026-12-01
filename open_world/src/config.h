@@ -213,10 +213,28 @@
 /* Pools                                                                      */
 /* ========================================================================== */
 
-#define MAX_ENTITIES                 1200
-#define MAX_BRAINS                   112     /* behavior tree actors           */
+/* The simulation owns slots [0, MAX_SIM_ENTITIES).  A co-op client mirrors
+ * the host's slots one for one, so handles mean the same thing on both
+ * machines, and spawns its own particles in the slots above. */
+#define MAX_SIM_ENTITIES             2048
+#define MAX_LOCAL_ENTITIES           512
+#define MAX_ENTITIES                 (MAX_SIM_ENTITIES + MAX_LOCAL_ENTITIES)
+#define MAX_BRAINS                   320     /* behavior tree actors           */
 #define MAX_SEATS                    3       /* passengers per vehicle         */
 #define MAX_ROUTE_NODES              40
 #define PARTICLE_TEXT_LENGTH         24
+
+/* ========================================================================== */
+/* Co-op                                                                      */
+/* ========================================================================== */
+
+#define MAX_PLAYERS                  8       /* the host plus up to 7 others   */
+#define PLAYER_NAME_LENGTH           16
+#define NET_DEFAULT_PORT             27960
+#define NET_SNAPSHOT_STEPS           3       /* a snapshot every 3 steps: 20 Hz */
+#define NET_TIMEOUT_SECONDS          8.0f    /* silence before a drop          */
+#define NET_RELEVANT_PEOPLE          170.0f  /* people sent within this range  */
+#define NET_RELEVANT_CARS            260.0f
+#define NET_RELEVANT_EVENTS          220.0f  /* effects and sounds             */
 
 #endif /* CONFIG_H */

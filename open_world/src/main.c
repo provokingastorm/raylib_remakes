@@ -39,15 +39,20 @@
  *   screens.c     title, pause, map, shop, death, ending
  *   save.c        progress on disk
  *   audio.c       synthesized effects, music and the engine / siren stream
- *   devtools.c    --verify and --capture
+ *   devtools.c    --verify, --capture and the co-op soak test
+ *   net.c         UDP sockets (Winsock / BSD), kept apart from raylib
+ *   netgame.c     co-op: snapshots out, controls in, mirrored world
  * ----------------------------------------------------------------------------
  */
+
+#include <stdio.h>
 
 #include "raylib.h"
 
 #include "config.h"
 #include "devtools.h"
 #include "game.h"
+#include "netgame.h"
 
 /* game_t is large (the city, the nav grid and every entity live in it), so
  * it is static rather than on the stack. */
@@ -58,6 +63,30 @@ int main(int argc, char **argv)
     capture_state_t capture;
     const devtools_mode_t mode = devtools_parse_args(argc, argv, &capture);
 
+    if (mode == DEVTOOLS_MODE_NET_TEST)
+    {
+        SetTraceLogLevel(LOG_WARNING);
+        SetRandomSeed(capture.seed + (capture.host ? 0u : (unsigned int)capture.join[0]));
+        /* With --shots it opens a window to take pictures; otherwise headless. */
+        const bool windowed = capture.folder[0] != '\0';
+        if (windowed)
+        {
+            SetConfigFlags(FLAG_MSAA_4X_HINT);
+            InitWindow(WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_TITLE);
+            InitAudioDevice();
+            SetMasterVolume(0.0f);
+        }
+        game.scripted_input = windowed;
+        game_init(&game, !windowed);
+        const int result = devtools_run_net_test(&game, &capture);
+        if (windowed)
+        {
+            game_shutdown(&game);
+            CloseAudioDevice();
+            CloseWindow();
+        }
+        return result;
+    }
     if (mode == DEVTOOLS_MODE_VERIFY)
     {
         SetTraceLogLevel(LOG_WARNING);
@@ -86,6 +115,30 @@ int main(int argc, char **argv)
     if (capturing)
     {
         devtools_begin_capture(&game, &capture);
+    }
+    else
+    {
+        /* Co-op straight from the command line. */
+        if (capture.name[0] != '\0')
+        {
+            snprintf(game.net.name, sizeof(game.net.name), "%s", capture.name);
+        }
+        if (capture.host)
+        {
+            if (game.progress.has_save)
+            {
+                game_continue(&game);
+            }
+            else
+            {
+                game_new(&game);
+            }
+            netgame_host_start(&game, capture.port);
+        }
+        else if (capture.join[0] != '\0')
+        {
+            netgame_join(&game, capture.join, game.net.name);
+        }
     }
     while (!WindowShouldClose() && !game.quit_requested)
     {

@@ -16,6 +16,7 @@
 #include "audio.h"
 #include "crowd.h"
 #include "game.h"
+#include "netgame.h"
 #include "human.h"
 #include "mission.h"
 #include "player.h"
@@ -131,13 +132,207 @@ typedef enum title_item_e
 {
     TITLE_CONTINUE = 0,
     TITLE_NEW,
+    TITLE_HOST,
+    TITLE_JOIN,
     TITLE_CONTROLS,
     TITLE_QUIT,
     TITLE_ITEM_COUNT
 } title_item_t;
 
+#define TITLE_MENU_Y   326.0f
+#define COOP_FILE_NAME "port_calder_coop.txt"
+
+/* The last address and name typed into the join form. */
+static void coop_load(game_t *const game)
+{
+    static bool loaded = false;
+    if (loaded)
+    {
+        return;
+    }
+    loaded = true;
+    snprintf(game->join_address, sizeof(game->join_address), "127.0.0.1");
+    snprintf(game->join_name, sizeof(game->join_name), "%s", game->net.name);
+    if (game->headless || !FileExists(COOP_FILE_NAME))
+    {
+        return;
+    }
+    char *const text = LoadFileText(COOP_FILE_NAME);
+    if (text == NULL)
+    {
+        return;
+    }
+    char address[64] = { 0 };
+    char name[PLAYER_NAME_LENGTH] = { 0 };
+    if (sscanf(text, "%63[^\n]\n%15[^\n]", address, name) >= 1)
+    {
+        snprintf(game->join_address, sizeof(game->join_address), "%s", address);
+        if (name[0] != '\0')
+        {
+            snprintf(game->join_name, sizeof(game->join_name), "%s", name);
+            snprintf(game->net.name, sizeof(game->net.name), "%s", name);
+        }
+    }
+    UnloadFileText(text);
+}
+
+static void coop_save(const game_t *const game)
+{
+    if (game->headless || game->scripted_input)
+    {
+        return;
+    }
+    char text[128];
+    snprintf(text, sizeof(text), "%s\n%s\n", game->join_address, game->join_name);
+    SaveFileText(COOP_FILE_NAME, text);
+}
+
+/* Host: play your own story with the door open. */
+static void start_hosting(game_t *const game)
+{
+    if (game->progress.has_save)
+    {
+        game_continue(game);
+    }
+    else
+    {
+        game_new(game);
+    }
+    if (!netgame_host_start(game, NET_DEFAULT_PORT))
+    {
+        char reason[128];
+        snprintf(reason, sizeof(reason), "%s", game->net.status);
+        game_return_to_title(game);
+        snprintf(game->net.status, sizeof(game->net.status), "%s", reason);
+    }
+}
+
+static void edit_text(char *const text, const int capacity)
+{
+    int length = (int)strlen(text);
+    for (int key = GetCharPressed(); key > 0; key = GetCharPressed())
+    {
+        if (key >= 32 && key < 127 && length < capacity - 1)
+        {
+            text[length++] = (char)key;
+            text[length] = '\0';
+        }
+    }
+    if ((IsKeyPressed(KEY_BACKSPACE) || IsKeyPressedRepeat(KEY_BACKSPACE)) && length > 0)
+    {
+        text[length - 1] = '\0';
+    }
+}
+
+static void join_update(game_t *const game)
+{
+    const float cx = render_ui_width() * 0.5f;
+    if (game->join_field == 0)
+    {
+        edit_text(game->join_address, (int)sizeof(game->join_address));
+    }
+    else if (game->join_field == 1)
+    {
+        edit_text(game->join_name, (int)sizeof(game->join_name));
+    }
+    else
+    {
+        while (GetCharPressed() > 0)
+        {
+        }
+    }
+    if (IsKeyPressed(KEY_TAB) || IsKeyPressed(KEY_DOWN))
+    {
+        game->join_field = (game->join_field + 1) % 4;
+        audio_play(game, SFX_MENU_MOVE, 0.0f);
+    }
+    if (IsKeyPressed(KEY_UP))
+    {
+        game->join_field = (game->join_field + 3) % 4;
+        audio_play(game, SFX_MENU_MOVE, 0.0f);
+    }
+    const int hovered = menu_hover(game, cx - 260.0f, 330.0f - 8.0f, 520.0f, 56.0f, 4);
+    if (hovered >= 0 && game->input.mouse_clicked)
+    {
+        game->join_field = hovered;
+    }
+    const bool back = IsKeyPressed(KEY_ESCAPE) || (game->join_field == 3 && (IsKeyPressed(KEY_ENTER) ||
+                                                                           (game->input.mouse_clicked && hovered == 3)));
+    if (back)
+    {
+        game->join_open = false;
+        audio_play(game, SFX_MENU_BACK, 0.0f);
+        return;
+    }
+    const bool join = IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER) ||
+                      (game->input.mouse_clicked && hovered == 2);
+    if (!join || game->join_field == 3)
+    {
+        return;
+    }
+    if (game->join_name[0] == '\0')
+    {
+        snprintf(game->join_name, sizeof(game->join_name), "Player");
+    }
+    audio_play(game, SFX_MENU_CONFIRM, 0.0f);
+    coop_save(game);
+    snprintf(game->net.name, sizeof(game->net.name), "%s", game->join_name);
+    game->join_open = false;
+    netgame_join(game, game->join_address, game->join_name);
+}
+
+static void join_draw(game_t *const game)
+{
+    const float cx = render_ui_width() * 0.5f;
+    hud_text_centered("JOIN A CO-OP GAME", cx, 270.0f, 30.0f, CLITERAL(Color){ 140, 220, 255, 255 });
+    const char *const labels[2] = { "Host address", "Your name" };
+    const char *const values[2] = { game->join_address, game->join_name };
+    const bool blink = fmodf(game->time, 1.0f) < 0.5f;
+    for (int field = 0; field < 4; ++field)
+    {
+        const float y = 330.0f + (float)field * 56.0f;
+        const bool selected = game->join_field == field;
+        if (field < 2)
+        {
+            ui_rect(cx - 260.0f, y - 8.0f, 520.0f, 48.0f, fade(BLACK, selected ? 0.7f : 0.45f));
+            hud_text(labels[field], cx - 250.0f, y, 16.0f, CLITERAL(Color){ 180, 180, 180, 220 });
+            char line[96];
+            snprintf(line, sizeof(line), "%s%s", values[field], selected && blink ? "_" : "");
+            hud_text(line, cx - 250.0f, y + 16.0f, 22.0f, selected ? CLITERAL(Color){ 255, 210, 90, 255 } : WHITE);
+        }
+        else
+        {
+            if (selected)
+            {
+                ui_rect(cx - 170.0f, y - 6.0f, 340.0f, 38.0f, fade(BLACK, 0.45f));
+            }
+            hud_text_centered(field == 2 ? "Join" : "Back", cx, y, 26.0f,
+                              selected ? CLITERAL(Color){ 255, 210, 90, 255 } : CLITERAL(Color){ 230, 230, 230, 230 });
+        }
+    }
+    hud_text_centered("Type the host's address (add :port if not 27960). Tab moves, Enter joins.", cx, 560.0f,
+                      16.0f, CLITERAL(Color){ 200, 200, 200, 200 });
+}
+
 static void title_update(game_t *const game)
 {
+    coop_load(game);
+    if (game->net.role == NET_ROLE_CLIENT)
+    {
+        /* Connecting: only "cancel". */
+        if (input_pressed(game, INPUT_BUTTON_BACK) || input_pressed(game, INPUT_BUTTON_CONFIRM) ||
+            game->input.mouse_clicked)
+        {
+            netgame_stop(game, "Cancelled");
+            audio_play(game, SFX_MENU_BACK, 0.0f);
+        }
+        return;
+    }
+    if (game->join_open)
+    {
+        join_update(game);
+        return;
+    }
     if (game->show_controls)
     {
         if (input_pressed(game, INPUT_BUTTON_BACK) || input_pressed(game, INPUT_BUTTON_CONFIRM) ||
@@ -155,7 +350,7 @@ static void title_update(game_t *const game)
         game->title_selection = TITLE_NEW;
     }
     const float cx = render_ui_width() * 0.5f;
-    const int hovered = menu_hover(game, cx - 170.0f, 380.0f - 6.0f, 340.0f, 44.0f, TITLE_ITEM_COUNT);
+    const int hovered = menu_hover(game, cx - 170.0f, TITLE_MENU_Y - 6.0f, 340.0f, 44.0f, TITLE_ITEM_COUNT);
     if (hovered >= 0 && (has_save || hovered != TITLE_CONTINUE))
     {
         game->title_selection = hovered;
@@ -166,10 +361,19 @@ static void title_update(game_t *const game)
         return;
     }
     audio_play(game, SFX_MENU_CONFIRM, 0.0f);
+    game->net.status[0] = '\0';
     switch (game->title_selection)
     {
         case TITLE_CONTINUE: game_continue(game); break;
         case TITLE_NEW:      game_new(game); break;
+        case TITLE_HOST:     start_hosting(game); break;
+        case TITLE_JOIN:
+            game->join_open = true;
+            game->join_field = 0;
+            while (GetCharPressed() > 0)
+            {
+            }
+            break;
         case TITLE_CONTROLS: game->show_controls = true; break;
         default:             game->quit_requested = true; break;
     }
@@ -181,21 +385,40 @@ static void title_draw(game_t *const game)
     const float cx = width * 0.5f;
     ui_rect(0.0f, 0.0f, width, UI_HEIGHT, fade(BLACK, 0.25f));
     hud_text_centered("PORT CALDER", cx, 150.0f, 96.0f, CLITERAL(Color){ 255, 214, 120, 255 });
-    hud_text_centered("three crews, one island, and you", cx, 262.0f, 24.0f, CLITERAL(Color){ 230, 230, 230, 220 });
+    if (!game->join_open)
+    {
+        hud_text_centered("three crews, one island, and you", cx, 262.0f, 24.0f, CLITERAL(Color){ 230, 230, 230, 220 });
+    }
     if (game->show_controls)
     {
         draw_controls(game);
         return;
     }
-    static const char *const items[TITLE_ITEM_COUNT] = { "Continue", "New Game", "Controls", "Quit" };
-    bool disabled[TITLE_ITEM_COUNT] = { !game->progress.has_save, false, false, false };
-    draw_menu(items, TITLE_ITEM_COUNT, game->title_selection, cx, 380.0f, disabled);
+    if (game->net.role == NET_ROLE_CLIENT)
+    {
+        hud_text_centered(game->net.status, cx, 380.0f, 26.0f, CLITERAL(Color){ 140, 220, 255, 255 });
+        hud_text_centered("Press confirm or click to cancel", cx, 430.0f, 18.0f, CLITERAL(Color){ 200, 200, 200, 200 });
+        return;
+    }
+    if (game->join_open)
+    {
+        join_draw(game);
+        return;
+    }
+    static const char *const items[TITLE_ITEM_COUNT] = { "Continue", "New Game", "Host Co-op",
+                                                         "Join Co-op", "Controls", "Quit" };
+    bool disabled[TITLE_ITEM_COUNT] = { !game->progress.has_save, false, false, false, false, false };
+    draw_menu(items, TITLE_ITEM_COUNT, game->title_selection, cx, TITLE_MENU_Y, disabled);
     if (game->progress.has_save)
     {
         char line[96];
         snprintf(line, sizeof(line), "Saved: %d of %d missions, $%d", game->progress.missions_done, MISSION_COUNT,
                  game->progress.money);
-        hud_text_centered(line, cx, 570.0f, 18.0f, CLITERAL(Color){ 200, 200, 200, 200 });
+        hud_text_centered(line, cx, 600.0f, 18.0f, CLITERAL(Color){ 200, 200, 200, 200 });
+    }
+    if (game->net.status[0] != '\0')
+    {
+        hud_text_centered(game->net.status, cx, 630.0f, 18.0f, CLITERAL(Color){ 255, 160, 120, 230 });
     }
     hud_text_centered("an original game in C and raylib", cx, UI_HEIGHT - 34.0f, 14.0f,
                       CLITERAL(Color){ 180, 180, 180, 160 });
@@ -266,7 +489,9 @@ static void pause_draw(game_t *const game)
         return;
     }
     hud_text_centered("PAUSED", cx, 200.0f, 56.0f, WHITE);
-    static const char *const items[PAUSE_ITEM_COUNT] = { "Resume", "Map", "Controls", "Save and quit" };
+    const char *const items[PAUSE_ITEM_COUNT] = { "Resume", "Map", "Controls",
+                                                  game->net.role == NET_ROLE_CLIENT ? "Leave the game"
+                                                                                    : "Save and quit" };
     draw_menu(items, PAUSE_ITEM_COUNT, game->pause_selection, cx, 300.0f, NULL);
     char line[128];
     snprintf(line, sizeof(line), "Story %d/%d   Hideouts %d/%d   Kills %d", game->progress.missions_done,
@@ -275,6 +500,17 @@ static void pause_draw(game_t *const game)
                  turf_cleared_in_district(game, DISTRICT_SPIRE),
              game->city.hideout_count, game->progress.kills);
     hud_text_centered(line, cx, 520.0f, 18.0f, CLITERAL(Color){ 200, 200, 200, 220 });
+    if (game->net.role == NET_ROLE_HOST)
+    {
+        hud_text_centered(game->net.join_text, cx, 552.0f, 18.0f, CLITERAL(Color){ 140, 220, 255, 230 });
+        hud_text_centered("The city keeps moving while you are paused: your crew is still out there.", cx, 578.0f,
+                          16.0f, CLITERAL(Color){ 180, 180, 180, 200 });
+    }
+    else if (game->net.role == NET_ROLE_CLIENT)
+    {
+        hud_text_centered("The city keeps moving while you are paused.", cx, 552.0f, 16.0f,
+                          CLITERAL(Color){ 180, 180, 180, 200 });
+    }
 }
 
 /* ========================================================================== */
@@ -379,6 +615,17 @@ static void map_draw(game_t *const game)
     map_icon(camera, game->city.spots[SPOT_SHOP_ELM], CLITERAL(Color){ 80, 220, 110, 255 }, "$");
     map_icon(camera, game->city.spots[SPOT_SHOP_FOUNDRY], CLITERAL(Color){ 80, 220, 110, 255 }, "$");
     map_icon(camera, game->city.spots[SPOT_HOSPITAL], CLITERAL(Color){ 240, 240, 240, 255 }, "+");
+    /* The rest of the crew, by initial. */
+    for (int slot = 0; slot < MAX_PLAYERS; ++slot)
+    {
+        const entity_t *const mate = game_slot_player_const(game, slot);
+        if (mate == NULL || slot == game->local_slot)
+        {
+            continue;
+        }
+        const char initial[2] = { game->players[slot].name[0] != '\0' ? game->players[slot].name[0] : '?', '\0' };
+        map_icon(camera, mate->position, game->players[slot].color, initial);
+    }
     if (game->has_waypoint)
     {
         map_icon(camera, game->waypoint, CLITERAL(Color){ 190, 120, 255, 255 }, "W");
@@ -554,6 +801,29 @@ static void shop_update(game_t *const game)
         audio_play(game, SFX_EMPTY, 0.0f);
         return;
     }
+    if (game->net.role == NET_ROLE_CLIENT)
+    {
+        /* The host checks the order and hands over the goods. */
+        netgame_client_buy(game, game->shop_selection);
+    }
+    else
+    {
+        screens_shop_buy(game, player, game->shop_selection);
+    }
+    audio_play(game, SFX_CASH, 0.0f);
+}
+
+bool screens_shop_buy(game_t *const game, entity_t *const player, const int index)
+{
+    if (index < 0 || index >= SHOP_ITEM_COUNT || player == NULL || !human_alive(player))
+    {
+        return false;
+    }
+    const shop_item_t *const item = &shop_items[index];
+    if (shop_block(game, player, item) != NULL)
+    {
+        return false;
+    }
     game_add_money(game, -item->price);
     switch (item->kind)
     {
@@ -576,7 +846,7 @@ static void shop_update(game_t *const game)
         default:
             break;
     }
-    audio_play(game, SFX_CASH, 0.0f);
+    return true;
 }
 
 static void shop_draw(game_t *const game)

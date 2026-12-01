@@ -190,11 +190,6 @@ static void clear_hideout(game_t *const game, const int hideout_index)
 void turf_update(game_t *const game, const float dt)
 {
     (void)dt;
-    const entity_t *const player = game_player_const(game);
-    if (player == NULL)
-    {
-        return;
-    }
     for (int index = 0; index < game->city.hideout_count; ++index)
     {
         if (game->progress.hideout_cleared[index])
@@ -202,6 +197,11 @@ void turf_update(game_t *const game, const float dt)
             continue;
         }
         const city_hideout_t *const hideout = &game->city.hideouts[index];
+        const entity_t *const player = game_nearest_player_const(game, hideout->center, false);
+        if (player == NULL)
+        {
+            return;
+        }
         const float dx = player->position.x - hideout->center.x;
         const float dz = player->position.z - hideout->center.z;
         const float distance = sqrtf(dx * dx + dz * dz);

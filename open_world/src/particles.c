@@ -14,9 +14,34 @@
 #include "petelib_random.h"
 
 #include "game.h"
+#include "netgame.h"
 
-/* Leave this many slots free for people, cars and pickups. */
-#define PARTICLE_RESERVE 160
+/* At most this many particles alive (the pool needs room for the rest). */
+#define MAX_PARTICLES 1100
+
+/* Hosting: the same call is replayed on every client near it. */
+static void record(game_t *const game, const net_event_kind_t kind, const Vector3 a, const Vector3 b,
+                   const Color color, const int count, const float value, const char *const text)
+{
+    if (!netgame_recording(game))
+    {
+        return;
+    }
+    net_event_t event;
+    memset(&event, 0, sizeof(event));
+    event.kind = (unsigned char)kind;
+    event.shooter = -1;
+    event.a = a;
+    event.b = b;
+    event.color = color;
+    event.count = count;
+    event.value = value;
+    if (text != NULL)
+    {
+        snprintf(event.text, sizeof(event.text), "%s", text);
+    }
+    netgame_record(game, &event);
+}
 
 entity_t *particle_spawn(game_t *const game, const particle_type_t type, const Vector3 position,
                          const Vector3 velocity, const Color color, const float size,
@@ -27,7 +52,7 @@ entity_t *particle_spawn(game_t *const game, const particle_type_t type, const V
     {
         return NULL;
     }
-    if (game->hud.particle_count > MAX_ENTITIES - PARTICLE_RESERVE)
+    if (game->hud.particle_count > MAX_PARTICLES)
     {
         return NULL;
     }
@@ -111,6 +136,7 @@ void particles_update(game_t *const game, const float dt)
 
 void particles_tracer(game_t *const game, const Vector3 from, const Vector3 to, const Color color)
 {
+    record(game, NET_EVENT_TRACER, from, to, color, 0, 0.0f, NULL);
     entity_t *const tracer = particle_spawn(game, PARTICLE_TRACER, from,
                                             CLITERAL(Vector3){ 0.0f, 0.0f, 0.0f }, color, 0.03f,
                                             0.07f);
@@ -123,6 +149,7 @@ void particles_tracer(game_t *const game, const Vector3 from, const Vector3 to, 
 
 void particles_muzzle(game_t *const game, const Vector3 position, const Vector3 direction)
 {
+    record(game, NET_EVENT_MUZZLE, position, direction, WHITE, 0, 0.0f, NULL);
     entity_t *const flash = particle_spawn(game, PARTICLE_FLASH,
                                            CLITERAL(Vector3){ position.x + direction.x * 0.15f,
                                                               position.y + direction.y * 0.15f,
@@ -139,6 +166,7 @@ void particles_muzzle(game_t *const game, const Vector3 position, const Vector3 
 
 void particles_shell(game_t *const game, const Vector3 position, const Vector3 side)
 {
+    record(game, NET_EVENT_SHELL, position, side, WHITE, 0, 0.0f, NULL);
     entity_t *const shell = particle_spawn(
         game, PARTICLE_SHELL, position,
         CLITERAL(Vector3){ side.x * 2.0f + pl_random_float_range(-0.4f, 0.4f),
@@ -156,6 +184,7 @@ void particles_shell(game_t *const game, const Vector3 position, const Vector3 s
 void particles_impact(game_t *const game, const Vector3 point, const Vector3 normal,
                       const bool flesh)
 {
+    record(game, NET_EVENT_IMPACT, point, normal, WHITE, flesh ? 1 : 0, 0.0f, NULL);
     if (flesh)
     {
         for (int index = 0; index < 4; ++index)
@@ -190,12 +219,16 @@ void particles_impact(game_t *const game, const Vector3 point, const Vector3 nor
             dust->size_growth = 0.6f;
         }
     }
+    const bool recording = game->net.in_world_step;   /* the sparks ride along */
+    game->net.in_world_step = false;
     particles_sparks(game, point, normal, 2);
+    game->net.in_world_step = recording;
 }
 
 void particles_sparks(game_t *const game, const Vector3 point, const Vector3 normal,
                       const int count)
 {
+    record(game, NET_EVENT_SPARKS, point, normal, WHITE, count, 0.0f, NULL);
     const int total = count > 24 ? 24 : count;
     for (int index = 0; index < total; ++index)
     {
@@ -216,6 +249,7 @@ void particles_sparks(game_t *const game, const Vector3 point, const Vector3 nor
 
 void particles_glass(game_t *const game, const Vector3 point, const int count)
 {
+    record(game, NET_EVENT_GLASS, point, CLITERAL(Vector3){ 0.0f, 0.0f, 0.0f }, WHITE, count, 0.0f, NULL);
     for (int index = 0; index < count; ++index)
     {
         const Vector3 dir = random_direction();
@@ -272,6 +306,9 @@ void particles_fire(game_t *const game, const Vector3 position, const float size
 
 void particles_explosion(game_t *const game, const Vector3 position, const float radius)
 {
+    record(game, NET_EVENT_EXPLOSION, position, CLITERAL(Vector3){ 0.0f, 0.0f, 0.0f }, WHITE, 0, radius, NULL);
+    const bool recording = game->net.in_world_step;   /* one event covers it all */
+    game->net.in_world_step = false;
     entity_t *const core = particle_spawn(game, PARTICLE_FLASH, position,
                                           CLITERAL(Vector3){ 0.0f, 0.0f, 0.0f },
                                           CLITERAL(Color){ 255, 220, 150, 255 }, radius * 0.9f,
@@ -326,11 +363,13 @@ void particles_explosion(game_t *const game, const Vector3 position, const float
     particles_ring(game, CLITERAL(Vector3){ position.x, city_base_height(position.x, position.z) + 0.05f,
                                             position.z },
                    CLITERAL(Color){ 255, 170, 80, 200 }, radius);
+    game->net.in_world_step = recording;
 }
 
 void particles_text(game_t *const game, const Vector3 position, const char *const text,
                     const Color color)
 {
+    record(game, NET_EVENT_TEXT, position, CLITERAL(Vector3){ 0.0f, 0.0f, 0.0f }, color, 0, 0.0f, text);
     entity_t *const label = particle_spawn(game, PARTICLE_TEXT, position,
                                            CLITERAL(Vector3){ 0.0f, 0.9f, 0.0f }, color, 1.0f,
                                            1.4f);
@@ -343,6 +382,7 @@ void particles_text(game_t *const game, const Vector3 position, const char *cons
 void particles_ring(game_t *const game, const Vector3 position, const Color color,
                     const float size)
 {
+    record(game, NET_EVENT_RING, position, CLITERAL(Vector3){ 0.0f, 0.0f, 0.0f }, color, 0, size, NULL);
     entity_t *const ring = particle_spawn(game, PARTICLE_RING, position,
                                           CLITERAL(Vector3){ 0.0f, 0.0f, 0.0f }, color, size * 0.2f,
                                           0.5f);

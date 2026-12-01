@@ -29,6 +29,7 @@
 typedef struct crowd_state_s
 {
     float spawn_timer;
+    int   anchor_slot;   /* whose surroundings get filled next */
 } crowd_state_t;
 
 void crowd_update(game_t *game, float delta_seconds);

@@ -20,15 +20,24 @@ entity_t *entity_spawn(game_t *const game, const entity_kind_t kind)
 {
     /* Start the search where the last one ended so freed slots near the
      * front are not hammered and handles stay unique for longer. */
-    for (int count = 0; count < MAX_ENTITIES; ++count)
+    /* A co-op client's own entities (particles) live above the slots it
+     * mirrors from the host. */
+    const bool client = game->net.role == NET_ROLE_CLIENT;
+    const int first = client ? MAX_SIM_ENTITIES : 0;
+    const int span = client ? MAX_LOCAL_ENTITIES : MAX_SIM_ENTITIES;
+    if (game->next_entity_slot < first || game->next_entity_slot >= first + span)
     {
-        const int index = (game->next_entity_slot + count) % MAX_ENTITIES;
+        game->next_entity_slot = first;
+    }
+    for (int count = 0; count < span; ++count)
+    {
+        const int index = first + (game->next_entity_slot - first + count) % span;
         entity_t *const entity = &game->entities[index];
         if (entity->kind != ENTITY_KIND_NONE)
         {
             continue;
         }
-        game->next_entity_slot = (index + 1) % MAX_ENTITIES;
+        game->next_entity_slot = index + 1;
 
         const unsigned int next_generation = entity->generation + 1u;
         memset(entity, 0, sizeof(*entity));
@@ -72,6 +81,10 @@ void entity_destroy(entity_t *const entity)
 /* Returns a slot to the pool, releasing its AI brain if it had one. */
 static void free_slot(game_t *const game, entity_t *const entity)
 {
+    if (game->net.role == NET_ROLE_HOST && entity->kind != ENTITY_KIND_PARTICLE)
+    {
+        netgame_entity_freed(game, (int)(entity - game->entities), entity->generation);
+    }
     if (entity->brain_index >= 0 && entity->brain_index < MAX_BRAINS)
     {
         pl_behavior_actor_stop(&game->brains[entity->brain_index]);

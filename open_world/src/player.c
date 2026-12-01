@@ -35,26 +35,42 @@
 /* Spawning and loadout                                                       */
 /* ========================================================================== */
 
-void player_store_loadout(game_t *const game)
+void player_store_loadout(game_t *const game, const int slot)
 {
-    const entity_t *const player = game_player_const(game);
+    player_slot_t *const seat = &game->players[slot];
+    const entity_t *const player = entity_from_handle_const(game, seat->entity);
     if (player == NULL)
     {
         return;
     }
     for (int weapon = 0; weapon < WEAPON_COUNT; ++weapon)
     {
-        game->progress.owned[weapon] = player->owned[weapon];
-        game->progress.ammo[weapon] = weapon_total_ammo(player, (weapon_id_t)weapon);
+        seat->owned[weapon] = player->owned[weapon];
+        seat->ammo[weapon] = weapon_total_ammo(player, (weapon_id_t)weapon);
     }
-    game->progress.armor = player->armor;
+    seat->armor = player->armor;
+    if (slot == 0)
+    {
+        memcpy(game->progress.owned, seat->owned, sizeof(seat->owned));
+        memcpy(game->progress.ammo, seat->ammo, sizeof(seat->ammo));
+        game->progress.armor = seat->armor;
+    }
 }
 
-void player_apply_loadout(game_t *const game, entity_t *const player)
+void player_slot_reset_loadout(game_t *const game, const int slot)
 {
+    player_slot_t *const seat = &game->players[slot];
+    memcpy(seat->owned, game->progress.owned, sizeof(seat->owned));
+    memcpy(seat->ammo, game->progress.ammo, sizeof(seat->ammo));
+    seat->armor = slot == 0 ? game->progress.armor : 0.0f;
+}
+
+void player_apply_loadout(game_t *const game, const int slot, entity_t *const player)
+{
+    const player_slot_t *const seat = &game->players[slot];
     for (int weapon = 0; weapon < WEAPON_COUNT; ++weapon)
     {
-        player->owned[weapon] = game->progress.owned[weapon];
+        player->owned[weapon] = seat->owned[weapon];
         player->mag[weapon] = 0;
         player->reserve[weapon] = 0;
         if (!player->owned[weapon])
@@ -62,7 +78,7 @@ void player_apply_loadout(game_t *const game, entity_t *const player)
             continue;
         }
         const weapon_def_t *const def = weapon_def((weapon_id_t)weapon);
-        const int total = game->progress.ammo[weapon];
+        const int total = seat->ammo[weapon];
         if (weapon == WEAPON_GRENADE)
         {
             player->mag[weapon] = total;
@@ -77,20 +93,33 @@ void player_apply_loadout(game_t *const game, entity_t *const player)
     {
         player->mag[WEAPON_PISTOL] = weapon_def(WEAPON_PISTOL)->mag_size;
     }
-    player->armor = game->progress.armor;
+    player->armor = seat->armor;
     player->weapon = WEAPON_PISTOL;
 }
 
-entity_t *player_spawn(game_t *const game, const Vector3 position, const float yaw)
+entity_t *player_spawn(game_t *const game, const int slot, const Vector3 position, const float yaw)
 {
     entity_t *const player = human_spawn(game, FACTION_PLAYER, position, yaw);
     if (player == NULL)
     {
         return NULL;
     }
+    player_slot_t *const seat = &game->players[slot];
     player->flags |= ENTITY_FLAG_PLAYER;
-    player_apply_loadout(game, player);
-    game->player = entity_get_handle(game, player);
+    if (slot > 0)
+    {
+        player->shirt = seat->color;
+    }
+    else
+    {
+        seat->color = player->shirt;
+    }
+    player_apply_loadout(game, slot, player);
+    seat->entity = entity_get_handle(game, player);
+    if (slot == game->local_slot)
+    {
+        game->player = seat->entity;
+    }
     return player;
 }
 
@@ -136,7 +165,12 @@ static bool near_spot(const game_t *const game, const entity_t *const player, co
 
 interaction_t player_interaction(game_t *const game, char *const prompt, const int prompt_size)
 {
-    entity_t *const player = game_player(game);
+    return player_interaction_for(game, game_player_const(game), prompt, prompt_size);
+}
+
+interaction_t player_interaction_for(game_t *const game, const entity_t *const player, char *const prompt,
+                                     const int prompt_size)
+{
     if (prompt_size > 0)
     {
         prompt[0] = '\0';
@@ -213,10 +247,10 @@ static void enter_car(game_t *const game, entity_t *const player, entity_t *cons
     }
 }
 
-static void interact(game_t *const game, entity_t *const player)
+static void interact(game_t *const game, const int slot, entity_t *const player)
 {
     char prompt[96];
-    const interaction_t interaction = player_interaction(game, prompt, sizeof(prompt));
+    const interaction_t interaction = player_interaction_for(game, player, prompt, sizeof(prompt));
     switch (interaction)
     {
         case INTERACTION_EXIT_CAR:
@@ -243,7 +277,11 @@ static void interact(game_t *const game, entity_t *const player)
             }
             break;
         case INTERACTION_SHOP:
-            game_set_screen(game, GAME_SCREEN_SHOP);
+            /* A co-op client opens its own shop and sends what it buys. */
+            if (slot == game->local_slot)
+            {
+                game_set_screen(game, GAME_SCREEN_SHOP);
+            }
             break;
         case INTERACTION_ENTER_CAR:
         {
@@ -264,11 +302,12 @@ static void interact(game_t *const game, entity_t *const player)
 /* ========================================================================== */
 
 /* What the crosshair is on, starting the ray past the player. */
-static Vector3 crosshair_point(game_t *const game, const entity_t *const player)
+static Vector3 crosshair_point(game_t *const game, const entity_t *const player,
+                               const player_cmd_t *const cmd)
 {
-    const camera_state_t *const camera = &game->camera;
-    const Vector3 origin = camera->aim_origin;
-    const Vector3 dir = camera->aim_dir;
+    const Vector3 origin = { player->position.x + cmd->aim_offset.x, player->position.y + cmd->aim_offset.y,
+                             player->position.z + cmd->aim_offset.z };
+    const Vector3 dir = cmd->aim_dir;
     /* Skip the stretch between the camera and the player's shoulder. */
     const float skip = fmaxf(0.0f, (player->position.x - origin.x) * dir.x +
                                        (player->position.y + 1.4f - origin.y) * dir.y +
@@ -288,41 +327,40 @@ static Vector3 crosshair_point(game_t *const game, const entity_t *const player)
 /* Human controls                                                             */
 /* ========================================================================== */
 
-static void drive_controls(game_t *const game, entity_t *const player)
+static void drive_controls(game_t *const game, entity_t *const player, const player_cmd_t *const cmd)
 {
     entity_t *const car = entity_from_handle(game, player->vehicle);
     if (car == NULL)
     {
         return;
     }
-    const input_state_t *const input = &game->input;
-    car->ctl_throttle = input->accelerate - input->brake;
+    car->ctl_throttle = cmd->accelerate - cmd->brake;
     car->ctl_brake = 0.0f;
-    car->ctl_steer = input->move.x;
-    car->ctl_handbrake = input_held(game, INPUT_BUTTON_JUMP);
-    if (input_held(game, INPUT_BUTTON_HORN))
+    car->ctl_steer = cmd->move.x;
+    car->ctl_handbrake = cmd->held[INPUT_BUTTON_JUMP];
+    if (cmd->held[INPUT_BUTTON_HORN])
     {
         car->horn_timer = 0.12f;
     }
 }
 
-static void foot_controls(game_t *const game, entity_t *const player)
+static void foot_controls(game_t *const game, entity_t *const player, const player_cmd_t *const cmd)
 {
-    const input_state_t *const input = &game->input;
-    const float yaw = game->camera.yaw;
+    const player_cmd_t *const input = cmd;
+    const float yaw = cmd->yaw;
     const Vector3 forward = yaw_forward(yaw);
     const Vector3 right = yaw_right(yaw);
     const float move_x = forward.x * input->move.y + right.x * input->move.x;
     const float move_z = forward.z * input->move.y + right.z * input->move.x;
     player->ctl_move = CLITERAL(Vector2){ move_x, move_z };
 
-    if (input_pressed(game, INPUT_BUTTON_CROUCH))
+    if (cmd->pressed[INPUT_BUTTON_CROUCH])
     {
         player->ctl_crouch = !player->ctl_crouch;
     }
-    player->aiming = input_held(game, INPUT_BUTTON_AIM) && player->weapon != WEAPON_NONE;
+    player->aiming = cmd->held[INPUT_BUTTON_AIM] && player->weapon != WEAPON_NONE;
     const bool moving = fabsf(input->move.x) + fabsf(input->move.y) > 0.1f;
-    player->sprinting = input_held(game, INPUT_BUTTON_SPRINT) && !player->aiming && moving &&
+    player->sprinting = cmd->held[INPUT_BUTTON_SPRINT] && !player->aiming && moving &&
                         input->move.y > 0.2f;
     if (player->sprinting)
     {
@@ -332,7 +370,7 @@ static void foot_controls(game_t *const game, entity_t *const player)
                         : player->ctl_crouch ? CROUCH_MOVE_SPEED
                         : player->sprinting  ? SPRINT_SPEED
                                              : RUN_SPEED;
-    if (input_pressed(game, INPUT_BUTTON_JUMP))
+    if (cmd->pressed[INPUT_BUTTON_JUMP])
     {
         player->ctl_jump = true;
         player->ctl_crouch = false;
@@ -340,8 +378,8 @@ static void foot_controls(game_t *const game, entity_t *const player)
 
     /* Face where the camera looks while aiming or shooting; otherwise face
      * the way we walk. */
-    player->ctl_fire = input_held(game, INPUT_BUTTON_FIRE) && !player->sprinting;
-    player->ctl_fire_pressed = input_pressed(game, INPUT_BUTTON_FIRE) && !player->sprinting;
+    player->ctl_fire = cmd->held[INPUT_BUTTON_FIRE] && !player->sprinting;
+    player->ctl_fire_pressed = cmd->pressed[INPUT_BUTTON_FIRE] && !player->sprinting;
     if (player->aiming || player->ctl_fire || player->recoil > 0.0f)
     {
         player->ctl_face_yaw = yaw;
@@ -355,10 +393,10 @@ static void foot_controls(game_t *const game, entity_t *const player)
             player->ctl_face_yaw = yaw_from_direction(move_x, move_z);
         }
     }
-    player->ctl_aim_point = crosshair_point(game, player);
-    player->aim_pitch = game->camera.pitch;
+    player->ctl_aim_point = crosshair_point(game, player, cmd);
+    player->aim_pitch = cmd->pitch;
 
-    if (input_pressed(game, INPUT_BUTTON_RELOAD))
+    if (cmd->pressed[INPUT_BUTTON_RELOAD])
     {
         weapon_start_reload(game, player);
     }
@@ -366,11 +404,11 @@ static void foot_controls(game_t *const game, entity_t *const player)
     {
         weapon_select(game, player, (weapon_id_t)input->weapon_slot);
     }
-    if (input_pressed(game, INPUT_BUTTON_WEAPON_NEXT))
+    if (cmd->pressed[INPUT_BUTTON_WEAPON_NEXT])
     {
         weapon_cycle(game, player, 1);
     }
-    if (input_pressed(game, INPUT_BUTTON_WEAPON_PREV))
+    if (cmd->pressed[INPUT_BUTTON_WEAPON_PREV])
     {
         weapon_cycle(game, player, -1);
     }
@@ -708,7 +746,7 @@ static void autopilot(game_t *const game, entity_t *const player)
             keep_driving = false;
             car->ctl_brake = 1.0f;
             car->drive_mode = DRIVE_NONE;
-            interact(game, player);
+            interact(game, game_slot_of(game, player), player);
             return;
         }
         if (keep_driving && car != NULL)
@@ -727,7 +765,7 @@ static void autopilot(game_t *const game, entity_t *const player)
          * delivery needs (the step completes once it is parked). */
         if (!(in_mission_car && kind == STEP_DELIVER))
         {
-            interact(game, player);
+            interact(game, game_slot_of(game, player), player);
         }
         return;
     }
@@ -816,10 +854,46 @@ static void autopilot(game_t *const game, entity_t *const player)
 /* Update                                                                     */
 /* ========================================================================== */
 
-void player_update(game_t *const game, const float dt)
+void player_local_cmd(game_t *const game, player_cmd_t *const cmd)
 {
-    (void)dt;
-    entity_t *const player = game_player(game);
+    const input_state_t *const input = &game->input;
+    const camera_state_t *const camera = &game->camera;
+    memset(cmd, 0, sizeof(*cmd));
+    cmd->yaw = camera->yaw;
+    cmd->pitch = camera->pitch;
+    cmd->aim_dir = camera->aim_dir;
+    cmd->view_position = camera->position;
+    cmd->view_forward = camera->forward;
+    const entity_t *const player = game_player_const(game);
+    if (player != NULL)
+    {
+        const Vector3 at = entity_lerp_position(player, game->alpha);
+        cmd->aim_offset = CLITERAL(Vector3){ camera->aim_origin.x - at.x, camera->aim_origin.y - at.y,
+                                             camera->aim_origin.z - at.z };
+    }
+    cmd->active = game->screen == GAME_SCREEN_PLAYING && !game->paused && game->ending_timer <= 0.0f;
+    if (!cmd->active)
+    {
+        return;
+    }
+    cmd->move = input->move;
+    cmd->accelerate = input->accelerate;
+    cmd->brake = input->brake;
+    memcpy(cmd->held, input->held, sizeof(cmd->held));
+    memcpy(cmd->pressed, input->pressed, sizeof(cmd->pressed));
+    cmd->weapon_slot = input->weapon_slot;
+}
+
+void player_cmd_end_step(player_cmd_t *const cmd)
+{
+    memset(cmd->pressed, 0, sizeof(cmd->pressed));
+    cmd->weapon_slot = 0;
+}
+
+static void update_slot(game_t *const game, const int slot, const player_cmd_t *const cmd,
+                        bool *const dialogue_moved)
+{
+    entity_t *const player = entity_from_handle(game, game->players[slot].entity);
     if (player == NULL)
     {
         return;
@@ -838,13 +912,15 @@ void player_update(game_t *const game, const float dt)
         return;
     }
 
-    /* Dialogue: the interact or confirm button moves it on. */
+    /* Dialogue: everyone waits, and anyone's interact or confirm moves it on. */
     if (game->mission.dialogue_line >= 0)
     {
         clear_controls(player);
-        if (input_pressed(game, INPUT_BUTTON_INTERACT) || input_pressed(game, INPUT_BUTTON_CONFIRM))
+        if (!*dialogue_moved && cmd->active &&
+            (cmd->pressed[INPUT_BUTTON_INTERACT] || cmd->pressed[INPUT_BUTTON_CONFIRM]))
         {
             mission_advance_dialogue(game);
+            *dialogue_moved = true;
         }
         if (player->state == HUMAN_STATE_IN_VEHICLE)
         {
@@ -861,10 +937,10 @@ void player_update(game_t *const game, const float dt)
     if (player->state == HUMAN_STATE_IN_VEHICLE)
     {
         clear_controls(player);
-        drive_controls(game, player);
-        if (input_pressed(game, INPUT_BUTTON_INTERACT))
+        drive_controls(game, player, cmd);
+        if (cmd->pressed[INPUT_BUTTON_INTERACT])
         {
-            interact(game, player);
+            interact(game, slot, player);
         }
         return;
     }
@@ -873,9 +949,32 @@ void player_update(game_t *const game, const float dt)
         clear_controls(player);
         return;
     }
-    foot_controls(game, player);
-    if (input_pressed(game, INPUT_BUTTON_INTERACT))
+    foot_controls(game, player, cmd);
+    if (cmd->pressed[INPUT_BUTTON_INTERACT])
     {
-        interact(game, player);
+        interact(game, slot, player);
+    }
+}
+
+void player_update(game_t *const game, const float dt)
+{
+    (void)dt;
+    bool dialogue_moved = false;
+    for (int slot = 0; slot < MAX_PLAYERS; ++slot)
+    {
+        player_slot_t *const seat = &game->players[slot];
+        if (!seat->active)
+        {
+            continue;
+        }
+        if (!seat->remote)
+        {
+            player_local_cmd(game, &seat->cmd);
+        }
+        update_slot(game, slot, &seat->cmd, &dialogue_moved);
+        if (seat->remote)
+        {
+            player_cmd_end_step(&seat->cmd);
+        }
     }
 }

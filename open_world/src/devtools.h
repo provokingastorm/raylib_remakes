@@ -35,7 +35,8 @@ typedef enum devtools_mode_e
 {
     DEVTOOLS_MODE_PLAY = 0,
     DEVTOOLS_MODE_VERIFY,
-    DEVTOOLS_MODE_CAPTURE
+    DEVTOOLS_MODE_CAPTURE,
+    DEVTOOLS_MODE_NET_TEST          /* --net-test: headless co-op bot     */
 } devtools_mode_t;
 
 typedef struct capture_state_s
@@ -48,6 +49,15 @@ typedef struct capture_state_s
     int             phase;
     int             frame;            /* frames in the current phase       */
     int             shots;
+
+    /* Co-op from the command line. */
+    bool            host;             /* --host [port]                     */
+    unsigned short  port;
+    char            join[128];        /* --join address[:port]             */
+    char            name[16];         /* --name                            */
+    float           net_seconds;      /* --seconds: net test length        */
+    int             net_players;      /* --players: crew size to expect    */
+    float           net_loss;         /* --loss: percent of sends dropped  */
 } capture_state_t;
 
 devtools_mode_t devtools_parse_args(int argc, char **argv, capture_state_t *capture);
@@ -59,5 +69,9 @@ int devtools_run_verify(game_t *game, const capture_state_t *capture);
  * false when the script is done. */
 void devtools_begin_capture(game_t *game, capture_state_t *capture);
 bool devtools_capture_after_frame(game_t *game, capture_state_t *capture);
+
+/* Headless co-op soak: a bot host (--host) or a bot client (--join) that
+ * plays for --seconds and checks what it saw.  Returns the exit code. */
+int devtools_run_net_test(game_t *game, const capture_state_t *capture);
 
 #endif /* DEVTOOLS_H */

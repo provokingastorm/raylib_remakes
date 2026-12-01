@@ -35,12 +35,14 @@
 #include "petelib_random.h"
 
 #include "game.h"
+#include "netgame.h"
 #include "human.h"
 #include "mission.h"
 #include "vehicle.h"
 
 #define SAMPLE_RATE           22050
 #define MAX_SFX_SECONDS       1.6f
+#define MAX_SFX_SAMPLES       (SAMPLE_RATE * 16 / 10 + 1)  /* MAX_SFX_SECONDS, as a constant */
 #define TWO_PI                6.28318530718f
 #define MAX_VOICES            4
 #define MAX_ARP_STEPS         6
@@ -361,7 +363,7 @@ static float recipe_length(const synth_sound_t *const recipe)
 
 static Sound build_sfx(const synth_sound_t *const recipe)
 {
-    static float buffer[(int)(SAMPLE_RATE * MAX_SFX_SECONDS) + 1];
+    static float buffer[MAX_SFX_SAMPLES];
     const int sample_count = (int)(recipe_length(recipe) * (float)SAMPLE_RATE) + 1;
     memset(buffer, 0, sizeof(float) * (size_t)sample_count);
     for (int index = 0; index < recipe->voice_count; ++index)
@@ -743,8 +745,28 @@ static void play_voice(audio_state_t *const audio, const sfx_id_t sfx, const flo
     PlaySound(sound);
 }
 
+/* Hosting: sounds made by the world are replayed on clients. */
+static void record_sound(game_t *const game, const net_event_kind_t kind, const sfx_id_t sfx,
+                         const Vector3 position, const float volume, const float pitch_variation)
+{
+    if (!netgame_recording(game))
+    {
+        return;
+    }
+    net_event_t event;
+    memset(&event, 0, sizeof(event));
+    event.kind = (unsigned char)kind;
+    event.shooter = -1;
+    event.count = (int)sfx;
+    event.a = position;
+    event.value = volume;
+    event.value2 = pitch_variation;
+    netgame_record(game, &event);
+}
+
 void audio_play(game_t *const game, const sfx_id_t sfx, const float pitch_variation)
 {
+    record_sound(game, NET_EVENT_SOUND_2D, sfx, CLITERAL(Vector3){ 0.0f, 0.0f, 0.0f }, 1.0f, pitch_variation);
     audio_state_t *const audio = &game->audio;
     if (!audio->ready || sfx < 0 || sfx >= SFX_COUNT)
     {
@@ -756,6 +778,7 @@ void audio_play(game_t *const game, const sfx_id_t sfx, const float pitch_variat
 void audio_play_at(game_t *const game, const sfx_id_t sfx, const Vector3 position, const float volume,
                    const float pitch_variation)
 {
+    record_sound(game, NET_EVENT_SOUND, sfx, position, volume, pitch_variation);
     audio_state_t *const audio = &game->audio;
     if (!audio->ready || sfx < 0 || sfx >= SFX_COUNT)
     {

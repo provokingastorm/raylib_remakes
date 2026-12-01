@@ -24,6 +24,10 @@ void world_throw_grenade(game_t *game, entity_t *thrower, Vector3 from, Vector3 
 /* Pickups (bob, collect, expire), grenades, ambient emitters. */
 void world_update(game_t *game, float delta_seconds);
 
+/* Chimney smoke and other scenery effects around the camera (a co-op
+ * client runs only this part). */
+void world_ambient(game_t *game, float delta_seconds);
+
 /* What a pickup is, for the HUD prompt. */
 const char *world_pickup_name(const entity_t *pickup);
 

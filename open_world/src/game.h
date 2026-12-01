@@ -10,7 +10,7 @@
  * global.
  *
  * Simulation order for one fixed step of free roam (game_step_world):
- *   1. player_update         input -> the player's controls (or the bot's)
+ *   1. player_update         each player's command -> controls (or the bot's)
  *   2. ai_update_all         perception + behavior trees -> NPC controls
  *   3. traffic_update        spawning, despawning, driver AI -> car controls
  *   4. crowd_update          pedestrian spawning and despawning
@@ -20,6 +20,13 @@
  *   8. particles_update
  *   9. heat_update, turf_update, mission_update
  *  10. entity_flush_destroyed
+ *
+ * Co-op (netgame.h)
+ *   game->players holds one slot per member of the crew; game->player is
+ *   always the local player's character.  The host runs this world step
+ *   with every slot; a co-op client runs no world step at all, only
+ *   netgame_client_step (effects and animation) on a mirror of the host's
+ *   entities.
  *
  * Screens
  *   TITLE -> PLAYING <-> MAP
@@ -49,6 +56,8 @@
 #include "input.h"
 #include "mission.h"
 #include "nav.h"
+#include "netgame.h"
+#include "player.h"
 #include "render.h"
 #include "save.h"
 #include "traffic.h"
@@ -80,6 +89,10 @@ struct game_s
     int           pause_selection;
     int           title_selection;
     int           shop_selection;
+    bool          join_open;             /* title: the "join co-op" form     */
+    int           join_field;            /* 0 address, 1 name, 2 join, 3 back */
+    char          join_address[64];
+    char          join_name[PLAYER_NAME_LENGTH];
     bool          show_controls;
     bool          quit_requested;
     bool          debug_draw;            /* F1: AI state, nav paths          */
@@ -103,7 +116,9 @@ struct game_s
     bool                brain_used[MAX_BRAINS];
     city_t              city;
     nav_t               nav;
-    entity_handle_t     player;
+    entity_handle_t     player;          /* the local player's character     */
+    player_slot_t       players[MAX_PLAYERS];
+    int                 local_slot;      /* 0 unless a co-op client          */
     float               clock_hours;     /* 0..24 time of day                */
     int                 day;
     float               faction_anger[FACTION_COUNT]; /* > 0: hunting the player */
@@ -122,6 +137,7 @@ struct game_s
     input_state_t   input;
     audio_state_t   audio;
     render_state_t  render;
+    net_state_t     net;
 };
 
 /* Sets up state, the city and (unless headless) audio and rendering.  The
@@ -149,8 +165,39 @@ void game_step_world(game_t *game, float delta_seconds);
 entity_t *game_player(game_t *game);
 const entity_t *game_player_const(const game_t *game);
 
-/* Respawn at the hospital after dying. */
-void game_respawn_player(game_t *game);
+/* Respawn a player at the hospital after dying. */
+void game_respawn_player(game_t *game, int slot);
+
+/* ---- The crew (co-op) ------------------------------------------------------ */
+
+/* The character of a player slot, or NULL. */
+entity_t *game_slot_player(game_t *game, int slot);
+const entity_t *game_slot_player_const(const game_t *game, int slot);
+
+/* Which slot an entity is the character of, or -1. */
+int game_slot_of(const game_t *game, const entity_t *entity);
+
+/* The living player nearest a point (any player if none is alive and
+ * `alive_only` is false), or NULL. */
+entity_t *game_nearest_player(game_t *game, Vector3 point, bool alive_only);
+const entity_t *game_nearest_player_const(const game_t *game, Vector3 point, bool alive_only);
+
+/* Flat distance from a point to the nearest player character. */
+float game_nearest_player_distance(const game_t *game, Vector3 point);
+
+/* Players in the game right now. */
+int game_player_count(const game_t *game);
+
+/* True when at least one player is alive. */
+bool game_any_player_alive(const game_t *game);
+
+/* Claims a free slot for a new player (spawning them beside the host);
+ * returns the slot or -1.  game_remove_player frees one. */
+int game_add_player(game_t *game, const char *name, bool remote, int client);
+void game_remove_player(game_t *game, int slot);
+
+/* True while the world simulation runs here (offline or hosting). */
+bool game_runs_world(const game_t *game);
 
 /* 0 at noon .. 1 at midnight, smooth through dusk and dawn. */
 float game_night_factor(const game_t *game);

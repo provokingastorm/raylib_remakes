@@ -92,4 +92,9 @@ bool vehicle_is_drivable(const entity_t *vehicle);
 /* Starts the burn that ends in an explosion. */
 void vehicle_ignite(game_t *game, entity_t *vehicle);
 
+/* Smoke and flames for a damaged, burning or wrecked car (one step's
+ * worth).  The host calls it from vehicle_update_all; a co-op client calls
+ * it for the cars it mirrors. */
+void vehicle_effects(game_t *game, const entity_t *car);
+
 #endif /* VEHICLE_H */
