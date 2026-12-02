@@ -18,6 +18,9 @@
  *   simulation may step 0..N times per frame; input_end_step() clears the
  *   latches only after a step has seen them, so no press is ever lost or
  *   counted twice.
+ *
+ * The mapping itself is petelib's (petelib_input.h); input.c holds only
+ * this game's bindings.
  * ----------------------------------------------------------------------------
  */
 
@@ -26,6 +29,7 @@
 
 #include <stdbool.h>
 
+#include "petelib_input.h"
 #include "entity.h"
 
 typedef enum input_button_e
@@ -42,13 +46,10 @@ typedef enum input_button_e
     INPUT_BUTTON_COUNT
 } input_button_t;
 
-typedef struct input_state_s
-{
-    Vector2 move;                         /* -1 .. 1 on both axes            */
-    bool    held[INPUT_BUTTON_COUNT];
-    bool    pressed[INPUT_BUTTON_COUNT];  /* latched until input_end_step    */
-    bool    using_gamepad;                /* last device touched (prompts)   */
-} input_state_t;
+/* move (-1 .. 1), held[], pressed[] (latched until input_end_step) and
+ * using_gamepad (last device touched, for prompts), indexed by
+ * input_button_t. */
+typedef pl_input_t input_state_t;
 
 /* Reads every device.  Call once per rendered frame. */
 void input_poll(game_t *game);

@@ -32,6 +32,7 @@ endif()
 add_library(petelib STATIC
     src/petelib_behavior.c
     src/petelib_hot_reload.c
+    src/petelib_input.c
     src/petelib_math.c
     src/petelib_net.c
     src/petelib_packet.c
@@ -116,4 +117,19 @@ if (PETELIB_BUILD_TESTS)
     endif()
 
     add_test(NAME petelib_net COMMAND petelib_test_net)
+
+    add_executable(petelib_test_input tests/test_input.c)
+    target_link_libraries(petelib_test_input PRIVATE petelib)
+    set_target_properties(petelib_test_input PROPERTIES
+        C_STANDARD 99
+        C_STANDARD_REQUIRED ON
+    )
+    if (MSVC)
+        target_compile_options(petelib_test_input PRIVATE /W4)
+    else()
+        target_compile_options(petelib_test_input PRIVATE
+            -Wall -Wextra -Wpedantic)
+    endif()
+
+    add_test(NAME petelib_input COMMAND petelib_test_input)
 endif()

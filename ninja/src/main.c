@@ -10,7 +10,7 @@
  *   main.c        window, audio device, main loop, dev tool entry points
  *   game.c        game_t, screen flow, fixed timestep, system order
  *   entity.c      the fat entity pool and handles
- *   input.c       keyboard / gamepads -> one virtual pad
+ *   input.c       button bindings for petelib_input (keyboard + pads)
  *   stages.c      the twelve courtyards as text
  *   level.c       stage loading, tile queries, lanterns, charms, gate
  *   movement.c    courier physics (pure; shared with the solver)

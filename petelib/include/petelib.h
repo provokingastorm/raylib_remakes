@@ -17,6 +17,7 @@
  *   petelib_net.h         UDP sockets and a headless wall clock
  *   petelib_packet.h      packet writer / reader, datagram batches,
  *                         reliable messages
+ *   petelib_input.h       keyboard + gamepads -> one virtual pad
  *
  * Conventions (same as the games)
  *   - Every public identifier is snake_case with a `pl_` prefix.
@@ -36,5 +37,6 @@
 #include "petelib_plugin.h"
 #include "petelib_net.h"
 #include "petelib_packet.h"
+#include "petelib_input.h"
 
 #endif /* PETELIB_H */

@@ -10,7 +10,7 @@
  *   main.c        window, audio device, main loop, dev tool entry points
  *   game.c        game_t, screen flow, championship, fixed timestep
  *   entity.c      the fat entity pool and handles
- *   input.c       keyboard / gamepads -> one virtual pad
+ *   input.c       button bindings for petelib_input (keyboard + pads)
  *   tracks.c      the nine tracks and three venues as text
  *   track.c       track loading, lint and terrain queries
  *   bike.c        bike physics (pure; shared with the AI's look ahead)
