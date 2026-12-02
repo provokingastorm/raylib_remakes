@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.8...4.4)
+cmake_minimum_required(VERSION 3.10...4.4)
 project(port_calder VERSION 1.0.0 LANGUAGES C)
 
 # Port Calder: an original open world third person shooter (C99 + raylib).
@@ -8,6 +8,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 
 option(PORT_CALDER_HOT_RELOAD "Build the game as a reloadable shared module" ON)
 set(BUILD_SHARED_LIBS ${PORT_CALDER_HOT_RELOAD} CACHE BOOL "Shared raylib for hot reload" FORCE)
+
 if (PORT_CALDER_HOT_RELOAD)
     set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
     set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
@@ -37,6 +38,12 @@ endif()
 
 # --- petelib: shared utility library layered on top of raylib --------------
 add_subdirectory(../petelib ${CMAKE_BINARY_DIR}/petelib)
+
+# --- Port Calder core types shared by the game and editor ------------------
+add_subdirectory(src/port_calder_core)
+
+# --- Port Calder core types shared by the game and editor ------------------
+#add_subdirectory(src/port_calder)
 
 # One source file per system; see src/main.c for the map.
 set(PORT_CALDER_GAME_SOURCES
@@ -78,17 +85,18 @@ set(PORT_CALDER_GAME_SOURCES
 
 if (PORT_CALDER_HOT_RELOAD)
     add_library(port_calder_game SHARED ${PORT_CALDER_GAME_SOURCES} src/hot_reload_api.c)
-    target_link_libraries(port_calder_game PRIVATE petelib)
+    target_link_libraries(port_calder_game PRIVATE petelib port_calder_core)
     petelib_add_game_host(port_calder port_calder_game)
+    target_link_libraries(port_calder PRIVATE port_calder_core)
     set(PORT_CALDER_CODE_TARGET port_calder_game)
 else()
     add_executable(port_calder src/main.c ${PORT_CALDER_GAME_SOURCES})
-    target_link_libraries(port_calder PRIVATE petelib)
+    target_link_libraries(port_calder PRIVATE petelib port_calder_core)
     set(PORT_CALDER_CODE_TARGET port_calder)
 endif()
 
 add_executable(port_calder_editor src/level_editor.c src/level_data.c)
-target_link_libraries(port_calder_editor PRIVATE raylib)
+target_link_libraries(port_calder_editor PRIVATE raylib port_calder_core)
 set_target_properties(port_calder_editor PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
