@@ -14,6 +14,9 @@
  *   petelib_behavior.h    Halo 2 style behavior trees
  *   petelib_hot_reload.h  reloading game code from a shared library
  *   petelib_plugin.h      subsystems as static or shared library plugins
+ *   petelib_net.h         UDP sockets and a headless wall clock
+ *   petelib_packet.h      packet writer / reader, datagram batches,
+ *                         reliable messages
  *
  * Conventions (same as the games)
  *   - Every public identifier is snake_case with a `pl_` prefix.
@@ -31,5 +34,7 @@
 #include "petelib_behavior.h"
 #include "petelib_hot_reload.h"
 #include "petelib_plugin.h"
+#include "petelib_net.h"
+#include "petelib_packet.h"
 
 #endif /* PETELIB_H */

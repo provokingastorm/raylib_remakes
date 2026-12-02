@@ -34,6 +34,11 @@
  *
  * Both machines must run the same build: the city is generated from the
  * same seed on each, and HELLO carries a fingerprint that must match.
+ *
+ * Built on petelib: sockets from petelib_net.h; the writer / reader, the
+ * snapshot batching (pl_batch_t) and the reliable messages
+ * (pl_reliable_outbox_t / inbox) from petelib_packet.h.  This file is only
+ * what Port Calder sends.
  * ----------------------------------------------------------------------------
  */
 
@@ -45,12 +50,12 @@
 #include "raylib.h"
 #include "entity.h"
 #include "input.h"
-#include "net.h"
+#include "petelib_net.h"
+#include "petelib_packet.h"
 
 #define NET_MAX_PACKET        1200
 #define NET_MAX_CLIENTS       (MAX_PLAYERS - 1)
 #define NET_MAX_EVENTS        512
-#define NET_OUTBOX            64
 #define NET_MESSAGE_BYTES     200
 #define NET_DESTROY_HISTORY   512
 
@@ -103,28 +108,18 @@ typedef enum net_message_kind_e
     NET_MESSAGE_RESPAWNED   /* snap the camera to the new body                */
 } net_message_kind_t;
 
-typedef struct net_message_s
-{
-    unsigned int  id;
-    unsigned char kind;
-    int           length;
-    unsigned char data[NET_MESSAGE_BYTES];
-} net_message_t;
-
 /* Host side: one per connected client. */
 typedef struct net_client_s
 {
     bool          connected;
-    net_address_t address;
+    pl_net_address_t address;
     int           slot;
     float         silence;                          /* seconds since a packet */
     unsigned int  input_sequence;
     unsigned char press_count[INPUT_BUTTON_COUNT];
     unsigned char weapon_count;
     unsigned int  buy_sequence;
-    net_message_t outbox[NET_OUTBOX];
-    unsigned int  next_message;                     /* id of the next message */
-    unsigned int  acked_message;                    /* all ids <= this arrived */
+    pl_reliable_outbox_t outbox;                    /* reliable messages      */
 } net_client_t;
 
 typedef struct net_destroyed_s
@@ -137,7 +132,7 @@ typedef struct net_destroyed_s
 typedef struct net_state_s
 {
     net_role_t   role;
-    net_socket_t socket;
+    pl_net_socket_t socket;
     char         name[PLAYER_NAME_LENGTH];
     char         status[128];        /* connection problems, for the title    */
     char         join_text[96];      /* host: "friends join at ..."           */
@@ -160,7 +155,7 @@ typedef struct net_state_s
     int             destroyed_next;
 
     /* ---- Client ------------------------------------------------------ */
-    net_address_t server;
+    pl_net_address_t server;
     bool          welcomed;
     bool          has_snapshot;
     float         connect_timer;     /* seconds spent trying to connect       */
@@ -172,7 +167,7 @@ typedef struct net_state_s
     int           weapon_slot;       /* the slot that went with weapon_count  */
     unsigned int  last_tick;         /* newest snapshot seen                  */
     float         snapshot_age;      /* seconds since it arrived              */
-    unsigned int  messages_done;     /* every message id <= this was handled  */
+    pl_reliable_inbox_t inbox;       /* reliable messages handled so far      */
     unsigned int  buy_sequence;
     int           buy_item;
     unsigned int  seen_tick[MAX_SIM_ENTITIES];

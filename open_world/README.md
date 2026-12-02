@@ -216,8 +216,11 @@ One file per system; `src/main.c` has the full map.
 | `screens.c`        | Title, pause, map, shop, death, ending                     |
 | `audio.c`          | Synthesized effects and music, engine and siren stream     |
 | `devtools.c`       | `--verify`, `--capture` and the co-op soak test            |
-| `net.c`            | UDP sockets (Winsock / BSD), kept apart from raylib        |
 | `netgame.c`        | Co-op: controls in, snapshots out, the client's mirror     |
+
+Co-op's UDP sockets, packet writer and reader, datagram batching and
+reliable messages come from petelib (`petelib_net.h`, `petelib_packet.h`),
+so other games can use them too. `netgame.c` is only Port Calder's protocol.
 
 To add a mission, append it to `missions.c` (the step kinds are described
 in `mission.h`), bump `MISSION_COUNT`, and run `--verify`.

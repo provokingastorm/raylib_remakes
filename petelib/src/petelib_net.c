@@ -1,16 +1,14 @@
 /*
- * net.c
- * ----------------------------------------------------------------------------
- * UDP sockets for Windows (Winsock 2) and everything else (BSD sockets).
- * See net.h for why this file must not include raylib.
- * ----------------------------------------------------------------------------
+ * petelib_net.c - UDP sockets for Windows (Winsock 2) and everything else
+ * (BSD sockets).  See petelib_net.h for why this file must not include
+ * raylib.
  */
 
 #if !defined(_WIN32) && !defined(_DEFAULT_SOURCE)
 #define _DEFAULT_SOURCE   /* getaddrinfo, getifaddrs under -std=c99 */
 #endif
 
-#include "net.h"
+#include "petelib_net.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -62,7 +60,7 @@ static bool startup(void)
 }
 #endif
 
-bool net_socket_open(net_socket_t *const sock, const unsigned short port)
+bool pl_net_socket_open(pl_net_socket_t *const sock, const unsigned short port)
 {
     memset(sock, 0, sizeof(*sock));
     if (!startup())
@@ -119,7 +117,7 @@ bool net_socket_open(net_socket_t *const sock, const unsigned short port)
     return true;
 }
 
-void net_socket_close(net_socket_t *const sock)
+void pl_net_socket_close(pl_net_socket_t *const sock)
 {
     if (sock->open)
     {
@@ -132,7 +130,7 @@ void net_socket_close(net_socket_t *const sock)
     sock->open = false;
 }
 
-static struct sockaddr_in to_sockaddr(const net_address_t *const address)
+static struct sockaddr_in to_sockaddr(const pl_net_address_t *const address)
 {
     struct sockaddr_in out;
     memset(&out, 0, sizeof(out));
@@ -142,7 +140,7 @@ static struct sockaddr_in to_sockaddr(const net_address_t *const address)
     return out;
 }
 
-bool net_send(net_socket_t *const sock, const net_address_t *const to, const void *const data, const int size)
+bool pl_net_send(pl_net_socket_t *const sock, const pl_net_address_t *const to, const void *const data, const int size)
 {
     if (!sock->open || size <= 0)
     {
@@ -159,7 +157,7 @@ bool net_send(net_socket_t *const sock, const net_address_t *const to, const voi
     return sent == size;
 }
 
-int net_receive(net_socket_t *const sock, net_address_t *const from, void *const buffer, const int capacity)
+int pl_net_receive(pl_net_socket_t *const sock, pl_net_address_t *const from, void *const buffer, const int capacity)
 {
     if (!sock->open)
     {
@@ -185,7 +183,7 @@ int net_receive(net_socket_t *const sock, net_address_t *const from, void *const
     return received;
 }
 
-bool net_resolve(const char *const text, const unsigned short default_port, net_address_t *const out)
+bool pl_net_resolve(const char *const text, const unsigned short default_port, pl_net_address_t *const out)
 {
     if (text == NULL || !startup())
     {
@@ -226,19 +224,19 @@ bool net_resolve(const char *const text, const unsigned short default_port, net_
     return true;
 }
 
-bool net_address_equal(const net_address_t a, const net_address_t b)
+bool pl_net_address_equal(const pl_net_address_t a, const pl_net_address_t b)
 {
     return a.host == b.host && a.port == b.port;
 }
 
-void net_address_text(const net_address_t address, char *const buffer, const int buffer_size)
+void pl_net_address_text(const pl_net_address_t address, char *const buffer, const int buffer_size)
 {
     snprintf(buffer, (size_t)buffer_size, "%u.%u.%u.%u:%u", (address.host >> 24) & 255u,
              (address.host >> 16) & 255u, (address.host >> 8) & 255u, address.host & 255u,
              (unsigned int)address.port);
 }
 
-int net_local_addresses(net_address_t *const out, const int capacity)
+int pl_net_local_addresses(pl_net_address_t *const out, const int capacity)
 {
     int count = 0;
     if (!startup())
@@ -297,7 +295,7 @@ int net_local_addresses(net_address_t *const out, const int capacity)
     return count;
 }
 
-double net_time_seconds(void)
+double pl_net_time_seconds(void)
 {
 #if defined(_WIN32)
     static LARGE_INTEGER frequency;
@@ -315,7 +313,7 @@ double net_time_seconds(void)
 #endif
 }
 
-void net_sleep_seconds(const double seconds)
+void pl_net_sleep_seconds(const double seconds)
 {
     if (seconds <= 0.0)
     {

@@ -40,8 +40,8 @@
  *   save.c        progress on disk
  *   audio.c       synthesized effects, music and the engine / siren stream
  *   devtools.c    --verify, --capture and the co-op soak test
- *   net.c         UDP sockets (Winsock / BSD), kept apart from raylib
  *   netgame.c     co-op: snapshots out, controls in, mirrored world
+ *                 (sockets and packets: petelib_net.h, petelib_packet.h)
  * ----------------------------------------------------------------------------
  */
 

@@ -33,6 +33,8 @@ add_library(petelib STATIC
     src/petelib_behavior.c
     src/petelib_hot_reload.c
     src/petelib_math.c
+    src/petelib_net.c
+    src/petelib_packet.c
     src/petelib_plugin.c
     src/petelib_random.c
     src/petelib_text.c
@@ -47,6 +49,11 @@ target_link_libraries(petelib PUBLIC raylib)
 
 # The hot reload module uses dlopen on Linux (empty elsewhere).
 target_link_libraries(petelib PUBLIC ${CMAKE_DL_LIBS})
+
+# The net module uses Winsock on Windows (BSD sockets need nothing extra).
+if (WIN32)
+    target_link_libraries(petelib PUBLIC ws2_32)
+endif()
 
 set_target_properties(petelib PROPERTIES
     C_STANDARD 99
@@ -94,4 +101,19 @@ if (PETELIB_BUILD_TESTS)
     endif()
 
     add_test(NAME petelib_plugin COMMAND petelib_test_plugin)
+
+    add_executable(petelib_test_net tests/test_net.c)
+    target_link_libraries(petelib_test_net PRIVATE petelib)
+    set_target_properties(petelib_test_net PROPERTIES
+        C_STANDARD 99
+        C_STANDARD_REQUIRED ON
+    )
+    if (MSVC)
+        target_compile_options(petelib_test_net PRIVATE /W4)
+    else()
+        target_compile_options(petelib_test_net PRIVATE
+            -Wall -Wextra -Wpedantic)
+    endif()
+
+    add_test(NAME petelib_net COMMAND petelib_test_net)
 endif()

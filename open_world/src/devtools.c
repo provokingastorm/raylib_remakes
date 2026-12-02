@@ -17,7 +17,7 @@
 #include "heat.h"
 #include "human.h"
 #include "mission.h"
-#include "net.h"
+#include "petelib_net.h"
 #include "netgame.h"
 #include "player.h"
 #include "roads.h"
@@ -1082,10 +1082,10 @@ static void net_test_frame(game_t *const game, double *const next_time)
 {
     game_frame(game, FIXED_TIMESTEP);
     *next_time += (double)FIXED_TIMESTEP;
-    const double now = net_time_seconds();
+    const double now = pl_net_time_seconds();
     if (*next_time > now)
     {
-        net_sleep_seconds(*next_time - now);
+        pl_net_sleep_seconds(*next_time - now);
     }
     else if (now - *next_time > 0.5)
     {
@@ -1121,7 +1121,7 @@ static int net_test_host(game_t *const game, const capture_state_t *const captur
     }
     printf("Hosting on port %u, waiting for %d other player(s)\n", (unsigned int)capture->port,
            capture->net_players - 1);
-    double next_time = net_time_seconds();
+    double next_time = pl_net_time_seconds();
     const double start = next_time;
     double all_joined = -1.0;
     int peak = 0;
@@ -1131,22 +1131,22 @@ static int net_test_host(game_t *const game, const capture_state_t *const captur
     unsigned int sent_start = 0u;
     for (;;)
     {
-        const double before = net_time_seconds();
+        const double before = pl_net_time_seconds();
         net_test_frame(game, &next_time);
-        const float spent = (float)(net_time_seconds() - before);
+        const float spent = (float)(pl_net_time_seconds() - before);
         int connected = 0;
         for (int index = 0; index < NET_MAX_CLIENTS; ++index)
         {
             connected += game->net.clients[index].connected ? 1 : 0;
         }
         /* Leaving at the end of the run is not a drop. */
-        if (all_joined < 0.0 || net_time_seconds() - all_joined < (double)capture->net_seconds - 1.0)
+        if (all_joined < 0.0 || pl_net_time_seconds() - all_joined < (double)capture->net_seconds - 1.0)
         {
             drops += connected < previous ? previous - connected : 0;
         }
         previous = connected;
         peak = connected > peak ? connected : peak;
-        const double now = net_time_seconds();
+        const double now = pl_net_time_seconds();
         if (all_joined < 0.0 && connected >= capture->net_players - 1)
         {
             all_joined = now;
@@ -1179,7 +1179,7 @@ static int net_test_host(game_t *const game, const capture_state_t *const captur
             break;
         }
     }
-    const double played = all_joined >= 0.0 ? net_time_seconds() - all_joined : 0.0;
+    const double played = all_joined >= 0.0 ? pl_net_time_seconds() - all_joined : 0.0;
     const unsigned int sent = game->net.bytes_sent - sent_start;
     printf("  peak clients %d, drops %d, missions done %d, kills %d, deaths %d\n", peak, drops,
            game->progress.missions_done, game->progress.kills, game->progress.deaths);
@@ -1333,7 +1333,7 @@ static int net_test_client(game_t *const game, const capture_state_t *const capt
         printf("FAIL: %s\n", game->net.status);
         return 1;
     }
-    double next_time = net_time_seconds();
+    double next_time = pl_net_time_seconds();
     const double start = next_time;
     double joined = -1.0;
     int frames = 0;
@@ -1347,7 +1347,7 @@ static int net_test_client(game_t *const game, const capture_state_t *const capt
     bool have_last = false;
     for (;;)
     {
-        const float time = (float)(net_time_seconds() - start);
+        const float time = (float)(pl_net_time_seconds() - start);
         if (game->net.has_snapshot)
         {
             net_bot_controls(game, time);
@@ -1367,7 +1367,7 @@ static int net_test_client(game_t *const game, const capture_state_t *const capt
             }
             continue;
         }
-        const double now = net_time_seconds();
+        const double now = pl_net_time_seconds();
         if (joined < 0.0)
         {
             joined = now;
