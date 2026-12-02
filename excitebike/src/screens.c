@@ -14,6 +14,7 @@
 
 #include "audio.h"
 #include "background.h"
+#include "editor.h"
 #include "game.h"
 #include "hud.h"
 #include "race.h"
@@ -31,12 +32,11 @@ static const Color PANEL    = { 18, 16, 26, 230 };
 static const Color EDGE     = { 96, 90, 110, 255 };
 static const Color LOCKED   = { 110, 104, 118, 255 };
 
-#define TITLE_ITEMS   4
+#define TITLE_ITEMS   5
 #define PAUSE_ITEMS   3
 
-static const char *const title_items[TITLE_ITEMS] = { "CHAMPIONSHIP", "TIME TRIAL", "HOW TO RIDE",
-                                                      "QUIT" };
-static const char *const pause_items[PAUSE_ITEMS] = { "RESUME", "RESTART RACE", "QUIT TO TITLE" };
+static const char *const title_items[TITLE_ITEMS] = { "CHAMPIONSHIP", "TIME TRIAL", "TRACK EDITOR",
+                                                      "HOW TO RIDE", "QUIT" };
 
 /* ========================================================================== */
 /* Shared pieces                                                              */
@@ -159,6 +159,9 @@ void screens_update_title(game_t *const game, const float delta_seconds)
                 game_set_screen(game, GAME_SCREEN_TRACK_SELECT);
                 break;
             case 2:
+                editor_open_slots(game);
+                break;
+            case 3:
                 game->show_controls = true;
                 break;
             default:
@@ -244,7 +247,7 @@ void screens_draw_title(const game_t *const game)
     }
     pl_draw_text_centered("ROOSTERTAIL", 400, 96, 92, MENU_ORANGE, 6, INK);
     pl_draw_text_centered("motocross on three lanes", 400, 196, 24, PAPER, 2, INK);
-    draw_menu_list(title_items, TITLE_ITEMS, game->title_selection, 400, 270, game->screen_time);
+    draw_menu_list(title_items, TITLE_ITEMS, game->title_selection, 400, 256, game->screen_time);
     draw_prompt(game, "Up / Down to choose, Enter to confirm", "D-pad to choose, A to confirm");
 }
 
@@ -511,7 +514,14 @@ void screens_update_pause(game_t *const game)
                 game_restart_race(game);
                 break;
             default:
-                game_return_to_title(game);
+                if (game->editor.testing)
+                {
+                    editor_return_from_ride(game);
+                }
+                else
+                {
+                    game_return_to_title(game);
+                }
                 break;
         }
     }
@@ -522,6 +532,10 @@ void screens_draw_pause(const game_t *const game)
     DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, (Color){ 0, 0, 0, 140 });
     hud_draw_panel((Rectangle){ 440.0f, 200.0f, 400.0f, 260.0f }, PANEL, EDGE);
     pl_draw_text_centered("PAUSED", VIRTUAL_WIDTH / 2, 222, 40, MENU_GOLD, 2, INK);
+    const char *const pause_items[PAUSE_ITEMS] = {
+        "RESUME", game->race.practice ? "RIDE AGAIN" : "RESTART RACE",
+        game->editor.testing ? "BACK TO EDITOR" : "QUIT TO TITLE"
+    };
     draw_menu_list(pause_items, PAUSE_ITEMS, game->pause_selection, VIRTUAL_WIDTH / 2, 292,
                    game->time);
 }
@@ -532,7 +546,7 @@ void screens_draw_pause(const game_t *const game)
 
 static int results_option_count(const game_t *const game)
 {
-    return game->race.time_trial ? 2 : 1;
+    return game->race.time_trial || game->editor.testing ? 2 : 1;
 }
 
 void screens_update_results(game_t *const game, const float delta_seconds)
@@ -579,7 +593,7 @@ void screens_draw_results(const game_t *const game)
 
     char title[96];
     snprintf(title, sizeof(title), "%s  -  %s", def != NULL ? def->name : "?",
-             race->time_trial ? "TIME TRIAL" : "RESULTS");
+             race->practice ? "PRACTICE" : (race->time_trial ? "TIME TRIAL" : "RESULTS"));
     pl_draw_text_centered(title, VIRTUAL_WIDTH / 2, (int)top + 18, 32, MENU_GOLD, 2, INK);
 
     const int header_y = (int)top + 70;
@@ -587,7 +601,7 @@ void screens_draw_results(const game_t *const game)
     pl_draw_text_shadowed("RIDER", 380, header_y, 16, MUTED, 1, INK);
     pl_draw_text_shadowed("TIME", 650, header_y, 16, MUTED, 1, INK);
     pl_draw_text_shadowed("BEST LAP", 780, header_y, 16, MUTED, 1, INK);
-    if (!race->time_trial)
+    if (game->cup.active)
     {
         pl_draw_text_shadowed("PTS", 930, header_y, 16, MUTED, 1, INK);
     }
@@ -629,7 +643,7 @@ void screens_draw_results(const game_t *const game)
             hud_format_time(result->best_lap, time_text, sizeof(time_text));
             pl_draw_text_shadowed(time_text, 780, y + 2, 22, MUTED, 1, INK);
         }
-        if (!race->time_trial)
+        if (game->cup.active)
         {
             snprintf(cell, sizeof(cell), "+%d", result->points);
             pl_draw_text_shadowed(cell, 930, y + 2, 22, MENU_GOLD, 1, INK);
@@ -658,7 +672,9 @@ void screens_draw_results(const game_t *const game)
 
     static const char *const cup_options[] = { "CONTINUE" };
     static const char *const trial_options[] = { "CONTINUE", "RIDE AGAIN" };
-    const char *const *const options = race->time_trial ? trial_options : cup_options;
+    static const char *const editor_options[] = { "EDITOR", "RIDE AGAIN" };
+    const char *const *const options = game->editor.testing ? editor_options
+                                       : (race->time_trial ? trial_options : cup_options);
     const int count = results_option_count(game);
     for (int option = 0; option < count; ++option)
     {

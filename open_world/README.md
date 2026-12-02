@@ -135,7 +135,7 @@ Same setup as the other games in this repo (CMake, raylib 5.5, `petelib`):
 ```powershell
 cmake -S . -B build -DFETCHCONTENT_SOURCE_DIR_RAYLIB=../dustbowl_outlaw/build/_deps/raylib-src
 cmake --build build --config Release
-.\build\Release\port_calder.exe
+.\build\bin\Release\port_calder.exe
 ```
 
 Leave out `FETCHCONTENT_SOURCE_DIR_RAYLIB` to download raylib instead. On
@@ -143,6 +143,27 @@ Linux, install the X11 and ALSA development packages that raylib needs
 (`libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl1-mesa-dev
 libasound2-dev`), then build with the same two cmake commands.
 Progress is saved to `port_calder_save.txt` in the working directory.
+
+### City level editor
+
+Build the separate block layout editor alongside the game, then run
+`port_calder_editor` from the same output folder as `port_calder`. The editor
+paints the 10 × 10 city plan, edits the procedural seed, supports undo/redo,
+and saves a validated `port_calder_level.txt` beside the executables. Launch
+Port Calder again to regenerate the city from the saved layout.
+
+```powershell
+.\build\bin\Release\port_calder_editor.exe
+```
+
+Left click or drag to paint, right click a block to sample it, and use the
+palette to choose a block type. Arrow keys move the cell cursor; Enter paints
+the selected block. `Q` / `E` cycle the palette. `Ctrl+Z` / `Ctrl+Y` undo and
+redo, `Ctrl+S` saves, `Ctrl+O` reloads the saved layout, and `Ctrl+R` restores
+the built-in city. The `[` / `]` keys adjust the seed by one and `-` / `=` by
+one thousand. The editor prevents saving layouts that remove story landmarks,
+misplace the two hardware shops, or change the three hideouts assigned to each
+gang district.
 
 ## Developer tools
 

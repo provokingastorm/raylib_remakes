@@ -74,6 +74,10 @@ void render_draw_rider_figure(Vector2 ground_point, const rider_pose_t *pose, in
 /* Scales the canvas into the window. */
 void render_present(const game_t *game);
 
+/* A window position (the mouse) in canvas coordinates, undoing the scale
+ * and letterbox of render_present. */
+Vector2 render_window_to_canvas(Vector2 window_point);
+
 /* Small helpers shared with the HUD and screens. */
 Color render_with_alpha(Color color, float alpha);
 Color render_shade(Color color, float factor);

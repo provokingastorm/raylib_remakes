@@ -18,6 +18,7 @@
 #include "crowd.h"
 #include "heat.h"
 #include "human.h"
+#include "level_data.h"
 #include "mission.h"
 #include "nav.h"
 #include "netgame.h"
@@ -31,7 +32,6 @@
 #include "vehicle.h"
 #include "world.h"
 
-#define CITY_SEED            20261201u
 #define TITLE_HOUR           19.4f
 #define DEATH_CARD_SECONDS   4.0f
 #define REGEN_DELAY          6.0f
@@ -268,7 +268,24 @@ void game_init(game_t *const game, const bool headless)
 {
     game->headless = headless;
     memset(&game->nav, 0, sizeof(game->nav));
-    city_generate(&game->city, CITY_SEED);
+    char layout[CITY_BLOCKS][CITY_BLOCKS + 1];
+    unsigned int seed = CITY_SEED;
+    city_layout_default(layout);
+    char level_path[512];
+    city_layout_app_path(level_path, sizeof(level_path));
+    if (!FileExists(level_path) && FileExists(CITY_LEVEL_FILE_NAME))
+        snprintf(level_path, sizeof(level_path), "%s", CITY_LEVEL_FILE_NAME);
+    if (FileExists(level_path))
+    {
+        char error[128];
+        if (!city_layout_load(layout, &seed, level_path, error, sizeof(error)))
+        {
+            TraceLog(LOG_WARNING, "LEVEL: %s; using built-in city", error);
+            city_layout_default(layout);
+            seed = CITY_SEED;
+        }
+    }
+    city_generate_layout(&game->city, seed, (const char (*)[CITY_BLOCKS + 1])layout);
     nav_build(&game->nav, &game->city);
     game->relocated_markers = nav_relocate_markers(&game->nav, &game->city);
     ai_init(game);

@@ -58,7 +58,11 @@ static void draw_position(const game_t *const game, const entity_t *const player
 {
     const race_state_t *const race = &game->race;
     char text[32];
-    if (race->time_trial)
+    if (race->practice)
+    {
+        pl_draw_text_shadowed("TEST", 22, 12, 30, HUD_GOLD, 2, HUD_INK);
+    }
+    else if (race->time_trial)
     {
         pl_draw_text_shadowed("SOLO", 22, 12, 30, HUD_GOLD, 2, HUD_INK);
     }

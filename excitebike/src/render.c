@@ -1172,7 +1172,8 @@ void render_shutdown(game_t *const game)
     }
 }
 
-void render_present(const game_t *const game)
+/* Where the canvas lands in the window (letterboxed, aspect kept). */
+static Rectangle present_rect(void)
 {
     const float window_width = (float)GetScreenWidth();
     const float window_height = (float)GetScreenHeight();
@@ -1180,8 +1181,24 @@ void render_present(const game_t *const game)
                               window_height / (float)VIRTUAL_HEIGHT);
     const float width = (float)VIRTUAL_WIDTH * scale;
     const float height = (float)VIRTUAL_HEIGHT * scale;
+    return (Rectangle){ floorf((window_width - width) * 0.5f),
+                        floorf((window_height - height) * 0.5f), width, height };
+}
+
+void render_present(const game_t *const game)
+{
     const Rectangle source = { 0.0f, 0.0f, (float)VIRTUAL_WIDTH, -(float)VIRTUAL_HEIGHT };
-    const Rectangle dest = { floorf((window_width - width) * 0.5f),
-                             floorf((window_height - height) * 0.5f), width, height };
-    DrawTexturePro(game->render.canvas.texture, source, dest, (Vector2){ 0.0f, 0.0f }, 0.0f, WHITE);
+    DrawTexturePro(game->render.canvas.texture, source, present_rect(), (Vector2){ 0.0f, 0.0f },
+                   0.0f, WHITE);
+}
+
+Vector2 render_window_to_canvas(const Vector2 window_point)
+{
+    const Rectangle dest = present_rect();
+    if (dest.width <= 0.0f || dest.height <= 0.0f)
+    {
+        return window_point;
+    }
+    return (Vector2){ (window_point.x - dest.x) * (float)VIRTUAL_WIDTH / dest.width,
+                      (window_point.y - dest.y) * (float)VIRTUAL_HEIGHT / dest.height };
 }

@@ -118,15 +118,41 @@ void game_start_time_trial(game_t *const game, const int track_index)
     begin_race(game, track_index, true, NULL);
 }
 
+void game_start_exhibition(game_t *const game, const int track_index)
+{
+    game->cup.active = false;
+    begin_race(game, track_index, false, NULL);
+}
+
+void game_start_practice(game_t *const game, const int track_index, const float x,
+                         const int lane)
+{
+    game->cup.active = false;
+    race_begin_practice(game, track_index, x, lane);
+    background_prepare(game, game->track.venue);
+    render_snap_camera(game);
+    game_set_screen(game, GAME_SCREEN_RACING);
+    audio_play_music(game, audio_music_for_venue(game->track.venue));
+}
+
 void game_restart_race(game_t *const game)
 {
+    const race_state_t *const race = &game->race;
     if (game->cup.active)
     {
         game_start_cup_race(game);
     }
+    else if (race->practice)
+    {
+        game_start_practice(game, race->track_index, race->practice_x, race->practice_lane);
+    }
+    else if (race->time_trial)
+    {
+        game_start_time_trial(game, race->track_index);
+    }
     else
     {
-        game_start_time_trial(game, game->race.track_index);
+        game_start_exhibition(game, race->track_index);
     }
 }
 
@@ -136,6 +162,7 @@ void game_return_to_title(game_t *const game)
     memset(&game->race, 0, sizeof(game->race));
     game->race.player = ENTITY_HANDLE_NONE;
     game->cup.active = false;
+    game->editor.testing = false;
     game->title_selection = 0;
     game->show_controls = false;
     background_prepare(game, 0);
@@ -144,7 +171,11 @@ void game_return_to_title(game_t *const game)
 
 void game_results_continue(game_t *const game)
 {
-    if (game->cup.active)
+    if (game->editor.testing)
+    {
+        editor_return_from_ride(game);
+    }
+    else if (game->cup.active)
     {
         game_set_screen(game, GAME_SCREEN_STANDINGS);
     }
@@ -288,6 +319,12 @@ static void step(game_t *const game, const float delta_seconds)
         case GAME_SCREEN_TROPHY:
             screens_update_trophy(game, delta_seconds);
             break;
+        case GAME_SCREEN_EDITOR_SLOTS:
+            editor_update_slots(game, delta_seconds);
+            break;
+        case GAME_SCREEN_EDITOR:
+            editor_update(game, delta_seconds);
+            break;
         default:
             break;
     }
@@ -340,6 +377,12 @@ static void draw(game_t *const game)
         case GAME_SCREEN_TROPHY:
             screens_draw_trophy(game);
             break;
+        case GAME_SCREEN_EDITOR_SLOTS:
+            editor_draw_slots(game);
+            break;
+        case GAME_SCREEN_EDITOR:
+            editor_draw(game);
+            break;
         default:
             break;
     }
@@ -378,16 +421,22 @@ void game_init(game_t *const game, const bool headless)
 
 void game_shutdown(game_t *const game)
 {
+    editor_shutdown(game);
     audio_shutdown(game);
     render_shutdown(game);
 }
 
 void game_frame(game_t *const game, const float frame_seconds)
 {
+    /* Rebinding every frame keeps TRACK_CUSTOM valid across a hot reload,
+     * which resets this module's statics but not game_t. */
+    editor_bind(game);
     if (!game->headless)
     {
         handle_window_keys(game);
         input_poll(game);
+        /* The editor reads raw keys and the mouse once per frame. */
+        editor_handle_input(game);
     }
 
     game->accumulator += frame_seconds < MAX_FRAME_SECONDS ? frame_seconds : MAX_FRAME_SECONDS;

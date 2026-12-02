@@ -25,6 +25,9 @@
  *   screens.c     title, pickers, pause, results, standings, trophy
  *   save.c        best laps, best times and cup finishes on disk
  *   audio.c       synthesized effects, engine stream and music
+ *   custom.c      custom tracks: model, text, slot files, export
+ *   editor.c      the track editor: commands, edits, undo, checks, input
+ *   editor_view.c the track editor's drawing
  *   devtools.c    --verify and --capture
  * ----------------------------------------------------------------------------
  */

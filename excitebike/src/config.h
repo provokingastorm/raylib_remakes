@@ -66,6 +66,7 @@
 #define START_STRAIGHT_CELLS         8       /* flat, clear cells at each end  */
 
 #define TRACK_COUNT                  9
+#define TRACK_CUSTOM                 TRACK_COUNT  /* the editor's track    */
 #define VENUE_COUNT                  3
 #define TRACKS_PER_VENUE             3
 
@@ -207,6 +208,22 @@
 #define AI_HAZARD_LOOKAHEAD          260.0f
 #define AI_LANE_INTERVAL             0.30f
 #define AI_TRAFFIC_LOOKAHEAD         150.0f
+
+/* ========================================================================== */
+/* Track editor                                                               */
+/* ========================================================================== */
+
+#define CUSTOM_SLOT_COUNT            6       /* roostertail_track_N.txt        */
+#define CUSTOM_NAME_LENGTH           24
+#define CUSTOM_MAX_HEIGHT            20      /* 'k' in the track text          */
+#define EDITOR_MIN_CELLS             24
+#define EDITOR_BLANK_CELLS           48
+#define EDITOR_UNDO_DEPTH            48
+#define EDITOR_MAX_PROBLEMS          64
+#define EDITOR_PRACTICE_RUNUP        6       /* cells of run up before the cursor */
+#define EDITOR_PREVIEW_LIFT          -176.0f /* camera lift for the top preview */
+#define EDITOR_VIEW_FOLLOW_RATE      14.0f
+#define EDITOR_JUMP_BUDGET           8       /* lips re-flown per frame        */
 
 /* ========================================================================== */
 /* Presentation                                                               */

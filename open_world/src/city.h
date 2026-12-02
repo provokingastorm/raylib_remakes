@@ -256,6 +256,8 @@ typedef struct city_hit_s
 
 /* Builds the whole city from the text map and `seed`. */
 void city_generate(city_t *city, unsigned int seed);
+void city_generate_layout(city_t *city, unsigned int seed,
+                          const char layout[CITY_BLOCKS][CITY_BLOCKS + 1]);
 
 /* Glyph map row for verification printouts. */
 const char *city_map_row(int row);

@@ -19,6 +19,7 @@
  *   TITLE -> CUP_SELECT -> RACING -> RESULTS -> STANDINGS -> (next race)
  *                                                         -> TROPHY
  *   TITLE -> TRACK_SELECT -> RACING (time trial) -> RESULTS -> TRACK_SELECT
+ *   TITLE -> EDITOR_SLOTS -> EDITOR -> RACING (test ride) -> RESULTS -> EDITOR
  * ----------------------------------------------------------------------------
  */
 
@@ -34,6 +35,7 @@
 #include "entity.h"
 #include "audio.h"
 #include "background.h"
+#include "editor.h"
 #include "input.h"
 #include "race.h"
 #include "render.h"
@@ -48,7 +50,9 @@ typedef enum game_screen_e
     GAME_SCREEN_RACING,
     GAME_SCREEN_RESULTS,        /* finishing order over the slowing race     */
     GAME_SCREEN_STANDINGS,      /* championship table between races          */
-    GAME_SCREEN_TROPHY          /* end of a cup                              */
+    GAME_SCREEN_TROPHY,         /* end of a cup                              */
+    GAME_SCREEN_EDITOR_SLOTS,   /* the track editor's save slots             */
+    GAME_SCREEN_EDITOR          /* the track editor                          */
 } game_screen_t;
 
 /* A championship: the three tracks of one venue against the five rivals. */
@@ -89,6 +93,7 @@ struct game_s
     track_state_t       track;
     race_state_t        race;
     cup_state_t         cup;
+    editor_state_t      editor;          /* the track editor and its track   */
 
     /* ---- Systems -------------------------------------------------------- */
     input_state_t      input;
@@ -121,6 +126,12 @@ void game_start_cup_race(game_t *game);
 
 /* Starts a solo time trial. */
 void game_start_time_trial(game_t *game, int track_index);
+
+/* A one-off race against the five rivals (the editor's test race). */
+void game_start_exhibition(game_t *game, int track_index);
+
+/* A practice ride from x in a lane, already rolling (the editor's F5). */
+void game_start_practice(game_t *game, int track_index, float x, int lane);
 
 /* Runs the same race again (pause menu). */
 void game_restart_race(game_t *game);

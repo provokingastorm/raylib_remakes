@@ -45,6 +45,7 @@ set(PORT_CALDER_GAME_SOURCES
     src/input.c
     src/city.c
     src/citygen.c
+    src/level_data.c
     src/nav.c
     src/roads.c
     src/human.c
@@ -86,9 +87,16 @@ else()
     set(PORT_CALDER_CODE_TARGET port_calder)
 endif()
 
+add_executable(port_calder_editor src/level_editor.c src/level_data.c)
+target_link_libraries(port_calder_editor PRIVATE raylib)
+set_target_properties(port_calder_editor PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+
 if (MSVC)
     target_compile_options(${PORT_CALDER_CODE_TARGET} PRIVATE /W4 /wd4996)
+    target_compile_options(port_calder_editor PRIVATE /W4 /wd4996)
 else()
     target_compile_options(${PORT_CALDER_CODE_TARGET} PRIVATE -Wall -Wextra -Wpedantic -Wno-missing-field-initializers)
+    target_compile_options(port_calder_editor PRIVATE -Wall -Wextra -Wpedantic)
     target_link_libraries(${PORT_CALDER_CODE_TARGET} PRIVATE m)
 endif()

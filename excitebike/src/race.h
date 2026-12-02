@@ -50,6 +50,10 @@ typedef struct race_state_s
     float           phase_time;
     float           clock;                     /* seconds since the start    */
     bool            time_trial;
+    bool            practice;                  /* editor test ride: starts at
+                                                  practice_x, ends at the line */
+    float           practice_x;
+    int             practice_lane;
     int             track_index;
     int             rider_count;
     entity_handle_t riders[RIDER_COUNT];
@@ -69,6 +73,11 @@ typedef struct race_state_s
  * front row first (the player must be in it); NULL = default grid.  A time
  * trial ignores the grid and races the player alone. */
 void race_begin(game_t *game, int track_index, bool time_trial, const int *grid);
+
+/* A practice ride (the editor's test ride): a one lap time trial that
+ * starts at x in `lane`, already rolling at throttle speed with no
+ * countdown, and ends at the finish line. */
+void race_begin_practice(game_t *game, int track_index, float x, int lane);
 
 /* One fixed step of the race (riders, order, finish, results). */
 void race_update(game_t *game, float delta_seconds);

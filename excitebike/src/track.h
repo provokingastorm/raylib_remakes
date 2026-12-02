@@ -60,10 +60,35 @@ typedef struct track_state_s
  * leaves a flat loop so the game can still run, and returns false. */
 bool track_load(track_state_t *track, int track_index);
 
-/* Checks a definition for design mistakes (uneven rows, unknown glyphs,
- * walls too steep to climb, bales on slopes, a lane-wide bale wall, a busy
- * start straight).  Writes one line per problem into `report`; returns the
- * number of problems. */
+/* A design mistake found in a loaded track (track_check). */
+typedef enum track_problem_kind_e
+{
+    TRACK_PROBLEM_BUSY_START = 0,  /* the start / finish straight is not flat
+                                      and clear                               */
+    TRACK_PROBLEM_WALL,            /* a rising face too steep to ride up      */
+    TRACK_PROBLEM_BALE_ON_SLOPE,   /* bales only stand on flat ground         */
+    TRACK_PROBLEM_BALE_WALL        /* bales across every lane                 */
+} track_problem_kind_t;
+
+typedef struct track_problem_s
+{
+    track_problem_kind_t kind;
+    int                  cell;
+    int                  lane;     /* -1 = every lane                         */
+    float                value;    /* the slope, for walls                    */
+} track_problem_t;
+
+/* Design checks on a loaded track: start straight, climbable faces, bales.
+ * Writes up to `max_problems` (problems may be NULL) and returns how many
+ * there are in all. */
+int track_check(const track_state_t *track, track_problem_t *problems, int max_problems);
+
+/* One line describing a problem, e.g. "cell 42: rising face too steep". */
+void track_problem_text(const track_problem_t *problem, char *buffer, int buffer_size);
+
+/* Checks a definition for design mistakes: the text itself (uneven rows,
+ * unknown glyphs) and then track_check on the loaded result.  Writes one
+ * line per problem into `report`; returns the number of problems. */
 int track_lint(int track_index, char *report, int report_size);
 
 /* ---- Queries ------------------------------------------------------------- */

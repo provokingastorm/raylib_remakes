@@ -77,6 +77,29 @@ float bike_air_lean(const entity_t *bike, float target_pitch);
 /* Not crashed, not stalled. */
 bool bike_is_riding(const entity_t *bike);
 
+/* One jump flown off a lip at a held approach speed with perfect air
+ * control: the --verify jump table and the editor's jump preview. */
+#define BIKE_JUMP_POINTS 64
+
+typedef struct bike_jump_s
+{
+    bool          flew;                    /* left the ground at all         */
+    bool          landed;                  /* came down (rated in landing)   */
+    bool          crashed;
+    landing_t     landing;
+    crash_cause_t crash_cause;
+    float         land_x;                  /* lap x where it came down       */
+    int           point_count;
+    Vector2       points[BIKE_JUMP_POINTS];/* (x, h) from take off to touch down */
+} bike_jump_t;
+
+void bike_fly_lip(const track_state_t *track, const track_lip_t *lip, float speed,
+                  bike_jump_t *out_jump);
+
+/* A perfect, clean or hop landing, or a lip the bike rolls over at that
+ * speed. */
+bool bike_jump_ok(const bike_jump_t *jump);
+
 /* Ground angle (radians) under x. */
 float bike_ground_angle(const track_state_t *track, float x);
 

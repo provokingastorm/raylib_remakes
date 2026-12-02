@@ -16,10 +16,15 @@
  *   roostertail --verify-track N
  *       Same, for track N (1-based) only.
  *
+ *   roostertail --verify-custom N
+ *       Same, for the track editor's slot N (roostertail_track_N.txt).
+ *
  *   roostertail --capture <folder>
  *       Runs a scripted, deterministic session with a fixed 1/60 s step per
  *       frame: menus, races at all three venues ridden by the autopilot,
- *       pause, debug overlay, results, standings and the trophy.  Saves PNG
+ *       pause, debug overlay, results, standings, the trophy, then the
+ *       track editor (slots, jump preview, problems, painting, a piece,
+ *       the autopilot check and a test ride back to the editor).  Saves PNG
  *       screenshots of the canvas into <folder>, prints a one line state
  *       summary per shot, then exits.
  * ----------------------------------------------------------------------------
@@ -43,6 +48,7 @@ typedef struct capture_state_s
 {
     devtools_mode_t mode;
     int             verify_track;   /* -1 = all                              */
+    int             verify_custom;  /* editor slot (0 based), -1 = none      */
     char            folder[260];
     int             frame;
     int             next_event;

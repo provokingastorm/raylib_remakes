@@ -10,6 +10,7 @@
 #include "bike.h"
 
 #include <math.h>
+#include <string.h>
 
 #define PI_F                 3.14159265f
 #define AIR_LEAN_DEADZONE    0.05f
@@ -553,4 +554,102 @@ unsigned int bike_step(const track_state_t *const track, entity_t *const bike,
         }
     }
     return events;
+}
+
+/* ========================================================================== */
+/* Jump simulation                                                            */
+/* ========================================================================== */
+
+#define JUMP_SIM_SECONDS      4.0f
+#define JUMP_POINT_STRIDE     3       /* steps between recorded points       */
+#define JUMP_NO_AIR_SECONDS   0.2f
+
+static void jump_add_point(bike_jump_t *const jump, const entity_t *const sim)
+{
+    if (jump->point_count < BIKE_JUMP_POINTS)
+    {
+        jump->points[jump->point_count].x = sim->x;
+        jump->points[jump->point_count].y = sim->h;
+        jump->point_count += 1;
+    }
+    else
+    {
+        /* Out of room: keep moving the last point so the arc still ends
+         * where the bike does. */
+        jump->points[BIKE_JUMP_POINTS - 1].x = sim->x;
+        jump->points[BIKE_JUMP_POINTS - 1].y = sim->h;
+    }
+}
+
+void bike_fly_lip(const track_state_t *const track, const track_lip_t *const lip,
+                  const float speed, bike_jump_t *const out_jump)
+{
+    bike_jump_t *const jump = out_jump;
+    jump->flew = false;
+    jump->landed = false;
+    jump->crashed = false;
+    jump->landing = LANDING_NONE;
+    jump->crash_cause = CRASH_NONE;
+    jump->land_x = lip->x;
+    jump->point_count = 0;
+
+    entity_t sim;
+    memset(&sim, 0, sizeof(sim));
+    sim.engine_power = speed / THROTTLE_SPEED;
+    bike_place(&sim, track, lip->x - 2.0f, 1);
+    sim.speed = speed;
+    sim.vh = speed * lip->slope_before;
+    sim.pitch = atanf(lip->slope_before);
+
+    const bike_controls_t ground = { true, false, 0.0f, 0 };
+    int step = 0;
+    for (float seconds = 0.0f; seconds < JUMP_SIM_SECONDS; seconds += FIXED_TIMESTEP, ++step)
+    {
+        bike_controls_t controls = ground;
+        if (!sim.on_ground)
+        {
+            controls.lean = bike_air_lean(&sim, sim.landing_angle);
+        }
+        const unsigned int events = bike_step(track, &sim, &controls, FIXED_TIMESTEP);
+        if ((events & BIKE_EVENT_TAKEOFF) != 0u)
+        {
+            jump->flew = true;
+            jump_add_point(jump, &sim);
+        }
+        else if (jump->flew && step % JUMP_POINT_STRIDE == 0)
+        {
+            jump_add_point(jump, &sim);
+        }
+        if ((events & BIKE_EVENT_CRASHED) != 0u)
+        {
+            jump->crashed = true;
+            jump->crash_cause = sim.crash_cause;
+            jump->land_x = sim.x;
+            jump_add_point(jump, &sim);
+            return;
+        }
+        if ((events & BIKE_EVENT_LANDED) != 0u)
+        {
+            jump->landed = true;
+            jump->landing = sim.last_landing;
+            jump->land_x = sim.x;
+            jump_add_point(jump, &sim);
+            return;
+        }
+        if (!jump->flew && seconds > JUMP_NO_AIR_SECONDS)
+        {
+            return; /* rolled over it */
+        }
+    }
+}
+
+bool bike_jump_ok(const bike_jump_t *const jump)
+{
+    if (!jump->flew)
+    {
+        return true;
+    }
+    /* Hops are too short to rate and land fine. */
+    return jump->landed && (jump->landing == LANDING_PERFECT || jump->landing == LANDING_CLEAN ||
+                            jump->landing == LANDING_HOP);
 }

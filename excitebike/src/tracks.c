@@ -299,13 +299,24 @@ static const venue_def_t venue_defs[VENUE_COUNT] = {
     },
 };
 
+static const track_def_t *custom_def = NULL;
+
 const track_def_t *tracks_get(const int track_index)
 {
+    if (track_index == TRACK_CUSTOM)
+    {
+        return custom_def;
+    }
     if (track_index < 0 || track_index >= TRACK_COUNT)
     {
         return NULL;
     }
     return &track_defs[track_index];
+}
+
+void tracks_bind_custom(const track_def_t *const def)
+{
+    custom_def = def;
 }
 
 const venue_def_t *tracks_venue(const int venue)
@@ -335,6 +346,11 @@ void tracks_code(const int track_index, char *const buffer, const int buffer_siz
     if (def == NULL)
     {
         snprintf(buffer, (size_t)buffer_size, "?-?");
+        return;
+    }
+    if (track_index == TRACK_CUSTOM)
+    {
+        snprintf(buffer, (size_t)buffer_size, "ED");
         return;
     }
     snprintf(buffer, (size_t)buffer_size, "%d-%d", def->venue + 1,

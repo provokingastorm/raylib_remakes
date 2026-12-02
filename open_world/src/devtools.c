@@ -146,7 +146,10 @@ static int verify_city(game_t *const game)
     printf("City map:\n");
     for (int row = 0; row < CITY_BLOCKS; ++row)
     {
-        printf("  %s\n", city_map_row(row));
+        printf("  ");
+        for (int column = 0; column < CITY_BLOCKS; ++column)
+            putchar(city->blocks[row][column].glyph);
+        putchar('\n');
     }
     printf("  boxes %d/%d  pieces %d/%d  props %d/%d  lamps %d  markers %d  refs %d/%d\n", city->box_count,
            MAX_CITY_BOXES, city->piece_count, MAX_CITY_PIECES, city->prop_count, MAX_CITY_PROPS,

@@ -15,6 +15,7 @@
 #include "petelib_devtools.h"
 
 #include "bike.h"
+#include "editor.h"
 #include "game.h"
 #include "race.h"
 #include "rider.h"
@@ -26,7 +27,6 @@
 
 #define WAIT_TIMEOUT_FRAMES   (60 * 600)
 #define JUMP_SPEED_COUNT      5
-#define JUMP_SIM_SECONDS      4.0f
 
 static const float jump_speeds[JUMP_SPEED_COUNT] = { 300.0f, 360.0f, 430.0f, 480.0f, 540.0f };
 
@@ -44,6 +44,15 @@ devtools_mode_t devtools_parse_args(const int argc, char **const argv,
     capture->mode = args.mode == PL_DEVTOOLS_MODE_VERIFY ? DEVTOOLS_MODE_VERIFY :
                     args.mode == PL_DEVTOOLS_MODE_CAPTURE ? DEVTOOLS_MODE_CAPTURE : DEVTOOLS_MODE_NONE;
     capture->verify_track = args.verify_target;
+    capture->verify_custom = -1;
+    for (int index = 1; index + 1 < argc; ++index)
+    {
+        if (strcmp(argv[index], "--verify-custom") == 0)
+        {
+            capture->mode = DEVTOOLS_MODE_VERIFY;
+            capture->verify_custom = atoi(argv[index + 1]) - 1;
+        }
+    }
     return capture->mode;
 }
 
@@ -76,51 +85,30 @@ static const char *crash_name(const crash_cause_t cause)
     }
 }
 
-/* Flies one lip at a held speed with perfect air control.  Writes a short
- * outcome; returns true for a perfect or clean landing. */
+/* Flies one lip at a held speed with perfect air control (bike.c).  Writes
+ * a short outcome; returns true for a perfect or clean landing. */
 static bool fly_lip(const track_state_t *const track, const track_lip_t *const lip,
                     const float speed, char *const out, const size_t out_size)
 {
-    entity_t sim;
-    memset(&sim, 0, sizeof(sim));
-    sim.engine_power = speed / THROTTLE_SPEED;
-    bike_place(&sim, track, lip->x - 2.0f, 1);
-    sim.speed = speed;
-    sim.vh = speed * lip->slope_before;
-    sim.pitch = atanf(lip->slope_before);
-
-    const bike_controls_t ground = { true, false, 0.0f, 0 };
-    bool flying = false;
-    for (float seconds = 0.0f; seconds < JUMP_SIM_SECONDS; seconds += FIXED_TIMESTEP)
+    static bike_jump_t jump;
+    bike_fly_lip(track, lip, speed, &jump);
+    if (!jump.flew)
     {
-        bike_controls_t controls = ground;
-        if (!sim.on_ground)
-        {
-            controls.lean = bike_air_lean(&sim, sim.landing_angle);
-        }
-        const unsigned int events = bike_step(track, &sim, &controls, FIXED_TIMESTEP);
-        if ((events & BIKE_EVENT_TAKEOFF) != 0u)
-        {
-            flying = true;
-        }
-        if ((events & BIKE_EVENT_CRASHED) != 0u)
-        {
-            snprintf(out, out_size, "X-%s@%+.0f", crash_name(sim.crash_cause), sim.x - lip->x);
-            return false;
-        }
-        if ((events & BIKE_EVENT_LANDED) != 0u)
-        {
-            snprintf(out, out_size, "%s@%+.0f", landing_name(sim.last_landing), sim.x - lip->x);
-            return sim.last_landing == LANDING_PERFECT || sim.last_landing == LANDING_CLEAN;
-        }
-        if (!flying && seconds > 0.2f)
-        {
-            snprintf(out, out_size, "no-air");
-            return true;
-        }
+        snprintf(out, out_size, "no-air");
     }
-    snprintf(out, out_size, "still-air");
-    return false;
+    else if (jump.crashed)
+    {
+        snprintf(out, out_size, "X-%s@%+.0f", crash_name(jump.crash_cause), jump.land_x - lip->x);
+    }
+    else if (jump.landed)
+    {
+        snprintf(out, out_size, "%s@%+.0f", landing_name(jump.landing), jump.land_x - lip->x);
+    }
+    else
+    {
+        snprintf(out, out_size, "still-air");
+    }
+    return bike_jump_ok(&jump);
 }
 
 static void print_jump_table(const track_state_t *const track)
@@ -195,69 +183,91 @@ static run_report_t run_race(game_t *const game, const int track_index, const bo
     return report;
 }
 
+/* Lint, jump table, solo run and full race for one track.  Returns the
+ * number of failures. */
+static int verify_one(game_t *const game, const int track_index)
+{
+    int failures = 0;
+    const track_def_t *const def = tracks_get(track_index);
+    char code[16];
+    tracks_code(track_index, code, sizeof(code));
+
+    static char report[4096];
+    const int problems = track_lint(track_index, report, (int)sizeof(report));
+    track_load(&game->track, track_index);
+    printf("[verify] %-4s %-20s %d cells (%.0f px, %d lips)  lint: %s\n", code, def->name,
+           game->track.cell_count, game->track.length, game->track.lip_count,
+           problems == 0 ? "ok" : "PROBLEMS");
+    if (problems > 0)
+    {
+        ++failures;
+        printf("%s", report);
+    }
+    print_jump_table(&game->track);
+
+    const run_report_t solo = run_race(game, track_index, true, true);
+    const bool solo_ok = solo.finished && solo.crashes == 0;
+    printf("[verify]      solo: %s time %.2fs best lap %.2fs crashes %d perfect %d rough %d\n",
+           solo_ok ? "OK  " : "FAIL", solo.time, solo.best_lap, solo.crashes, solo.perfects,
+           solo.roughs);
+    if (!solo_ok)
+    {
+        ++failures;
+    }
+
+    run_race(game, track_index, false, false);
+    printf("[verify]      race:");
+    for (int index = 0; index < game->race.rider_count; ++index)
+    {
+        const race_result_t *const result = &game->race.results[index];
+        printf(" %d.%s %.1fs%s c%d", result->place, roster_get(result->roster_id)->tag,
+               result->time, result->finished ? "" : "*", result->crashes);
+    }
+    printf("\n");
+    /* Anyone still out on the track: where, and doing what. */
+    for (int slot = 0; slot < game->race.rider_count; ++slot)
+    {
+        const entity_t *const rider = race_rider_const(game, slot);
+        if (rider != NULL && !entity_has_flag(rider, ENTITY_FLAG_FINISHED))
+        {
+            printf("[verify]        %s unfinished: lap %d cell %d lane %d speed %.0f heat %.2f "
+                   "state %s crash %.1f\n",
+                   roster_get(rider->roster_id)->tag, rider->laps_done + 1,
+                   track_cell_at(&game->track, rider->x), rider->lane, rider->speed,
+                   rider->heat, rival_debug_state(game, rider), rider->crash_timer);
+        }
+    }
+    if (game->race.clock > RACE_TIME_LIMIT)
+    {
+        printf("[verify]      race hit the time limit\n");
+        ++failures;
+    }
+    fflush(stdout);
+    return failures;
+}
+
 int devtools_run_verify(game_t *const game, const capture_state_t *const capture)
 {
     int failures = 0;
-    const int first = capture->verify_track >= 0 ? capture->verify_track : 0;
-    const int last = capture->verify_track >= 0 ? capture->verify_track : TRACK_COUNT - 1;
-
-    for (int track_index = first; track_index <= last && track_index < TRACK_COUNT; ++track_index)
+    if (capture->verify_custom >= 0)
     {
-        const track_def_t *const def = tracks_get(track_index);
-        char code[16];
-        tracks_code(track_index, code, sizeof(code));
-
-        static char report[4096];
-        const int problems = track_lint(track_index, report, (int)sizeof(report));
-        track_load(&game->track, track_index);
-        printf("[verify] %-4s %-20s %d cells (%.0f px, %d lips)  lint: %s\n", code, def->name,
-               game->track.cell_count, game->track.length, game->track.lip_count,
-               problems == 0 ? "ok" : "PROBLEMS");
-        if (problems > 0)
+        char error[96];
+        if (!editor_load_for_verify(game, capture->verify_custom, error, (int)sizeof(error)))
         {
-            ++failures;
-            printf("%s", report);
+            printf("[verify] slot %d: %s\n", capture->verify_custom + 1, error);
+            return 1;
         }
-        print_jump_table(&game->track);
-
-        const run_report_t solo = run_race(game, track_index, true, true);
-        const bool solo_ok = solo.finished && solo.crashes == 0;
-        printf("[verify]      solo: %s time %.2fs best lap %.2fs crashes %d perfect %d rough %d\n",
-               solo_ok ? "OK  " : "FAIL", solo.time, solo.best_lap, solo.crashes, solo.perfects,
-               solo.roughs);
-        if (!solo_ok)
+        failures += verify_one(game, TRACK_CUSTOM);
+    }
+    else
+    {
+        const int first = capture->verify_track >= 0 ? capture->verify_track : 0;
+        const int last = capture->verify_track >= 0 ? capture->verify_track : TRACK_COUNT - 1;
+        for (int track_index = first; track_index <= last && track_index < TRACK_COUNT;
+             ++track_index)
         {
-            ++failures;
+            failures += verify_one(game, track_index);
         }
-
-        run_race(game, track_index, false, false);
-        printf("[verify]      race:");
-        for (int index = 0; index < game->race.rider_count; ++index)
-        {
-            const race_result_t *const result = &game->race.results[index];
-            printf(" %d.%s %.1fs%s c%d", result->place, roster_get(result->roster_id)->tag,
-                   result->time, result->finished ? "" : "*", result->crashes);
-        }
-        printf("\n");
-        /* Anyone still out on the track: where, and doing what. */
-        for (int slot = 0; slot < game->race.rider_count; ++slot)
-        {
-            const entity_t *const rider = race_rider_const(game, slot);
-            if (rider != NULL && !entity_has_flag(rider, ENTITY_FLAG_FINISHED))
-            {
-                printf("[verify]        %s unfinished: lap %d cell %d lane %d speed %.0f heat %.2f "
-                       "state %s crash %.1f\n",
-                       roster_get(rider->roster_id)->tag, rider->laps_done + 1,
-                       track_cell_at(&game->track, rider->x), rider->lane, rider->speed,
-                       rider->heat, rival_debug_state(game, rider), rider->crash_timer);
-            }
-        }
-        if (game->race.clock > RACE_TIME_LIMIT)
-        {
-            printf("[verify]      race hit the time limit\n");
-            ++failures;
-        }
-        fflush(stdout);
     }
     printf("[verify] %s (%d problem%s)\n", failures == 0 ? "all tracks OK" : "FAILED", failures,
            failures == 1 ? "" : "s");
@@ -282,6 +292,11 @@ typedef enum capture_action_e
     CAPTURE_PAUSE,
     CAPTURE_UNPAUSE,
     CAPTURE_TROPHY,        /* a finished cup, won                           */
+    CAPTURE_EDITOR_SLOTS,  /* the editor's slot list                        */
+    CAPTURE_EDITOR_MENU,   /* the new track menu, `argument` highlighted    */
+    CAPTURE_EDITOR_NEW,    /* slot 1 from template `argument`, editor open  */
+    CAPTURE_EDITOR_CMD,    /* editor_command(`argument`, `value`)           */
+    CAPTURE_EDITOR_RIDE,   /* test ride kind `argument`, autopilot riding   */
     CAPTURE_END
 } capture_action_t;
 
@@ -292,6 +307,7 @@ typedef struct capture_event_s
     capture_action_t action;
     int              argument;
     const char      *name;
+    int              value;
 } capture_event_t;
 
 static const capture_event_t capture_script[] = {
@@ -329,6 +345,52 @@ static const capture_event_t capture_script[] = {
     { 160, CAPTURE_SHOT,         0, "18_salt" },
     { 2,   CAPTURE_TROPHY,       0, NULL },
     { 60,  CAPTURE_SHOT,         0, "19_trophy" },
+    /* The track editor, starting from a copy of Butte Breaker. */
+    { 2,   CAPTURE_EDITOR_SLOTS, 0, NULL },
+    { 2,   CAPTURE_EDITOR_MENU,  3, NULL },
+    { 20,  CAPTURE_SHOT,         0, "20_editor_new" },
+    { 2,   CAPTURE_EDITOR_NEW,   3, NULL },
+    { 40,  CAPTURE_SHOT,         0, "21_editor" },
+    { 1,   CAPTURE_EDITOR_CMD,   EDITOR_CMD_MOVE_TO, NULL, 22 },
+    { 40,  CAPTURE_SHOT,         0, "22_editor_jumps" },
+    { 1,   CAPTURE_EDITOR_CMD,   EDITOR_CMD_JUMP_VIEW, NULL, 0 },
+    { 10,  CAPTURE_SHOT,         0, "23_editor_throttle" },
+    { 1,   CAPTURE_EDITOR_CMD,   EDITOR_CMD_JUMP_VIEW, NULL, 0 },
+    { 1,   CAPTURE_EDITOR_CMD,   EDITOR_CMD_JUMP_VIEW, NULL, 0 },
+    { 1,   CAPTURE_EDITOR_CMD,   EDITOR_CMD_JUMP_VIEW, NULL, 0 },
+    { 1,   CAPTURE_EDITOR_CMD,   EDITOR_CMD_HELP, NULL, 0 },
+    { 10,  CAPTURE_SHOT,         0, "24_editor_help" },
+    { 1,   CAPTURE_EDITOR_CMD,   EDITOR_CMD_HELP, NULL, 0 },
+    { 1,   CAPTURE_EDITOR_CMD,   EDITOR_CMD_MOVE_TO, NULL, 60 },
+    { 1,   CAPTURE_EDITOR_CMD,   EDITOR_CMD_RAISE, NULL, 8 },
+    { 30,  CAPTURE_SHOT,         0, "25_editor_problem" },
+    { 1,   CAPTURE_EDITOR_CMD,   EDITOR_CMD_UNDO, NULL, 0 },
+    { 1,   CAPTURE_EDITOR_CMD,   EDITOR_CMD_MOVE_TO, NULL, 62 },
+    { 1,   CAPTURE_EDITOR_CMD,   EDITOR_CMD_SELECT, NULL, 6 },
+    { 1,   CAPTURE_EDITOR_CMD,   EDITOR_CMD_PAINT, NULL, SURFACE_WATER },
+    { 1,   CAPTURE_EDITOR_CMD,   EDITOR_CMD_LANE, NULL, 1 },
+    { 1,   CAPTURE_EDITOR_CMD,   EDITOR_CMD_PAINT, NULL, SURFACE_BALE },
+    { 20,  CAPTURE_SHOT,         0, "26_editor_paint" },
+    { 1,   CAPTURE_EDITOR_CMD,   EDITOR_CMD_UNDO, NULL, 0 },
+    { 1,   CAPTURE_EDITOR_CMD,   EDITOR_CMD_LANE, NULL, -1 },
+    { 1,   CAPTURE_EDITOR_CMD,   EDITOR_CMD_MOVE_TO, NULL, 64 },
+    { 1,   CAPTURE_EDITOR_CMD,   EDITOR_CMD_PIECE, NULL, 5 },
+    { 1,   CAPTURE_EDITOR_CMD,   EDITOR_CMD_PLACE_PIECE, NULL, 0 },
+    { 1,   CAPTURE_EDITOR_CMD,   EDITOR_CMD_MOVE, NULL, -12 },
+    { 40,  CAPTURE_SHOT,         0, "27_editor_piece" },
+    { 1,   CAPTURE_EDITOR_CMD,   EDITOR_CMD_CHECK, NULL, 0 },
+    { 20,  CAPTURE_SHOT,         0, "28_editor_check" },
+    { 1,   CAPTURE_EDITOR_RIDE,  EDITOR_CMD_PRACTICE, NULL },
+    { 50,  CAPTURE_SHOT,         0, "29_practice" },
+    { 2,   CAPTURE_PAUSE,        0, NULL },
+    { 5,   CAPTURE_SHOT,         0, "30_practice_pause" },
+    { 1,   CAPTURE_UNPAUSE,      0, NULL },
+    { 1,   CAPTURE_WAIT_RESULTS, 0, NULL },
+    { 30,  CAPTURE_SHOT,         0, "31_practice_results" },
+    { 2,   CAPTURE_CONTINUE,     0, NULL },
+    { 30,  CAPTURE_SHOT,         0, "32_editor_back" },
+    { 1,   CAPTURE_EDITOR_SLOTS, 0, NULL },
+    { 20,  CAPTURE_SHOT,         0, "33_editor_slots" },
     { 1,   CAPTURE_END,          0, NULL },
 };
 
@@ -426,6 +488,23 @@ static bool run_event(game_t *const game, capture_state_t *const capture,
             game_set_screen(game, GAME_SCREEN_TROPHY);
             break;
         }
+        case CAPTURE_EDITOR_SLOTS:
+            editor_open_slots(game);
+            break;
+        case CAPTURE_EDITOR_MENU:
+            game->editor.slot_cursor = 0;
+            game->editor.slot_mode = EDITOR_SLOTS_NEW;
+            game->editor.new_cursor = event->argument;
+            break;
+        case CAPTURE_EDITOR_NEW:
+            editor_new_track(game, 0, event->argument);
+            break;
+        case CAPTURE_EDITOR_CMD:
+            editor_command(game, (editor_command_t)event->argument, event->value);
+            break;
+        case CAPTURE_EDITOR_RIDE:
+            editor_start_ride(game, (editor_command_t)event->argument, true);
+            break;
         case CAPTURE_END:
         default:
             break;

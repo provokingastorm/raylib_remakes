@@ -223,54 +223,105 @@ int track_lint(const int track_index, char *const report, const int report_size)
         return problems + report_line(report, report_size, track.error);
     }
 
+    static track_problem_t found[256];
+    const int count = track_check(&track, found, (int)(sizeof(found) / sizeof(found[0])));
+    for (int index = 0; index < count && index < (int)(sizeof(found) / sizeof(found[0])); ++index)
+    {
+        track_problem_text(&found[index], line, (int)sizeof(line));
+        problems += report_line(report, report_size, line);
+    }
+    return problems + (count > 256 ? count - 256 : 0);
+}
+
+static int add_problem(track_problem_t *const problems, const int max_problems, const int count,
+                       const track_problem_kind_t kind, const int cell, const int lane,
+                       const float value)
+{
+    if (problems != NULL && count < max_problems)
+    {
+        problems[count].kind = kind;
+        problems[count].cell = cell;
+        problems[count].lane = lane;
+        problems[count].value = value;
+    }
+    return count + 1;
+}
+
+int track_check(const track_state_t *const track, track_problem_t *const problems,
+                const int max_problems)
+{
+    int count = 0;
+
     /* Start / finish straights. */
-    const float start_height = track.heights[0];
+    const float start_height = track->heights[0];
     for (int offset = -START_STRAIGHT_CELLS; offset < START_STRAIGHT_CELLS; ++offset)
     {
-        const int cell = (offset + track.cell_count) % track.cell_count;
-        bool busy = fabsf(track.heights[cell] - start_height) > 0.01f ||
-                    fabsf(track.heights[cell + 1] - start_height) > 0.01f;
+        const int cell = (offset + track->cell_count) % track->cell_count;
+        bool busy = fabsf(track->heights[cell] - start_height) > 0.01f ||
+                    fabsf(track->heights[cell + 1] - start_height) > 0.01f;
         for (int lane = 0; lane < LANE_COUNT; ++lane)
         {
-            busy = busy || track.surfaces[lane][cell] != SURFACE_DIRT;
+            busy = busy || track->surfaces[lane][cell] != SURFACE_DIRT;
         }
         if (busy)
         {
-            snprintf(line, sizeof(line), "cell %d: the start straight must be flat and clear",
-                     cell);
-            problems += report_line(report, report_size, line);
+            count = add_problem(problems, max_problems, count, TRACK_PROBLEM_BUSY_START, cell, -1,
+                                0.0f);
         }
     }
 
-    for (int cell = 0; cell < track.cell_count; ++cell)
+    for (int cell = 0; cell < track->cell_count; ++cell)
     {
-        const float slope = track_cell_slope(&track, cell);
+        const float slope = track_cell_slope(track, cell);
         if (slope > MAX_CLIMB_SLOPE)
         {
-            snprintf(line, sizeof(line), "cell %d: rising face too steep to ride (%.2f)", cell,
-                     slope);
-            problems += report_line(report, report_size, line);
+            count = add_problem(problems, max_problems, count, TRACK_PROBLEM_WALL, cell, -1, slope);
         }
         int bales = 0;
         for (int lane = 0; lane < LANE_COUNT; ++lane)
         {
-            if (track.surfaces[lane][cell] == SURFACE_BALE)
+            if (track->surfaces[lane][cell] == SURFACE_BALE)
             {
                 ++bales;
                 if (fabsf(slope) > 0.001f)
                 {
-                    snprintf(line, sizeof(line), "cell %d lane %d: bale on a slope", cell, lane);
-                    problems += report_line(report, report_size, line);
+                    count = add_problem(problems, max_problems, count,
+                                        TRACK_PROBLEM_BALE_ON_SLOPE, cell, lane, slope);
                 }
             }
         }
         if (bales == LANE_COUNT)
         {
-            snprintf(line, sizeof(line), "cell %d: bales block every lane", cell);
-            problems += report_line(report, report_size, line);
+            count = add_problem(problems, max_problems, count, TRACK_PROBLEM_BALE_WALL, cell, -1,
+                                0.0f);
         }
     }
-    return problems;
+    return count;
+}
+
+void track_problem_text(const track_problem_t *const problem, char *const buffer,
+                        const int buffer_size)
+{
+    switch (problem->kind)
+    {
+        case TRACK_PROBLEM_BUSY_START:
+            snprintf(buffer, (size_t)buffer_size,
+                     "cell %d: the start straight must be flat and clear", problem->cell);
+            break;
+        case TRACK_PROBLEM_WALL:
+            snprintf(buffer, (size_t)buffer_size, "cell %d: rising face too steep to ride (%.2f)",
+                     problem->cell, problem->value);
+            break;
+        case TRACK_PROBLEM_BALE_ON_SLOPE:
+            snprintf(buffer, (size_t)buffer_size, "cell %d lane %d: bale on a slope",
+                     problem->cell, problem->lane);
+            break;
+        case TRACK_PROBLEM_BALE_WALL:
+        default:
+            snprintf(buffer, (size_t)buffer_size, "cell %d: bales block every lane",
+                     problem->cell);
+            break;
+    }
 }
 
 /* ========================================================================== */

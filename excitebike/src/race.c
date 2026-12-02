@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "audio.h"
+#include "bike.h"
 #include "game.h"
 #include "particles.h"
 #include "rider.h"
@@ -141,6 +142,28 @@ void race_begin(game_t *const game, const int track_index, const bool time_trial
     race->player_place = player != NULL ? player->place : 1;
     race->phase = RACE_PHASE_INTRO;
     race->countdown_step = 4;
+}
+
+void race_begin_practice(game_t *const game, const int track_index, const float x,
+                         const int lane)
+{
+    race_begin(game, track_index, true, NULL);
+    race_state_t *const race = &game->race;
+    race->practice = true;
+    race->practice_x = x;
+    race->practice_lane = lane;
+    game->track.laps = 1;
+
+    entity_t *const player = race_player(game);
+    if (player != NULL)
+    {
+        bike_place(player, &game->track, x, lane);
+        player->speed = THROTTLE_SPEED;
+    }
+    race->phase = RACE_PHASE_RUNNING;
+    race->phase_time = 0.0f;
+    race->clock = 0.0f;
+    race->countdown_step = 0;
 }
 
 /* ========================================================================== */

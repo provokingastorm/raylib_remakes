@@ -27,27 +27,22 @@
 #include <math.h>
 #include <string.h>
 
+#include "level_data.h"
+
 /* ========================================================================== */
 /* The map                                                                    */
 /* ========================================================================== */
 
-static const char *const city_map[CITY_BLOCKS] = {
-    /* 0123456789 */
-    "HHAOPPOFWF",   /* 0  north shore                                         */
-    "HDRTOTOFKF",   /* 1                                                      */
-    "RHEOTTKWFF",   /* 2                                                      */
-    "$HRLTVTGFK",   /* 3                                                      */
-    "HRHOTKOFFW",   /* 4                                                      */
-    "RHROLOTKF$",   /* 5                                                      */
-    "HRHOOOKWFF",   /* 6                                                      */
-    "WLCWCWKCWL",   /* 7  docks                                               */
-    "CKWCYCWLCW",   /* 8                                                      */
-    "WCLQWCWCKC",   /* 9  south shore                                         */
-};
-
 const char *city_map_row(const int row)
 {
-    return (row >= 0 && row < CITY_BLOCKS) ? city_map[row] : "";
+    static char rows[CITY_BLOCKS][CITY_BLOCKS + 1];
+    static bool initialized = false;
+    if (!initialized)
+    {
+        city_layout_default(rows);
+        initialized = true;
+    }
+    return (row >= 0 && row < CITY_BLOCKS) ? rows[row] : "";
 }
 
 static block_type_t block_type_of(const char glyph)
@@ -1166,7 +1161,8 @@ static void waterfront(city_t *const city)
 /* Entry point                                                                */
 /* ========================================================================== */
 
-void city_generate(city_t *const city, const unsigned int seed)
+void city_generate_layout(city_t *const city, const unsigned int seed,
+                         const char layout[CITY_BLOCKS][CITY_BLOCKS + 1])
 {
     memset(city, 0, sizeof(*city));
     city->rng = seed != 0u ? seed : 0x9e3779b9u;
@@ -1176,7 +1172,7 @@ void city_generate(city_t *const city, const unsigned int seed)
         for (int block_x = 0; block_x < CITY_BLOCKS; ++block_x)
         {
             city_block_t *const block = &city->blocks[block_z][block_x];
-            block->glyph = city_map[block_z][block_x];
+            block->glyph = layout[block_z][block_x];
             block->type = block_type_of(block->glyph);
             block->district = district_of(block_x, block_z);
         }
@@ -1232,4 +1228,11 @@ void city_generate(city_t *const city, const unsigned int seed)
     }
     waterfront(city);
     city_build_grid(city);
+}
+
+void city_generate(city_t *const city, const unsigned int seed)
+{
+    char layout[CITY_BLOCKS][CITY_BLOCKS + 1];
+    city_layout_default(layout);
+    city_generate_layout(city, seed, (const char (*)[CITY_BLOCKS + 1])layout);
 }

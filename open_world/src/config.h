@@ -42,6 +42,7 @@
 /* ========================================================================== */
 
 #define CITY_BLOCKS                  10      /* blocks per side                */
+#define CITY_SEED                    20261201u
 #define BLOCK_PITCH                  64.0f   /* road center to road center     */
 #define CITY_SIZE                    (CITY_BLOCKS * BLOCK_PITCH)
 #define ROAD_NODES                   (CITY_BLOCKS + 1)

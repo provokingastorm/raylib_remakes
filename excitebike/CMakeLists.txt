@@ -57,6 +57,9 @@ set(ROOSTERTAIL_GAME_SOURCES
     src/screens.c
     src/save.c
     src/audio.c
+    src/custom.c
+    src/editor.c
+    src/editor_view.c
     src/devtools.c
 )
 

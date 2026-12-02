@@ -69,8 +69,15 @@ typedef struct venue_def_s
     bool        night;
 } venue_def_t;
 
+/* 0..TRACK_COUNT-1 are the built-in tracks.  TRACK_CUSTOM is whatever the
+ * track editor has bound (NULL when nothing is). */
 const track_def_t *tracks_get(int track_index);
 const venue_def_t *tracks_venue(int venue);
+
+/* Binds the definition served as TRACK_CUSTOM.  The editor builds it from
+ * its own text (custom.c) and rebinds it every frame, so it survives a hot
+ * reload of this module's statics.  NULL unbinds. */
+void tracks_bind_custom(const track_def_t *def);
 
 /* Total cells in a track definition (sum of its block lengths). */
 int tracks_cell_count(int track_index);
