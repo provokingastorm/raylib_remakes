@@ -5,6 +5,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#if defined(PL_GAME_MODULE_BUILDING)
+#include "petelib_game_module.h"
+#endif
+
 #define WINDOW_WIDTH 960
 #define WINDOW_HEIGHT 640
 #define WINDOW_TITLE "Turn-Based RPG Battle"
@@ -117,6 +121,7 @@ static void update_battle(Battle *battle, float delta_time);
 static void draw_battle(const Battle *battle);
 static void draw_bar(int x, int y, int width, int height, int value, int maximum, Color fill);
 
+#if !defined(PL_GAME_MODULE_BUILDING)
 int main(void)
 {
     Battle battle;
@@ -138,6 +143,7 @@ int main(void)
     CloseWindow();
     return 0;
 }
+#endif
 
 static void initialize_battle(Battle *battle)
 {
@@ -720,3 +726,53 @@ static void draw_battle(const Battle *battle)
 
     DrawText("UP / DOWN: command     LEFT / RIGHT: target     SPACE: timed action", 40, 620, 12, COLOR_MUTED);
 }
+
+#if defined(PL_GAME_MODULE_BUILDING)
+static bool module_configure(int argc, char **argv, void *memory,
+                             pl_game_module_config_t *config)
+{
+    (void)argc;
+    (void)argv;
+    (void)memory;
+    config->windowed = true;
+    config->width = WINDOW_WIDTH;
+    config->height = WINDOW_HEIGHT;
+    config->target_fps = 60;
+    snprintf(config->title, sizeof(config->title), "%s", WINDOW_TITLE);
+    return true;
+}
+
+static bool module_init(void *memory)
+{
+    initialize_battle((Battle *)memory);
+    return true;
+}
+
+static bool module_frame(void *memory, float delta_seconds)
+{
+    Battle *battle = (Battle *)memory;
+    update_battle(battle, delta_seconds);
+    BeginDrawing();
+    ClearBackground(COLOR_BACKGROUND);
+    draw_battle(battle);
+    EndDrawing();
+    return true;
+}
+
+static void module_shutdown(void *memory)
+{
+    (void)memory;
+}
+
+static int module_exit_code(const void *memory)
+{
+    (void)memory;
+    return 0;
+}
+
+static const pl_game_module_api_t game_api = {
+    PL_GAME_MODULE_API_VERSION, 1, sizeof(Battle),
+    module_configure, module_init, module_frame, module_shutdown, module_exit_code
+};
+PL_GAME_MODULE_DEFINE_ENTRY(&game_api)
+#endif

@@ -5,6 +5,13 @@ set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
+option(TURN_BASED_RPG_HOT_RELOAD "Build the game as a reloadable shared module" ON)
+set(BUILD_SHARED_LIBS ${TURN_BASED_RPG_HOT_RELOAD} CACHE BOOL "Shared raylib for hot reload" FORCE)
+if (TURN_BASED_RPG_HOT_RELOAD)
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+    set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+endif()
+
 # --- Locate raylib -----------------------------------------------------
 # 1) If raylib was installed via vcpkg (recommended), this just works when
 #    you configure with -DCMAKE_TOOLCHAIN_FILE=<vcpkg root>/scripts/buildsystems/vcpkg.cmake
@@ -25,14 +32,28 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(raylib)
 endif()
 
-add_executable(turn_based_rpg
-    src/main.c
-)
+add_subdirectory(../petelib ${CMAKE_BINARY_DIR}/petelib)
 
-target_link_libraries(turn_based_rpg PRIVATE raylib)
+if (TURN_BASED_RPG_HOT_RELOAD)
+    add_library(turn_based_rpg_game SHARED src/main.c)
+    target_compile_definitions(turn_based_rpg_game PRIVATE PL_GAME_MODULE_BUILDING)
+    target_link_libraries(turn_based_rpg_game PRIVATE petelib)
+    petelib_add_game_host(turn_based_rpg turn_based_rpg_game)
+    set(TURN_BASED_RPG_CODE_TARGET turn_based_rpg_game)
+else()
+    add_executable(turn_based_rpg src/main.c)
+    target_link_libraries(turn_based_rpg PRIVATE raylib)
+    set(TURN_BASED_RPG_CODE_TARGET turn_based_rpg)
+endif()
 
 if (MSVC)
-    target_compile_options(turn_based_rpg PRIVATE /W4 /wd4996)
+    target_compile_options(${TURN_BASED_RPG_CODE_TARGET} PRIVATE /W4 /wd4996)
+    if (TURN_BASED_RPG_HOT_RELOAD)
+        target_compile_options(turn_based_rpg PRIVATE /W4 /wd4996)
+    endif()
 else()
-    target_compile_options(turn_based_rpg PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(${TURN_BASED_RPG_CODE_TARGET} PRIVATE -Wall -Wextra -Wpedantic)
+    if (TURN_BASED_RPG_HOT_RELOAD)
+        target_compile_options(turn_based_rpg PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
 endif()

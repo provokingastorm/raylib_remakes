@@ -2,6 +2,10 @@
 #include <stdbool.h>
 #include <stdio.h>
 
+#if defined(PL_GAME_MODULE_BUILDING)
+#include "petelib_game_module.h"
+#endif
+
 /* -------------------------------------------------------------------------
    Screenshot-inspired 8/16-bit baseball screen.
    No external textures are required. Everything is drawn with raylib
@@ -510,6 +514,7 @@ static void draw_game_scene(const GameData *game_data)
 
 
 
+#if !defined(PL_GAME_MODULE_BUILDING)
 int main(void)
 {
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Baseball Arcade - Raylib");
@@ -530,6 +535,39 @@ int main(void)
     CloseWindow();
     return 0;
 }
+#else
+static bool module_configure(int argc, char **argv, void *memory, pl_game_module_config_t *config)
+{
+    (void)argc; (void)argv; (void)memory;
+    config->windowed = true;
+    config->width = SCREEN_WIDTH;
+    config->height = SCREEN_HEIGHT;
+    config->target_fps = TARGET_FPS;
+    snprintf(config->title, sizeof(config->title), "Baseball Arcade - Raylib");
+    return true;
+}
+static bool module_init(void *memory)
+{
+    GameData *game_data = (GameData *)memory;
+    reset_game(game_data);
+    game_data->game_state = GAME_STATE_PITCHING;
+    return true;
+}
+static bool module_frame(void *memory, float delta_seconds)
+{
+    GameData *game_data = (GameData *)memory;
+    update_game(game_data, delta_seconds);
+    draw_game_scene(game_data);
+    return true;
+}
+static void module_shutdown(void *memory) { (void)memory; }
+static int module_exit_code(const void *memory) { (void)memory; return 0; }
+static const pl_game_module_api_t game_api = {
+    PL_GAME_MODULE_API_VERSION, 1, sizeof(GameData), module_configure,
+    module_init, module_frame, module_shutdown, module_exit_code
+};
+PL_GAME_MODULE_DEFINE_ENTRY(&game_api)
+#endif
 
 
 

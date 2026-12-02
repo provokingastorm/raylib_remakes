@@ -49,6 +49,13 @@ set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
+option(CYBER_MAN_HOT_RELOAD "Build the game as a reloadable shared module" ON)
+set(BUILD_SHARED_LIBS ${CYBER_MAN_HOT_RELOAD} CACHE BOOL "Shared raylib for hot reload" FORCE)
+if (CYBER_MAN_HOT_RELOAD)
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+    set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+endif()
+
 # ------------------------------------------------------------------------------
 # Locate or fetch raylib
 # ------------------------------------------------------------------------------
@@ -93,15 +100,26 @@ endif()
 # Game executable
 # ------------------------------------------------------------------------------
 
-add_executable(cyber_man
-    src/cyber_man.c
-)
+add_subdirectory(../petelib ${CMAKE_BINARY_DIR}/petelib)
 
-target_link_libraries(cyber_man PRIVATE raylib)
+if (CYBER_MAN_HOT_RELOAD)
+    add_library(cyber_man_game SHARED src/cyber_man.c)
+    target_compile_definitions(cyber_man_game PRIVATE PL_GAME_MODULE_BUILDING)
+    target_link_libraries(cyber_man_game PRIVATE petelib)
+    petelib_add_game_host(cyber_man cyber_man_game)
+    set(CYBER_MAN_CODE_TARGET cyber_man_game)
+else()
+    add_executable(cyber_man src/cyber_man.c)
+    target_link_libraries(cyber_man PRIVATE raylib)
+    set(CYBER_MAN_CODE_TARGET cyber_man)
+endif()
 
 # libm is a separate library on Linux/BSD (math functions such as sinf).
 if(UNIX AND NOT APPLE)
-    target_link_libraries(cyber_man PRIVATE m)
+    target_link_libraries(${CYBER_MAN_CODE_TARGET} PRIVATE m)
+    if (CYBER_MAN_HOT_RELOAD)
+        target_link_libraries(cyber_man PRIVATE m)
+    endif()
 endif()
 
 # ------------------------------------------------------------------------------
@@ -109,9 +127,15 @@ endif()
 # ------------------------------------------------------------------------------
 
 if(MSVC)
-    target_compile_options(cyber_man PRIVATE /W4)
+    target_compile_options(${CYBER_MAN_CODE_TARGET} PRIVATE /W4)
+    if (CYBER_MAN_HOT_RELOAD)
+        target_compile_options(cyber_man PRIVATE /W4)
+    endif()
 else()
-    target_compile_options(cyber_man PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(${CYBER_MAN_CODE_TARGET} PRIVATE -Wall -Wextra -Wpedantic)
+    if (CYBER_MAN_HOT_RELOAD)
+        target_compile_options(cyber_man PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
 endif()
 
 # ------------------------------------------------------------------------------
@@ -134,3 +158,8 @@ endif()
 # ------------------------------------------------------------------------------
 
 install(TARGETS cyber_man RUNTIME DESTINATION bin)
+if (CYBER_MAN_HOT_RELOAD)
+    install(TARGETS cyber_man_game
+        RUNTIME DESTINATION bin
+        LIBRARY DESTINATION bin)
+endif()

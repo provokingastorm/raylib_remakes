@@ -35,9 +35,14 @@
 #include <limits.h>
 #include <math.h>
 #include <stdbool.h>
+#include <stdio.h>
 #include <time.h>
 
 #include "raylib.h"
+
+#if defined(PL_GAME_MODULE_BUILDING)
+#include "petelib_game_module.h"
+#endif
 
 /* ============================================================================
  * CONFIGURATION: WINDOW AND LAYOUT
@@ -2281,6 +2286,7 @@ static void draw_game(const game_state_type *const game)
  * ENTRY POINT
  * ========================================================================== */
 
+#if !defined(PL_GAME_MODULE_BUILDING)
 int main(void)
 {
     SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT);
@@ -2309,3 +2315,36 @@ int main(void)
     CloseWindow();
     return 0;
 }
+#else
+static bool module_configure(int argc, char **argv, void *memory, pl_game_module_config_t *config)
+{
+    (void)argc; (void)argv; (void)memory;
+    config->windowed = true;
+    config->width = WINDOW_WIDTH_PIXELS;
+    config->height = WINDOW_HEIGHT_PIXELS;
+    config->target_fps = TARGET_FRAMES_PER_SECOND;
+    config->window_flags = FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT;
+    snprintf(config->title, sizeof(config->title), "%s", WINDOW_TITLE_TEXT);
+    return true;
+}
+static bool module_init(void *memory)
+{ SetRandomSeed((unsigned int)time(NULL)); initialize_game_state((game_state_type *)memory); return true; }
+static bool module_frame(void *memory, float delta_seconds)
+{
+    game_state_type *game = (game_state_type *)memory;
+    const float dt = delta_seconds > MAX_FRAME_DELTA_SECONDS ? MAX_FRAME_DELTA_SECONDS : delta_seconds;
+    update_game(game, dt);
+    BeginDrawing();
+    ClearBackground(COLOR_MAZE_FLOOR);
+    draw_game(game);
+    EndDrawing();
+    return true;
+}
+static void module_shutdown(void *memory) { (void)memory; }
+static int module_exit_code(const void *memory) { (void)memory; return 0; }
+static const pl_game_module_api_t game_api = {
+    PL_GAME_MODULE_API_VERSION, 1, sizeof(game_state_type), module_configure,
+    module_init, module_frame, module_shutdown, module_exit_code
+};
+PL_GAME_MODULE_DEFINE_ENTRY(&game_api)
+#endif

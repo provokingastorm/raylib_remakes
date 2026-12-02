@@ -5,6 +5,13 @@ set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
+option(ASTEROIDS_HOT_RELOAD "Build the game as a reloadable shared module" ON)
+set(BUILD_SHARED_LIBS ${ASTEROIDS_HOT_RELOAD} CACHE BOOL "Shared raylib for hot reload" FORCE)
+if (ASTEROIDS_HOT_RELOAD)
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+    set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+endif()
+
 # --- Locate raylib -----------------------------------------------------
 # 1) If raylib was installed via vcpkg (recommended), this just works when
 #    you configure with -DCMAKE_TOOLCHAIN_FILE=<vcpkg root>/scripts/buildsystems/vcpkg.cmake
@@ -25,18 +32,26 @@ if (NOT raylib_FOUND)
     FetchContent_MakeAvailable(raylib)
 endif()
 
-add_executable(asteroids
-    src/main.c
-)
+add_subdirectory(../petelib ${CMAKE_BINARY_DIR}/petelib)
 
-target_link_libraries(asteroids PRIVATE raylib)
+if (ASTEROIDS_HOT_RELOAD)
+    add_library(asteroids_game SHARED src/main.c)
+    target_compile_definitions(asteroids_game PRIVATE PL_GAME_MODULE_BUILDING)
+    target_link_libraries(asteroids_game PRIVATE petelib)
+    petelib_add_game_host(asteroids asteroids_game)
+    set(ASTEROIDS_CODE_TARGET asteroids_game)
+else()
+    add_executable(asteroids src/main.c)
+    target_link_libraries(asteroids PRIVATE raylib)
+    set(ASTEROIDS_CODE_TARGET asteroids)
+endif()
 
-if (WIN32)
+if (WIN32 AND NOT ASTEROIDS_HOT_RELOAD)
     target_link_libraries(asteroids PRIVATE winmm gdi32 user32 shell32)
 endif()
 
 # Use the Windows subsystem without a co1nsole window in Release builds
 # (comment this out if you want a console for printf/debug output)
-if (MSVC)
+if (MSVC AND NOT ASTEROIDS_HOT_RELOAD)
     target_link_options(asteroids PRIVATE $<$<CONFIG:Release>:/SUBSYSTEM:WINDOWS>)
 endif()

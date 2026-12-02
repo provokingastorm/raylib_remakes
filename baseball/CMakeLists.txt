@@ -5,6 +5,13 @@ set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
+option(BASEBALL_HOT_RELOAD "Build the game as a reloadable shared module" ON)
+set(BUILD_SHARED_LIBS ${BASEBALL_HOT_RELOAD} CACHE BOOL "Shared raylib for hot reload" FORCE)
+if (BASEBALL_HOT_RELOAD)
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+    set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+endif()
+
 # --- Locate raylib -----------------------------------------------------
 # 1) If raylib was installed via vcpkg (recommended), this just works when
 #    you configure with -DCMAKE_TOOLCHAIN_FILE=<vcpkg root>/scripts/buildsystems/vcpkg.cmake
@@ -25,14 +32,28 @@ if (NOT raylib_FOUND)
     FetchContent_MakeAvailable(raylib)
 endif()
 
-add_executable(baseball_arcade
-    src/main.c
-)
+add_subdirectory(../petelib ${CMAKE_BINARY_DIR}/petelib)
 
-target_link_libraries(baseball_arcade PRIVATE raylib)
+if (BASEBALL_HOT_RELOAD)
+    add_library(baseball_game SHARED src/main.c)
+    target_compile_definitions(baseball_game PRIVATE PL_GAME_MODULE_BUILDING)
+    target_link_libraries(baseball_game PRIVATE petelib)
+    petelib_add_game_host(baseball_arcade baseball_game)
+    set(BASEBALL_CODE_TARGET baseball_game)
+else()
+    add_executable(baseball_arcade src/main.c)
+    target_link_libraries(baseball_arcade PRIVATE raylib)
+    set(BASEBALL_CODE_TARGET baseball_arcade)
+endif()
 
 if (MSVC)
-    target_compile_options(baseball_arcade PRIVATE /W4 /wd4996)
+    target_compile_options(${BASEBALL_CODE_TARGET} PRIVATE /W4 /wd4996)
+    if (BASEBALL_HOT_RELOAD)
+        target_compile_options(baseball_arcade PRIVATE /W4 /wd4996)
+    endif()
 else()
-    target_compile_options(baseball_arcade PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(${BASEBALL_CODE_TARGET} PRIVATE -Wall -Wextra -Wpedantic)
+    if (BASEBALL_HOT_RELOAD)
+        target_compile_options(baseball_arcade PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
 endif()

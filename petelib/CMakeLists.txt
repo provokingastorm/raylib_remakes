@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.8...4.4)
 project(petelib VERSION 0.1.0 LANGUAGES C)
 
+set(PETELIB_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}" PARENT_SCOPE)
+
 # petelib: small C99 utility library that sits between raylib and the games.
 #
 # Use it from a game's CMakeLists.txt (after raylib is available):
@@ -74,6 +76,35 @@ if (MSVC)
 else()
     target_compile_options(petelib PRIVATE -Wall -Wextra -Wpedantic)
 endif()
+
+# A small stable executable that hosts a project's reloadable game module.
+function(petelib_add_game_host host_target module_target)
+    get_target_property(_raylib_type raylib TYPE)
+    if (_raylib_type STREQUAL "STATIC_LIBRARY")
+        message(FATAL_ERROR
+            "Hot reload needs shared raylib so the host and game module use "
+            "the same window and graphics state. Install shared raylib or "
+            "configure this project with hot reload disabled.")
+    endif()
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+    set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+    set_target_properties(${module_target} PROPERTIES
+        PREFIX ""
+        C_VISIBILITY_PRESET hidden
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+        LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+    set_target_properties(petelib PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    add_executable(${host_target} "${PETELIB_SOURCE_DIR}/src/petelib_game_host.c")
+    target_link_libraries(${host_target} PRIVATE petelib ${CMAKE_DL_LIBS})
+    target_compile_definitions(${host_target} PRIVATE
+        "PL_GAME_MODULE_FILE=\"$<TARGET_FILE_NAME:${module_target}>\"")
+    add_dependencies(${host_target} ${module_target})
+    if (MSVC)
+        target_compile_options(${host_target} PRIVATE /W4 /wd4996)
+    else()
+        target_compile_options(${host_target} PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+endfunction()
 
 # --- Tests (off by default so games that include petelib skip them) --------
 option(PETELIB_BUILD_TESTS "Build petelib's test programs" OFF)

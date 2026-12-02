@@ -16,6 +16,7 @@
  *   petelib_behavior.h    Halo 2 style behavior trees
  *   petelib_devtools.h    shared CLI and screenshot helpers
  *   petelib_hot_reload.h  reloading game code from a shared library
+ *   petelib_game_module.h common hot-reload game module interface
  *   petelib_plugin.h      subsystems as static or shared library plugins
  *   petelib_net.h         UDP sockets and a headless wall clock
  *   petelib_packet.h      packet writer / reader, datagram batches,

@@ -6,6 +6,13 @@ project(sidescroller VERSION 1.0.0 LANGUAGES C)
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 
+option(SIDESCROLLER_HOT_RELOAD "Build the game as a reloadable shared module" ON)
+set(BUILD_SHARED_LIBS ${SIDESCROLLER_HOT_RELOAD} CACHE BOOL "Shared raylib for hot reload" FORCE)
+if (SIDESCROLLER_HOT_RELOAD)
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+    set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
+endif()
+
 # --- Locate raylib -----------------------------------------------------
 # 1) If raylib was installed via vcpkg (recommended), this just works when
 #    you configure with -DCMAKE_TOOLCHAIN_FILE=<vcpkg root>/scripts/buildsystems/vcpkg.cmake
@@ -32,8 +39,7 @@ endif()
 add_subdirectory(../petelib ${CMAKE_BINARY_DIR}/petelib)
 
 # One source file per system; see src/main.c for the map.
-add_executable(sidescroller
-    src/main.c
+set(SIDESCROLLER_GAME_SOURCES
     src/game.c
     src/entity.c
     src/input.c
@@ -57,12 +63,20 @@ add_executable(sidescroller
     src/devtools.c
 )
 
-# petelib links raylib publicly, so raylib comes along with it.
-target_link_libraries(sidescroller PRIVATE petelib)
+if (SIDESCROLLER_HOT_RELOAD)
+    add_library(sidescroller_game SHARED ${SIDESCROLLER_GAME_SOURCES} src/hot_reload_api.c)
+    target_link_libraries(sidescroller_game PRIVATE petelib)
+    petelib_add_game_host(sidescroller sidescroller_game)
+    set(SIDESCROLLER_CODE_TARGET sidescroller_game)
+else()
+    add_executable(sidescroller src/main.c ${SIDESCROLLER_GAME_SOURCES})
+    target_link_libraries(sidescroller PRIVATE petelib)
+    set(SIDESCROLLER_CODE_TARGET sidescroller)
+endif()
 
 if (MSVC)
-    target_compile_options(sidescroller PRIVATE /W4 /wd4996)
+    target_compile_options(${SIDESCROLLER_CODE_TARGET} PRIVATE /W4 /wd4996)
 else()
-    target_compile_options(sidescroller PRIVATE -Wall -Wextra -Wpedantic)
-    target_link_libraries(sidescroller PRIVATE m)
+    target_compile_options(${SIDESCROLLER_CODE_TARGET} PRIVATE -Wall -Wextra -Wpedantic)
+    target_link_libraries(${SIDESCROLLER_CODE_TARGET} PRIVATE m)
 endif()

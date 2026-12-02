@@ -15,6 +15,10 @@
 #include <string.h>
 #include <stdio.h>
 
+#if defined(PL_GAME_MODULE_BUILDING)
+#include "petelib_game_module.h"
+#endif
+
 #define SCREEN_W 960
 #define SCREEN_H 720
 
@@ -584,6 +588,7 @@ static void DrawGame(const GameState *gs)
     EndDrawing();
 }
 
+#if !defined(PL_GAME_MODULE_BUILDING)
 int main(void)
 {
     InitWindow(SCREEN_W, SCREEN_H, "Asteroids - raylib/C99");
@@ -603,3 +608,26 @@ int main(void)
     CloseWindow();
     return 0;
 }
+#else
+static bool module_configure(int argc, char **argv, void *memory, pl_game_module_config_t *config)
+{
+    (void)argc; (void)argv; (void)memory;
+    config->windowed = true;
+    config->width = SCREEN_W;
+    config->height = SCREEN_H;
+    config->target_fps = 60;
+    snprintf(config->title, sizeof(config->title), "Asteroids - raylib/C99");
+    return true;
+}
+static bool module_init(void *memory)
+{ SetRandomSeed((unsigned int)GetTime()); InitGame((GameState *)memory); return true; }
+static bool module_frame(void *memory, float delta_seconds)
+{ UpdateGame((GameState *)memory, delta_seconds); DrawGame((GameState *)memory); return true; }
+static void module_shutdown(void *memory) { (void)memory; }
+static int module_exit_code(const void *memory) { (void)memory; return 0; }
+static const pl_game_module_api_t game_api = {
+    PL_GAME_MODULE_API_VERSION, 1, sizeof(GameState), module_configure,
+    module_init, module_frame, module_shutdown, module_exit_code
+};
+PL_GAME_MODULE_DEFINE_ENTRY(&game_api)
+#endif
