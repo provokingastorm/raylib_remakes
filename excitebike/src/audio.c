@@ -484,7 +484,7 @@ static void fill_engine_buffer(audio_state_t *const audio, short *const out, con
             const float pulse = voice->phase < 0.2f ? 1.0f : -0.25f;
             const float sub = sinf(voice->sub_phase * TWO_PI);
             const float raw = 0.42f * saw + 0.36f * pulse + 0.3f * sub +
-                              voice->roughness * white_noise() * 0.45f;
+                              voice->roughness * pl_synth_noise_sample() * 0.45f;
             const float brightness = 0.16f + voice->volume * 0.35f;
             voice->filter += brightness * (raw - voice->filter);
             mix += voice->filter * voice->volume;

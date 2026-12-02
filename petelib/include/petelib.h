@@ -14,6 +14,7 @@
  *   petelib_navigation.h  generic grid navigation and A* plugin
  *   petelib_text.h        shadowed / aligned text drawing
  *   petelib_behavior.h    Halo 2 style behavior trees
+ *   petelib_devtools.h    shared CLI and screenshot helpers
  *   petelib_hot_reload.h  reloading game code from a shared library
  *   petelib_plugin.h      subsystems as static or shared library plugins
  *   petelib_net.h         UDP sockets and a headless wall clock
@@ -37,6 +38,7 @@
 #include "petelib_navigation.h"
 #include "petelib_text.h"
 #include "petelib_behavior.h"
+#include "petelib_devtools.h"
 #include "petelib_hot_reload.h"
 #include "petelib_plugin.h"
 #include "petelib_net.h"

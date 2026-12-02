@@ -31,6 +31,7 @@ endif()
 
 add_library(petelib STATIC
     src/petelib_behavior.c
+    src/petelib_devtools.c
     src/petelib_hot_reload.c
     src/petelib_input.c
     src/petelib_math.c

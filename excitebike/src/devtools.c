@@ -12,6 +12,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "petelib_devtools.h"
+
 #include "bike.h"
 #include "game.h"
 #include "race.h"
@@ -36,27 +38,12 @@ devtools_mode_t devtools_parse_args(const int argc, char **const argv,
                                     capture_state_t *const capture)
 {
     memset(capture, 0, sizeof(*capture));
-    capture->verify_track = -1;
-    for (int index = 1; index < argc; ++index)
-    {
-        if (strcmp(argv[index], "--verify") == 0)
-        {
-            capture->mode = DEVTOOLS_MODE_VERIFY;
-        }
-        else if (strcmp(argv[index], "--verify-track") == 0 && index + 1 < argc)
-        {
-            capture->mode = DEVTOOLS_MODE_VERIFY;
-            capture->verify_track = atoi(argv[index + 1]) - 1;
-            ++index;
-        }
-        else if (strcmp(argv[index], "--capture") == 0 && index + 1 < argc)
-        {
-            capture->mode = DEVTOOLS_MODE_CAPTURE;
-            strncpy(capture->folder, argv[index + 1], sizeof(capture->folder) - 1);
-            capture->folder[sizeof(capture->folder) - 1] = '\0';
-            ++index;
-        }
-    }
+    pl_devtools_args_t args;
+    pl_devtools_parse_args(argc, argv, "--verify-track", capture->folder,
+                           sizeof(capture->folder), &args);
+    capture->mode = args.mode == PL_DEVTOOLS_MODE_VERIFY ? DEVTOOLS_MODE_VERIFY :
+                    args.mode == PL_DEVTOOLS_MODE_CAPTURE ? DEVTOOLS_MODE_CAPTURE : DEVTOOLS_MODE_NONE;
+    capture->verify_track = args.verify_target;
     return capture->mode;
 }
 
@@ -372,12 +359,8 @@ static void print_summary(game_t *const game, const char *const name)
 static void save_shot(game_t *const game, const capture_state_t *const capture,
                       const char *const name)
 {
-    char path[400];
-    snprintf(path, sizeof(path), "%s/%s.png", capture->folder, name);
     Image image = LoadImageFromTexture(game->render.canvas.texture);
-    ImageFlipVertical(&image);
-    ExportImage(image, path);
-    UnloadImage(image);
+    pl_devtools_save_png(image, capture->folder, name, true);
     print_summary(game, name);
 }
 

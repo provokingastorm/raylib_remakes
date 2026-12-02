@@ -17,6 +17,7 @@
 #include "heat.h"
 #include "human.h"
 #include "mission.h"
+#include "petelib_devtools.h"
 #include "petelib_net.h"
 #include "netgame.h"
 #include "player.h"
@@ -715,11 +716,10 @@ typedef enum capture_phase_e
 
 static void shoot(game_t *const game, capture_state_t *const capture, const char *const name)
 {
-    char path[512];
-    snprintf(path, sizeof(path), "%s/%02d_%s.png", capture->folder, capture->shots + 1, name);
+    char shot_name[128];
+    snprintf(shot_name, sizeof(shot_name), "%02d_%s", capture->shots + 1, name);
     Image image = LoadImageFromScreen();
-    ExportImage(image, path);
-    UnloadImage(image);
+    pl_devtools_save_png(image, capture->folder, shot_name, false);
     ++capture->shots;
 
     char log_path[512];
@@ -1101,11 +1101,10 @@ static void net_test_shot(game_t *const game, const capture_state_t *const captu
     {
         return;
     }
-    char path[512];
-    snprintf(path, sizeof(path), "%s/%s_%02d.png", capture->folder, who, *taken + 1);
+    char shot_name[128];
+    snprintf(shot_name, sizeof(shot_name), "%s_%02d", who, *taken + 1);
     Image image = LoadImageFromScreen();
-    ExportImage(image, path);
-    UnloadImage(image);
+    pl_devtools_save_png(image, capture->folder, shot_name, false);
     *taken += 1;
 }
 

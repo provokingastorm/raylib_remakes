@@ -10,6 +10,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "petelib_devtools.h"
+
 #include "game.h"
 #include "player.h"
 #include "roster.h"
@@ -69,16 +71,9 @@ bool devtools_parse_args(const int argc, char **const argv,
                          capture_state_t *const capture)
 {
     memset(capture, 0, sizeof(*capture));
-    for (int index = 1; index < argc; ++index)
-    {
-        if (strcmp(argv[index], "--capture") == 0 && index + 1 < argc)
-        {
-            capture->enabled = true;
-            strncpy(capture->folder, argv[index + 1], sizeof(capture->folder) - 1);
-            capture->folder[sizeof(capture->folder) - 1] = '\0';
-            ++index;
-        }
-    }
+    pl_devtools_args_t args;
+    pl_devtools_parse_args(argc, argv, NULL, capture->folder, sizeof(capture->folder), &args);
+    capture->enabled = args.mode == PL_DEVTOOLS_MODE_CAPTURE;
     return capture->enabled;
 }
 
@@ -165,12 +160,8 @@ static void print_summary(game_t *const game, const char *const name)
 static void save_shot(game_t *const game, const capture_state_t *const capture,
                       const char *const name)
 {
-    char path[400];
-    snprintf(path, sizeof(path), "%s/%s.png", capture->folder, name);
     Image image = LoadImageFromTexture(game->target.texture);
-    ImageFlipVertical(&image);
-    ExportImage(image, path);
-    UnloadImage(image);
+    pl_devtools_save_png(image, capture->folder, name, true);
     print_summary(game, name);
 }
 
