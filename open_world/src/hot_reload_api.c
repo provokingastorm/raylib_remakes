@@ -82,7 +82,8 @@ static bool frame(void *memory, float delta_seconds)
     }
     const bool capturing = state->mode == DEVTOOLS_MODE_CAPTURE;
     game_frame(&state->game, capturing ? FIXED_TIMESTEP : delta_seconds);
-    return !capturing || devtools_capture_after_frame(&state->game, &state->capture);
+    return !state->game.quit_requested &&
+           (!capturing || devtools_capture_after_frame(&state->game, &state->capture));
 }
 
 static void shutdown(void *memory)
