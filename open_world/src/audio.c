@@ -444,7 +444,8 @@ static void fill_stream(audio_state_t *const audio, short *const out, const int 
             const float saw = 2.0f * audio->engine_phase - 1.0f;
             const float pulse = audio->engine_phase < 0.2f ? 1.0f : -0.25f;
             const float sub = sinf(audio->engine_sub_phase * TWO_PI);
-            const float raw = 0.4f * saw + 0.35f * pulse + 0.35f * sub + white_noise() * 0.04f;
+            const float raw = 0.4f * saw + 0.35f * pulse + 0.35f * sub +
+                              pl_synth_noise_sample() * 0.04f;
             audio->engine_filter += (0.12f + audio->engine_volume * 0.3f) * (raw - audio->engine_filter);
             mix += audio->engine_filter * audio->engine_volume;
         }
@@ -471,7 +472,7 @@ static void fill_stream(audio_state_t *const audio, short *const out, const int 
         }
 
         /* Distant city: brown noise. */
-        audio->hum_filter += 0.02f * (white_noise() - audio->hum_filter);
+        audio->hum_filter += 0.02f * (pl_synth_noise_sample() - audio->hum_filter);
         mix += audio->hum_filter * audio->hum_volume * 3.0f;
 
         out[frame] = (short)(tanhf(mix * audio->sfx_volume) * 30000.0f);

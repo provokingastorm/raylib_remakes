@@ -14,7 +14,7 @@ void pl_synth_set_noise_seed(const unsigned int seed)
     noise_state = seed != 0u ? seed : 1u;
 }
 
-static float white_noise(void)
+float pl_synth_noise_sample(void)
 {
     noise_state ^= noise_state << 13;
     noise_state ^= noise_state >> 17;
@@ -29,7 +29,7 @@ static float oscillate(const pl_synth_oscillator_t oscillator, const float phase
         case PL_SYNTH_OSCILLATOR_SQUARE:   return phase < 0.5f ? 1.0f : -1.0f;
         case PL_SYNTH_OSCILLATOR_SAW:      return 2.0f * phase - 1.0f;
         case PL_SYNTH_OSCILLATOR_TRIANGLE: return 1.0f - 4.0f * fabsf(phase - 0.5f);
-        case PL_SYNTH_OSCILLATOR_NOISE:    return white_noise();
+        case PL_SYNTH_OSCILLATOR_NOISE:    return pl_synth_noise_sample();
         case PL_SYNTH_OSCILLATOR_SINE:
         default:                           return sinf(phase * PL_SYNTH_TWO_PI);
     }

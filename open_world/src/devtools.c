@@ -150,7 +150,7 @@ static int verify_city(game_t *const game)
     printf("  boxes %d/%d  pieces %d/%d  props %d/%d  lamps %d  markers %d  refs %d/%d\n", city->box_count,
            MAX_CITY_BOXES, city->piece_count, MAX_CITY_PIECES, city->prop_count, MAX_CITY_PROPS,
            city->lamp_count, city->marker_count, city->ref_count, MAX_COLLISION_REFS);
-    printf("  nav components %d, guard posts moved out of pockets %d\n", game->nav.component_count,
+    printf("  nav components %d, guard posts moved out of pockets %d\n", nav_component_count(&game->nav),
            game->relocated_markers);
     if (city->box_count >= MAX_CITY_BOXES || city->prop_count >= MAX_CITY_PROPS ||
         city->piece_count >= MAX_CITY_PIECES || city->marker_count >= MAX_CITY_MARKERS ||
@@ -246,7 +246,7 @@ static int verify_city(game_t *const game)
         if (count == 0 || !complete)
         {
             printf("  FAIL: no walking path to %s (%d points, %d expansions)\n", spot_names[spot], count,
-                   game->nav.last_expansions);
+                   nav_last_expansions(&game->nav));
             ++failures;
         }
     }

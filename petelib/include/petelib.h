@@ -11,6 +11,7 @@
  *   petelib_random.h      random floats and chance rolls
  *   petelib_synth.h       procedural audio synthesis
  *   petelib_math.h        Vector2 helpers
+ *   petelib_navigation.h  generic grid navigation and A* plugin
  *   petelib_text.h        shadowed / aligned text drawing
  *   petelib_behavior.h    Halo 2 style behavior trees
  *   petelib_hot_reload.h  reloading game code from a shared library
@@ -33,6 +34,7 @@
 #include "petelib_random.h"
 #include "petelib_synth.h"
 #include "petelib_math.h"
+#include "petelib_navigation.h"
 #include "petelib_text.h"
 #include "petelib_behavior.h"
 #include "petelib_hot_reload.h"

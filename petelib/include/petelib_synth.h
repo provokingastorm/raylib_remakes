@@ -58,6 +58,10 @@ typedef struct pl_synth_voice_s
 /* Set once before rendering a game's recipes to retain reproducible noise. */
 void pl_synth_set_noise_seed(unsigned int seed);
 
+/* Next reproducible white-noise sample from the shared synthesizer stream.
+ * Useful for real-time audio callbacks alongside rendered synth voices. */
+float pl_synth_noise_sample(void);
+
 /* Mix a voice into a float buffer. `wrap` loops its tail for seamless music. */
 void pl_synth_render_voice(float *buffer, int sample_count, int start_sample,
                            const pl_synth_voice_t *voice, int sample_rate,

@@ -13,7 +13,7 @@
  *   input.c       keyboard / mouse / gamepads -> one virtual controller
  *   city.c        city storage, collision grid, raycasts, ground queries
  *   citygen.c     the text map and the block generators
- *   nav.c         walkability grid and A* for people on foot
+ *   nav.c         Port Calder collision rasterizer for petelib A*
  *   roads.c       the road graph, lanes and routes
  *   human.c       shared person physics, looks, hit shape
  *   player.c      player controls, cars, contacts, shop, the autopilot

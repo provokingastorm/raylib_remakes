@@ -34,6 +34,7 @@ add_library(petelib STATIC
     src/petelib_hot_reload.c
     src/petelib_input.c
     src/petelib_math.c
+    src/petelib_navigation.c
     src/petelib_net.c
     src/petelib_packet.c
     src/petelib_plugin.c

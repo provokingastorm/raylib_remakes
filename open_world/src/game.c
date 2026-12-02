@@ -267,6 +267,7 @@ void game_add_money(game_t *const game, const int amount)
 void game_init(game_t *const game, const bool headless)
 {
     game->headless = headless;
+    memset(&game->nav, 0, sizeof(game->nav));
     city_generate(&game->city, CITY_SEED);
     nav_build(&game->nav, &game->city);
     game->relocated_markers = nav_relocate_markers(&game->nav, &game->city);
@@ -310,6 +311,7 @@ void game_shutdown(game_t *const game)
     hud_shutdown(game);
     render_shutdown(game);
     audio_shutdown(game);
+    nav_shutdown(&game->nav);
 }
 
 void game_set_screen(game_t *const game, const game_screen_t screen)
