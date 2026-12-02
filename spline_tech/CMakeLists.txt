@@ -19,7 +19,7 @@ if(NOT TARGET raylib)
     FetchContent_MakeAvailable(raylib)
 endif()
 
-add_subdirectory(../../petelib ${CMAKE_BINARY_DIR}/petelib)
+add_subdirectory(../petelib ${CMAKE_BINARY_DIR}/petelib)
 
 set(CMAKE_C_EXTENSIONS OFF)
 add_library(surfer_spline STATIC src/spline.c)
