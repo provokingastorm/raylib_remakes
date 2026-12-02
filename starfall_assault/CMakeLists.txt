@@ -24,11 +24,15 @@ if (NOT raylib_FOUND)
     FetchContent_MakeAvailable(raylib)
 endif()
 
+# petelib is shared by the raylib remakes and lives beside this project.
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../petelib
+                 ${CMAKE_CURRENT_BINARY_DIR}/petelib)
+
 add_executable(starfall_assault
     src/main.c
 )
 
-target_link_libraries(starfall_assault PRIVATE raylib)
+target_link_libraries(starfall_assault PRIVATE raylib petelib)
 
 if (WIN32)
     target_link_libraries(starfall_assault PRIVATE winmm gdi32 user32 shell32)

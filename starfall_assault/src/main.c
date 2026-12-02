@@ -1,4 +1,7 @@
 #include "raylib.h"
+#include "petelib_math.h"
+#include "petelib_random.h"
+#include "petelib_text.h"
 
 #include <math.h>
 #include <stdbool.h>
@@ -203,21 +206,6 @@ static Vector2 vector_scale(Vector2 value, float scale)
     return (Vector2){value.x * scale, value.y * scale};
 }
 
-static float vector_length(Vector2 value)
-{
-    return sqrtf(value.x * value.x + value.y * value.y);
-}
-
-static Vector2 vector_normalize(Vector2 value)
-{
-    float length = vector_length(value);
-    if (length <= 0.0001f)
-    {
-        return (Vector2){0.0f, 0.0f};
-    }
-    return vector_scale(value, 1.0f / length);
-}
-
 static float distance_squared(Vector2 first, Vector2 second)
 {
     float horizontal = first.x - second.x;
@@ -258,7 +246,7 @@ static void add_particle_burst(Vector2 position, Color color, int count, float s
 static void spawn_bullet(Bullet *bullet_array, int capacity, Vector2 position, Vector2 direction,
                          float speed, float radius)
 {
-    Vector2 velocity = vector_scale(vector_normalize(direction), speed);
+    Vector2 velocity = vector_scale(pl_vector2_safe_normalize(direction), speed);
     for (int bullet_index = 0; bullet_index < capacity; bullet_index++)
     {
         if (bullet_array[bullet_index].active)
@@ -320,7 +308,8 @@ static void spawn_enemy(void)
         enemies[enemy_index] = (Enemy){
             .position = {120.0f + lane * 180.0f, -32.0f - row * 44.0f},
             .horizontal_direction = (enemies_spawned % 2 == 0) ? 1.0f : -1.0f,
-            .fire_timer = enemy_initial_fire_minimum + (float)GetRandomValue(0, (int)(enemy_initial_fire_random_range * 100.0f)) / 100.0f,
+            .fire_timer = pl_random_float_range(enemy_initial_fire_minimum,
+                                                enemy_initial_fire_minimum + enemy_initial_fire_random_range),
             .health = enemy_health,
             .active = true
         };
@@ -348,7 +337,7 @@ static void destroy_enemy(Enemy *enemy)
     score += enemy_score_value;
     screen_shake = fmaxf(screen_shake, 2.5f);
     add_particle_burst(enemy->position, enemy_color, 14, 115.0f);
-    if (GetRandomValue(0, 99) < pickup_drop_chance_percent)
+    if (pl_random_chance((float)pickup_drop_chance_percent / 100.0f))
     {
         spawn_energy_pickup(enemy->position);
     }
@@ -430,7 +419,7 @@ static void update_player(float delta_time)
     player.focused = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
     float movement_speed = player.focused ? player_focus_speed : player_speed;
     player.position = vector_add(player.position,
-                                 vector_scale(vector_normalize(movement), movement_speed * delta_time));
+                                 vector_scale(pl_vector2_safe_normalize(movement), movement_speed * delta_time));
     player.position.x = clamp_value(player.position.x, 32.0f, (float)screen_width - 32.0f);
     player.position.y = clamp_value(player.position.y, 48.0f, (float)screen_height - 34.0f);
     player.fire_timer -= delta_time;
@@ -471,7 +460,8 @@ static void update_enemies(float delta_time)
         {
             spawn_bullet(enemy_bullets, maximum_enemy_bullets, enemy->position,
                          vector_subtract(player.position, enemy->position), enemy_bullet_speed, (float)enemy_bullet_radius);
-            enemy->fire_timer = enemy_fire_interval + (float)GetRandomValue(0, (int)(enemy_fire_random_range * 100.0f)) / 100.0f;
+            enemy->fire_timer = pl_random_float_range(enemy_fire_interval,
+                                                      enemy_fire_interval + enemy_fire_random_range);
         }
         if (enemy->position.y > (float)screen_height + enemy_offscreen_margin)
         {
@@ -867,7 +857,7 @@ static void draw_hud(void)
 
 static void draw_centered_text(const char *text, int y, int font_size, Color color)
 {
-    DrawText(text, (screen_width - MeasureText(text, font_size)) / 2, y, font_size, color);
+    pl_draw_text_centered(text, screen_width / 2, y, font_size, color, 0, BLANK);
 }
 
 static void draw_overlay(const char *title, const char *subtitle, const char *prompt)
