@@ -38,6 +38,7 @@ add_library(petelib STATIC
     src/petelib_packet.c
     src/petelib_plugin.c
     src/petelib_random.c
+    src/petelib_synth.c
     src/petelib_text.c
 )
 
@@ -50,6 +51,11 @@ target_link_libraries(petelib PUBLIC raylib)
 
 # The hot reload module uses dlopen on Linux (empty elsewhere).
 target_link_libraries(petelib PUBLIC ${CMAKE_DL_LIBS})
+
+# The synthesizer uses the standard math library on Unix-like platforms.
+if (NOT MSVC)
+    target_link_libraries(petelib PUBLIC m)
+endif()
 
 # The net module uses Winsock on Windows (BSD sockets need nothing extra).
 if (WIN32)

@@ -24,6 +24,7 @@
 #include <string.h>
 
 #include "petelib_random.h"
+#include "petelib_synth.h"
 
 #include "game.h"
 
@@ -36,29 +37,14 @@
 #define STEPS_PER_BAR      16
 #define REST               (-100)
 
-typedef enum oscillator_e
-{
-    OSC_SINE = 0,
-    OSC_SQUARE,
-    OSC_SAW,
-    OSC_TRIANGLE,
-    OSC_NOISE
-} oscillator_t;
+typedef pl_synth_oscillator_t oscillator_t;
+#define OSC_SINE     PL_SYNTH_OSCILLATOR_SINE
+#define OSC_SQUARE   PL_SYNTH_OSCILLATOR_SQUARE
+#define OSC_SAW      PL_SYNTH_OSCILLATOR_SAW
+#define OSC_TRIANGLE PL_SYNTH_OSCILLATOR_TRIANGLE
+#define OSC_NOISE    PL_SYNTH_OSCILLATOR_NOISE
 
-typedef struct synth_voice_s
-{
-    oscillator_t oscillator;
-    float        frequency_start;
-    float        frequency_end;     /* 0 = no sweep                          */
-    float        duration;
-    float        attack;
-    float        volume;
-    float        lowpass;           /* 0 or 1 = off, smaller = darker        */
-    float        delay;             /* seconds before the voice starts       */
-    float        arp_step_seconds;
-    int          arp_count;
-    float        arp_ratios[MAX_ARP_STEPS];
-} synth_voice_t;
+typedef pl_synth_voice_t synth_voice_t;
 
 typedef struct synth_sound_s
 {
@@ -143,115 +129,7 @@ static const synth_sound_t sfx_recipes[SFX_COUNT] = {
     } },
 };
 
-/* ========================================================================== */
-/* Synth core                                                                 */
-/* ========================================================================== */
-
-static unsigned int noise_state = 0x1234567u;
-
-static float white_noise(void)
-{
-    noise_state ^= noise_state << 13;
-    noise_state ^= noise_state >> 17;
-    noise_state ^= noise_state << 5;
-    return (float)(noise_state & 0xffffu) / 32767.5f - 1.0f;
-}
-
-static float oscillate(const oscillator_t oscillator, const float phase)
-{
-    switch (oscillator)
-    {
-        case OSC_SQUARE:   return phase < 0.5f ? 1.0f : -1.0f;
-        case OSC_SAW:      return 2.0f * phase - 1.0f;
-        case OSC_TRIANGLE: return 1.0f - 4.0f * fabsf(phase - 0.5f);
-        case OSC_NOISE:    return white_noise();
-        case OSC_SINE:
-        default:           return sinf(phase * TWO_PI);
-    }
-}
-
-/* Mixes one voice into `buffer` starting at `start_sample`. */
-static void render_voice(float *const buffer, const int sample_count,
-                         const int start_sample, const synth_voice_t *const voice)
-{
-    const int first = start_sample + (int)(voice->delay * (float)SAMPLE_RATE);
-    const int length = (int)(voice->duration * (float)SAMPLE_RATE);
-    const bool sweeps = voice->frequency_end > 0.0f && voice->frequency_start > 0.0f;
-    const bool filtered = voice->lowpass > 0.0f && voice->lowpass < 1.0f;
-    float phase = 0.0f;
-    float filtered_value = 0.0f;
-
-    for (int i = 0; i < length; ++i)
-    {
-        const int index = first + i;
-        if (index < 0)
-        {
-            continue;
-        }
-        if (index >= sample_count)
-        {
-            break;
-        }
-        const float t = (float)i / (float)SAMPLE_RATE;
-        const float progress = t / voice->duration;
-
-        float frequency = voice->frequency_start;
-        if (sweeps)
-        {
-            frequency *= powf(voice->frequency_end / voice->frequency_start, progress);
-        }
-        if (voice->arp_count > 0 && voice->arp_step_seconds > 0.0f)
-        {
-            int step = (int)(t / voice->arp_step_seconds);
-            step = step >= voice->arp_count ? voice->arp_count - 1 : step;
-            frequency *= voice->arp_ratios[step];
-        }
-
-        phase += frequency / (float)SAMPLE_RATE;
-        phase -= floorf(phase);
-        float sample = frequency > 0.0f || voice->oscillator == OSC_NOISE
-                           ? oscillate(voice->oscillator, phase)
-                           : 0.0f;
-        if (filtered)
-        {
-            filtered_value += voice->lowpass * (sample - filtered_value);
-            sample = filtered_value;
-        }
-
-        float envelope;
-        if (t < voice->attack)
-        {
-            envelope = t / voice->attack;
-        }
-        else
-        {
-            const float decay = 1.0f - (t - voice->attack) /
-                                           (voice->duration - voice->attack);
-            envelope = decay > 0.0f ? decay * decay : 0.0f;
-        }
-        buffer[index] += sample * envelope * voice->volume;
-    }
-}
-
-/* Converts a float mix to a raylib Wave (16 bit mono) with soft clipping.
- * The Wave owns memory from MemAlloc, which UnloadWave frees. */
-static Wave make_wave(const float *const buffer, const int sample_count)
-{
-    Wave wave;
-    wave.frameCount = (unsigned int)sample_count;
-    wave.sampleRate = SAMPLE_RATE;
-    wave.sampleSize = 16;
-    wave.channels = 1;
-    short *const samples = (short *)MemAlloc((unsigned int)sample_count *
-                                             (unsigned int)sizeof(short));
-    for (int i = 0; i < sample_count; ++i)
-    {
-        const float clipped = tanhf(buffer[i]);
-        samples[i] = (short)(clipped * 32000.0f);
-    }
-    wave.data = samples;
-    return wave;
-}
+/* Synth implementation is provided by petelib_synth. */
 
 static float recipe_length(const synth_sound_t *const recipe)
 {
@@ -271,9 +149,9 @@ static Sound build_sfx(const synth_sound_t *const recipe)
     memset(buffer, 0, sizeof(float) * (size_t)sample_count);
     for (int index = 0; index < recipe->voice_count; ++index)
     {
-        render_voice(buffer, sample_count, 0, &recipe->voices[index]);
+        pl_synth_render_voice(buffer, sample_count, 0, &recipe->voices[index], SAMPLE_RATE, false);
     }
-    Wave wave = make_wave(buffer, sample_count);
+    Wave wave = pl_synth_make_wave(buffer, sample_count, SAMPLE_RATE);
     const Sound sound = LoadSoundFromWave(wave);
     UnloadWave(wave);
     return sound;
@@ -354,7 +232,7 @@ static Sound build_music(const music_recipe_t *const recipe)
         {
             const synth_voice_t kick = { OSC_SINE, 130.0f, 42.0f, 0.16f, 0.002f, 0.85f,
                                          1.0f, 0, 0, 0, { 0 } };
-            render_voice(buffer, sample_count, start, &kick);
+            pl_synth_render_voice(buffer, sample_count, start, &kick, SAMPLE_RATE, false);
         }
         if (recipe->snare_pattern[beat])
         {
@@ -362,22 +240,22 @@ static Sound build_music(const music_recipe_t *const recipe)
                                           0, 0, 0, { 0 } };
             const synth_voice_t body = { OSC_SINE, 200.0f, 150.0f, 0.08f, 0.002f, 0.25f,
                                          1.0f, 0, 0, 0, { 0 } };
-            render_voice(buffer, sample_count, start, &snare);
-            render_voice(buffer, sample_count, start, &body);
+            pl_synth_render_voice(buffer, sample_count, start, &snare, SAMPLE_RATE, false);
+            pl_synth_render_voice(buffer, sample_count, start, &body, SAMPLE_RATE, false);
         }
         if ((beat % 2) == 0)
         {
             const synth_voice_t hat = { OSC_NOISE, 0, 0, 0.03f, 0.001f,
                                         (beat % 4) == 2 ? 0.12f : 0.07f, 0.95f,
                                         0, 0, 0, { 0 } };
-            render_voice(buffer, sample_count, start, &hat);
+            pl_synth_render_voice(buffer, sample_count, start, &hat, SAMPLE_RATE, false);
         }
         if (recipe->bass_pattern[beat] != REST)
         {
             const synth_voice_t bass = {
                 OSC_SAW, semitones(chord_hz, recipe->bass_pattern[beat]), 0,
                 step_seconds * 0.95f, 0.004f, 0.32f, 0.18f, 0, 0, 0, { 0 } };
-            render_voice(buffer, sample_count, start, &bass);
+            pl_synth_render_voice(buffer, sample_count, start, &bass, SAMPLE_RATE, false);
         }
         /* The arpeggio only plays in the back half for a call and answer. */
         if (bar >= 2 && recipe->arp_pattern[beat] != REST)
@@ -386,7 +264,7 @@ static Sound build_music(const music_recipe_t *const recipe)
                 OSC_SQUARE, semitones(chord_hz, recipe->arp_pattern[beat]), 0,
                 step_seconds * 0.8f, 0.003f, recipe->arp_volume, 0.35f, 0, 0, 0,
                 { 0 } };
-            render_voice(buffer, sample_count, start, &arp);
+            pl_synth_render_voice(buffer, sample_count, start, &arp, SAMPLE_RATE, false);
         }
     }
 
@@ -403,11 +281,11 @@ static Sound build_music(const music_recipe_t *const recipe)
                 OSC_TRIANGLE, semitones(chord_hz, intervals[note]), 0,
                 step_seconds * (float)STEPS_PER_BAR, 0.3f, 0.05f, 0.5f, 0, 0, 0,
                 { 0 } };
-            render_voice(buffer, sample_count, start, &pad);
+            pl_synth_render_voice(buffer, sample_count, start, &pad, SAMPLE_RATE, false);
         }
     }
 
-    Wave wave = make_wave(buffer, sample_count);
+    Wave wave = pl_synth_make_wave(buffer, sample_count, SAMPLE_RATE);
     MemFree(buffer);
     const Sound sound = LoadSoundFromWave(wave);
     UnloadWave(wave);
@@ -430,6 +308,7 @@ void audio_init(game_t *const game)
     {
         return;
     }
+    pl_synth_set_noise_seed(0x1234567u);
 
     for (int sfx = 0; sfx < SFX_COUNT; ++sfx)
     {

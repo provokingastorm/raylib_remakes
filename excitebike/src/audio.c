@@ -34,6 +34,7 @@
 #include <string.h>
 
 #include "petelib_random.h"
+#include "petelib_synth.h"
 
 #include "game.h"
 #include "race.h"
@@ -50,39 +51,18 @@
 #define ENGINE_HEARING        900.0f
 #define GEAR_SPAN             135.0f
 
-typedef enum oscillator_e
-{
-    OSC_SINE = 0,
-    OSC_SQUARE,
-    OSC_SAW,
-    OSC_TRIANGLE,
-    OSC_NOISE
-} oscillator_t;
+typedef pl_synth_oscillator_t oscillator_t;
+#define OSC_SINE     PL_SYNTH_OSCILLATOR_SINE
+#define OSC_SQUARE   PL_SYNTH_OSCILLATOR_SQUARE
+#define OSC_SAW      PL_SYNTH_OSCILLATOR_SAW
+#define OSC_TRIANGLE PL_SYNTH_OSCILLATOR_TRIANGLE
+#define OSC_NOISE    PL_SYNTH_OSCILLATOR_NOISE
 
-typedef enum envelope_e
-{
-    ENVELOPE_DECAY = 0,     /* attack, then (1 - t) ^ curve                  */
-    ENVELOPE_HOLD           /* attack, flat, release over the last quarter   */
-} envelope_t;
+typedef pl_synth_envelope_t envelope_t;
+#define ENVELOPE_DECAY PL_SYNTH_ENVELOPE_DECAY
+#define ENVELOPE_HOLD  PL_SYNTH_ENVELOPE_HOLD
 
-typedef struct synth_voice_s
-{
-    oscillator_t oscillator;
-    float        frequency_start;
-    float        frequency_end;     /* 0 = no sweep                          */
-    float        duration;
-    float        attack;
-    float        volume;
-    float        lowpass;           /* 0 or 1 = off, smaller = darker        */
-    float        delay;             /* seconds before the voice starts       */
-    float        arp_step_seconds;
-    int          arp_count;
-    float        arp_ratios[MAX_ARP_STEPS];
-    envelope_t   envelope;
-    float        curve;             /* decay exponent (0 = 2)                */
-    float        vibrato_rate;      /* Hz                                    */
-    float        vibrato_depth;     /* fraction of the frequency             */
-} synth_voice_t;
+typedef pl_synth_voice_t synth_voice_t;
 
 typedef struct synth_sound_s
 {
@@ -200,136 +180,7 @@ static const synth_sound_t sfx_recipes[SFX_COUNT] = {
     } },
 };
 
-/* ========================================================================== */
-/* Synth core                                                                 */
-/* ========================================================================== */
-
-static unsigned int noise_state = 0x2545f491u;
-
-static float white_noise(void)
-{
-    noise_state ^= noise_state << 13;
-    noise_state ^= noise_state >> 17;
-    noise_state ^= noise_state << 5;
-    return (float)(noise_state & 0xffffu) / 32767.5f - 1.0f;
-}
-
-static float oscillate(const oscillator_t oscillator, const float phase)
-{
-    switch (oscillator)
-    {
-        case OSC_SQUARE:   return phase < 0.5f ? 1.0f : -1.0f;
-        case OSC_SAW:      return 2.0f * phase - 1.0f;
-        case OSC_TRIANGLE: return 1.0f - 4.0f * fabsf(phase - 0.5f);
-        case OSC_NOISE:    return white_noise();
-        case OSC_SINE:
-        default:           return sinf(phase * TWO_PI);
-    }
-}
-
-static float envelope_at(const synth_voice_t *const voice, const float t)
-{
-    if (t < voice->attack)
-    {
-        return t / voice->attack;
-    }
-    if (voice->envelope == ENVELOPE_HOLD)
-    {
-        const float release_start = voice->duration * 0.75f;
-        if (t < release_start)
-        {
-            return 1.0f;
-        }
-        const float release = 1.0f - (t - release_start) / (voice->duration - release_start);
-        return release > 0.0f ? release : 0.0f;
-    }
-    const float decay = 1.0f - (t - voice->attack) / (voice->duration - voice->attack);
-    if (decay <= 0.0f)
-    {
-        return 0.0f;
-    }
-    const float curve = voice->curve > 0.0f ? voice->curve : 2.0f;
-    return powf(decay, curve);
-}
-
-/* Mixes one voice into `buffer` starting at `start_sample`.  With `wrap`
- * the tail continues at the start of the buffer (seamless music loops). */
-static void render_voice(float *const buffer, const int sample_count, const int start_sample,
-                         const synth_voice_t *const voice, const bool wrap)
-{
-    const int first = start_sample + (int)(voice->delay * (float)SAMPLE_RATE);
-    const int length = (int)(voice->duration * (float)SAMPLE_RATE);
-    const bool sweeps = voice->frequency_end > 0.0f && voice->frequency_start > 0.0f;
-    const bool filtered = voice->lowpass > 0.0f && voice->lowpass < 1.0f;
-    float phase = 0.0f;
-    float filtered_value = 0.0f;
-
-    for (int i = 0; i < length; ++i)
-    {
-        int index = first + i;
-        if (index < 0)
-        {
-            continue;
-        }
-        if (index >= sample_count)
-        {
-            if (!wrap)
-            {
-                break;
-            }
-            index %= sample_count;
-        }
-        const float t = (float)i / (float)SAMPLE_RATE;
-        const float progress = t / voice->duration;
-
-        float frequency = voice->frequency_start;
-        if (sweeps)
-        {
-            frequency *= powf(voice->frequency_end / voice->frequency_start, progress);
-        }
-        if (voice->arp_count > 0 && voice->arp_step_seconds > 0.0f)
-        {
-            int step = (int)(t / voice->arp_step_seconds);
-            step = step >= voice->arp_count ? voice->arp_count - 1 : step;
-            frequency *= voice->arp_ratios[step];
-        }
-        if (voice->vibrato_depth > 0.0f)
-        {
-            frequency *= 1.0f + voice->vibrato_depth * sinf(TWO_PI * voice->vibrato_rate * t);
-        }
-
-        phase += frequency / (float)SAMPLE_RATE;
-        phase -= floorf(phase);
-        float sample = frequency > 0.0f || voice->oscillator == OSC_NOISE
-                           ? oscillate(voice->oscillator, phase)
-                           : 0.0f;
-        if (filtered)
-        {
-            filtered_value += voice->lowpass * (sample - filtered_value);
-            sample = filtered_value;
-        }
-        buffer[index] += sample * envelope_at(voice, t) * voice->volume;
-    }
-}
-
-/* Converts a float mix to a raylib Wave (16 bit mono) with soft clipping.
- * The Wave owns memory from MemAlloc, which UnloadWave frees. */
-static Wave make_wave(const float *const buffer, const int sample_count)
-{
-    Wave wave;
-    wave.frameCount = (unsigned int)sample_count;
-    wave.sampleRate = SAMPLE_RATE;
-    wave.sampleSize = 16;
-    wave.channels = 1;
-    short *const samples = (short *)MemAlloc((unsigned int)sample_count *
-                                             (unsigned int)sizeof(short));
-    for (int i = 0; i < sample_count; ++i)
-    {
-        samples[i] = (short)(tanhf(buffer[i]) * 32000.0f);
-    }
-    wave.data = samples;
-    return wave;
-}
+/* Synth implementation is provided by petelib_synth. */
 
 static float recipe_length(const synth_sound_t *const recipe)
 {
@@ -349,9 +200,9 @@ static Sound build_sfx(const synth_sound_t *const recipe)
     memset(buffer, 0, sizeof(float) * (size_t)sample_count);
     for (int index = 0; index < recipe->voice_count; ++index)
     {
-        render_voice(buffer, sample_count, 0, &recipe->voices[index], false);
+        pl_synth_render_voice(buffer, sample_count, 0, &recipe->voices[index], SAMPLE_RATE, false);
     }
-    Wave wave = make_wave(buffer, sample_count);
+    Wave wave = pl_synth_make_wave(buffer, sample_count, SAMPLE_RATE);
     const Sound sound = LoadSoundFromWave(wave);
     UnloadWave(wave);
     return sound;
@@ -431,22 +282,22 @@ static void render_drum(float *const buffer, const int sample_count, const int s
         {
             const synth_voice_t body = TONE(OSC_SINE, 150.0f, 42.0f, 0.22f, 0.001f, 0.60f, 1.0f);
             const synth_voice_t click = TONE(OSC_NOISE, 0.0f, 0.0f, 0.02f, 0.001f, 0.15f, 0.5f);
-            render_voice(buffer, sample_count, start, &body, true);
-            render_voice(buffer, sample_count, start, &click, true);
+            pl_synth_render_voice(buffer, sample_count, start, &body, SAMPLE_RATE, true);
+            pl_synth_render_voice(buffer, sample_count, start, &click, SAMPLE_RATE, true);
             break;
         }
         case 'S':
         {
             const synth_voice_t snap = TONE(OSC_NOISE, 0.0f, 0.0f, 0.16f, 0.001f, 0.30f, 0.65f);
             const synth_voice_t tone = TONE(OSC_TRIANGLE, 220.0f, 160.0f, 0.08f, 0.001f, 0.20f, 1.0f);
-            render_voice(buffer, sample_count, start, &snap, true);
-            render_voice(buffer, sample_count, start, &tone, true);
+            pl_synth_render_voice(buffer, sample_count, start, &snap, SAMPLE_RATE, true);
+            pl_synth_render_voice(buffer, sample_count, start, &tone, SAMPLE_RATE, true);
             break;
         }
         case 'h':
         {
             const synth_voice_t hat = TONE(OSC_NOISE, 0.0f, 0.0f, 0.04f, 0.001f, 0.07f, 0.95f);
-            render_voice(buffer, sample_count, start, &hat, true);
+            pl_synth_render_voice(buffer, sample_count, start, &hat, SAMPLE_RATE, true);
             break;
         }
         default:
@@ -476,8 +327,8 @@ static Sound build_music(const music_recipe_t *const recipe)
             const synth_voice_t sub = { OSC_SINE, frequency * 0.5f, 0.0f, step_seconds * 1.6f, 0.003f,
                                         0.18f, 1.0f, 0.0f, 0.0f, 0, { 0 }, ENVELOPE_DECAY, 1.4f,
                                         0.0f, 0.0f };
-            render_voice(buffer, sample_count, start, &pluck, true);
-            render_voice(buffer, sample_count, start, &sub, true);
+            pl_synth_render_voice(buffer, sample_count, start, &pluck, SAMPLE_RATE, true);
+            pl_synth_render_voice(buffer, sample_count, start, &sub, SAMPLE_RATE, true);
         }
 
         const int lead_degree = degree_of(recipe->lead[step]);
@@ -494,14 +345,14 @@ static Sound build_music(const music_recipe_t *const recipe)
                                          0.0f, 0.0f, 0, { 0 }, ENVELOPE_HOLD, 0.0f, 5.5f, 0.006f };
             const synth_voice_t body = { OSC_TRIANGLE, frequency, 0.0f, duration, 0.01f, 0.08f, 1.0f,
                                          0.0f, 0.0f, 0, { 0 }, ENVELOPE_HOLD, 0.0f, 5.5f, 0.006f };
-            render_voice(buffer, sample_count, start, &tone, true);
-            render_voice(buffer, sample_count, start, &body, true);
+            pl_synth_render_voice(buffer, sample_count, start, &tone, SAMPLE_RATE, true);
+            pl_synth_render_voice(buffer, sample_count, start, &body, SAMPLE_RATE, true);
         }
 
         render_drum(buffer, sample_count, start, recipe->drums[step]);
     }
 
-    Wave wave = make_wave(buffer, sample_count);
+    Wave wave = pl_synth_make_wave(buffer, sample_count, SAMPLE_RATE);
     MemFree(buffer);
     const Sound sound = LoadSoundFromWave(wave);
     UnloadWave(wave);
@@ -659,6 +510,7 @@ void audio_init(game_t *const game)
     {
         return;
     }
+    pl_synth_set_noise_seed(0x2545f491u);
 
     for (int sfx = 0; sfx < SFX_COUNT; ++sfx)
     {

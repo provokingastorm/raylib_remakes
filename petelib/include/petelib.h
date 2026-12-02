@@ -9,6 +9,7 @@
  * single module header directly.
  *
  *   petelib_random.h      random floats and chance rolls
+ *   petelib_synth.h       procedural audio synthesis
  *   petelib_math.h        Vector2 helpers
  *   petelib_text.h        shadowed / aligned text drawing
  *   petelib_behavior.h    Halo 2 style behavior trees
@@ -30,6 +31,7 @@
 #define PETELIB_H
 
 #include "petelib_random.h"
+#include "petelib_synth.h"
 #include "petelib_math.h"
 #include "petelib_text.h"
 #include "petelib_behavior.h"
