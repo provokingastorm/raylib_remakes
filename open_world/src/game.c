@@ -681,6 +681,7 @@ static void watch_slot(game_t *const game, const int slot, const float dt)
         seat->death_timer = DEATH_CARD_SECONDS;
         game->progress.deaths += 1;
         player_store_loadout(game, slot);
+        heat_reset(game);
         if (!game_any_player_alive(game))
         {
             int crew = 0;
