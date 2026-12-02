@@ -2,6 +2,8 @@
 
 Starfall Assault is a top-down, single-level bullet hell space shooter written in C with [raylib](https://www.raylib.com/). Pilot a fast interceptor through three enemy waves, collect energy cells, and defeat the Dreadnought in the level-ending boss battle. Every visual and sound is generated at runtime; no external assets are required.
 
+The game code is built as a shared library and loaded by a small host executable. The host watches the library for changes, so you can rebuild `starfall_game` while the host is running and see the update without losing the current run. The game window and audio briefly restart during each reload.
+
 ## Features
 
 - Responsive WASD or arrow-key movement, normalized diagonals, and optional focused movement.
@@ -25,7 +27,15 @@ cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems
 cmake --build build --config Release
 ```
 
-Run `build/Release/starfall_assault.exe` with a multi-configuration generator, or `build/starfall_assault.exe` with a single-configuration generator.
+Run `build/Release/starfall_assault.exe` with a multi-configuration generator, or `build/starfall_assault` with a single-configuration generator. Keep `starfall_game` beside the host executable.
+
+To hot reload during development, start the host and rebuild only the game library from another terminal:
+
+```powershell
+cmake --build build --config Debug --target starfall_game
+```
+
+For a single-configuration generator, omit `--config Debug`.
 
 ### macOS
 
@@ -64,8 +74,10 @@ Survive three incoming waves to draw out the Dreadnought. Keep firing, dodge ene
 
 ## Project layout
 
-- `src/main.c`: game loop, state, simulation, collision, drawing, and audio.
-- `CMakeLists.txt`: C11 executable configuration and raylib dependency.
+- `src/hot_reload_host.c`: host loop and petelib hot-reload watcher.
+- `src/main.c`: reloadable game module with state, simulation, collision, drawing, and audio.
+- `src/game_api.h`: host/module interface and state contract.
+- `CMakeLists.txt`: host, game module, raylib, and petelib targets.
 - `docs/gameplay.md`: round flow, attack patterns, and tuning notes.
 
 All graphics use raylib drawing primitives. Runtime sound effects are synthesized, which keeps the source project self-contained.

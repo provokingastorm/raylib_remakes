@@ -1,4 +1,5 @@
 #include "raylib.h"
+#include "game_api.h"
 #include "petelib_math.h"
 #include "petelib_random.h"
 #include "petelib_text.h"
@@ -157,26 +158,54 @@ typedef struct Boss
     bool defeated;
 } Boss;
 
-static Player player;
-static Enemy enemies[maximum_enemies];
-static Bullet player_bullets[maximum_player_bullets];
-static Bullet enemy_bullets[maximum_enemy_bullets];
-static Pickup pickups[maximum_pickups];
-static Particle particles[maximum_particles];
-static Star stars[star_count];
-static Boss boss;
-static GameState game_state = game_state_title;
-static int current_wave;
-static int enemies_spawned;
-static int score;
-static float spawn_timer;
-static float transition_timer;
-static float screen_shake;
-static float simulation_time;
-static Sound player_shot_sound;
-static Sound explosion_sound;
-static Sound pickup_sound;
-static Sound boss_hit_sound;
+typedef struct GameRuntime
+{
+    Player player;
+    Enemy enemies[maximum_enemies];
+    Bullet player_bullets[maximum_player_bullets];
+    Bullet enemy_bullets[maximum_enemy_bullets];
+    Pickup pickups[maximum_pickups];
+    Particle particles[maximum_particles];
+    Star stars[star_count];
+    Boss boss;
+    GameState game_state;
+    int current_wave;
+    int enemies_spawned;
+    int score;
+    float spawn_timer;
+    float transition_timer;
+    float screen_shake;
+    float simulation_time;
+    Sound player_shot_sound;
+    Sound explosion_sound;
+    Sound pickup_sound;
+    Sound boss_hit_sound;
+    bool has_started;
+    bool initialized;
+} GameRuntime;
+
+/* The runtime is allocated by the host, so these values survive DLL swaps. */
+static GameRuntime *active_runtime;
+#define player (active_runtime->player)
+#define enemies (active_runtime->enemies)
+#define player_bullets (active_runtime->player_bullets)
+#define enemy_bullets (active_runtime->enemy_bullets)
+#define pickups (active_runtime->pickups)
+#define particles (active_runtime->particles)
+#define stars (active_runtime->stars)
+#define boss (active_runtime->boss)
+#define game_state (active_runtime->game_state)
+#define current_wave (active_runtime->current_wave)
+#define enemies_spawned (active_runtime->enemies_spawned)
+#define score (active_runtime->score)
+#define spawn_timer (active_runtime->spawn_timer)
+#define transition_timer (active_runtime->transition_timer)
+#define screen_shake (active_runtime->screen_shake)
+#define simulation_time (active_runtime->simulation_time)
+#define player_shot_sound (active_runtime->player_shot_sound)
+#define explosion_sound (active_runtime->explosion_sound)
+#define pickup_sound (active_runtime->pickup_sound)
+#define boss_hit_sound (active_runtime->boss_hit_sound)
 
 static float clamp_value(float value, float minimum, float maximum)
 {
@@ -971,68 +1000,114 @@ static Sound load_tone(float frequency, float duration, float volume)
     return sound;
 }
 
-int main(void)
+static bool game_start(void *state)
 {
+    active_runtime = (GameRuntime *)state;
+    if (active_runtime == NULL)
+    {
+        return false;
+    }
     SetConfigFlags(FLAG_VSYNC_HINT | FLAG_MSAA_4X_HINT);
     InitWindow(screen_width, screen_height, "Starfall Assault");
+    if (!IsWindowReady())
+    {
+        return false;
+    }
     SetTargetFPS(target_frames_per_second);
     InitAudioDevice();
     SetRandomSeed((unsigned int)GetTime());
-    initialize_stars();
-
+    if (!active_runtime->has_started)
+    {
+        game_state = game_state_title;
+        initialize_stars();
+        active_runtime->has_started = true;
+    }
     player_shot_sound = load_tone(720.0f, 0.045f, 0.045f);
     explosion_sound = load_tone(105.0f, 0.19f, 0.13f);
     pickup_sound = load_tone(980.0f, 0.10f, 0.09f);
     boss_hit_sound = load_tone(260.0f, 0.035f, 0.05f);
+    active_runtime->initialized = true;
+    return true;
+}
 
-    while (!WindowShouldClose())
+static bool game_frame(void *state)
+{
+    active_runtime = (GameRuntime *)state;
+    if (active_runtime == NULL || !active_runtime->initialized || WindowShouldClose())
     {
-        float delta_time = fminf(GetFrameTime(), 0.033f);
-        if (game_state == game_state_title)
-        {
-            if (IsKeyPressed(KEY_ENTER))
-            {
-                initialize_run();
-            }
-        }
-        else if (game_state == game_state_playing)
-        {
-            if (IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_P))
-            {
-                game_state = game_state_paused;
-            }
-            else
-            {
-                update_gameplay(delta_time);
-            }
-        }
-        else if (game_state == game_state_paused)
-        {
-            if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_P))
-            {
-                game_state = game_state_playing;
-            }
-        }
-        else if (game_state == game_state_victory || game_state == game_state_game_over)
-        {
-            update_particles(delta_time);
-            if (IsKeyPressed(KEY_ENTER))
-            {
-                initialize_run();
-            }
-        }
-        draw_game(delta_time);
+        return false;
     }
 
+    float delta_time = fminf(GetFrameTime(), 0.033f);
+    if (game_state == game_state_title)
+    {
+        if (IsKeyPressed(KEY_ENTER))
+        {
+            initialize_run();
+        }
+    }
+    else if (game_state == game_state_playing)
+    {
+        if (IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_P))
+        {
+            game_state = game_state_paused;
+        }
+        else
+        {
+            update_gameplay(delta_time);
+        }
+    }
+    else if (game_state == game_state_paused)
+    {
+        if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_P))
+        {
+            game_state = game_state_playing;
+        }
+    }
+    else if (game_state == game_state_victory || game_state == game_state_game_over)
+    {
+        update_particles(delta_time);
+        if (IsKeyPressed(KEY_ENTER))
+        {
+            initialize_run();
+        }
+    }
+    draw_game(delta_time);
+    return !WindowShouldClose();
+}
+
+static void game_stop(void *state)
+{
+    active_runtime = (GameRuntime *)state;
+    if (active_runtime == NULL || !active_runtime->initialized)
+    {
+        return;
+    }
     UnloadSound(player_shot_sound);
     UnloadSound(explosion_sound);
     UnloadSound(pickup_sound);
     UnloadSound(boss_hit_sound);
     CloseAudioDevice();
     CloseWindow();
-    return 0;
+    player_shot_sound = (Sound){0};
+    explosion_sound = (Sound){0};
+    pickup_sound = (Sound){0};
+    boss_hit_sound = (Sound){0};
+    active_runtime->initialized = false;
 }
 
+static const StarfallGameApi game_api = {
+    .version = STARFALL_GAME_API_VERSION,
+    .state_size = sizeof(GameRuntime),
+    .start = game_start,
+    .frame = game_frame,
+    .stop = game_stop
+};
+
+const StarfallGameApi *starfall_game_api(void)
+{
+    return &game_api;
+}
 
 
 

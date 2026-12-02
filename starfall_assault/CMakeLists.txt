@@ -28,11 +28,15 @@ endif()
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../petelib
                  ${CMAKE_CURRENT_BINARY_DIR}/petelib)
 
-add_executable(starfall_assault
-    src/main.c
+add_executable(starfall_assault src/hot_reload_host.c)
+add_library(starfall_game SHARED src/main.c)
+set_target_properties(starfall_game PROPERTIES
+    OUTPUT_NAME starfall_game
+    PREFIX ""
 )
 
 target_link_libraries(starfall_assault PRIVATE raylib petelib)
+target_link_libraries(starfall_game PRIVATE raylib petelib)
 
 if (WIN32)
     target_link_libraries(starfall_assault PRIVATE winmm gdi32 user32 shell32)
@@ -41,5 +45,8 @@ endif()
 # Use the Windows subsystem without a console window in Release builds
 # (comment this out if you want a console for printf/debug output)
 if (MSVC)
-    target_link_options(starfall_assault PRIVATE $<$<CONFIG:Release>:/SUBSYSTEM:WINDOWS>)
+    target_link_options(starfall_assault PRIVATE
+        $<$<CONFIG:Release>:/SUBSYSTEM:WINDOWS>
+        $<$<CONFIG:Release>:/ENTRY:mainCRTStartup>
+    )
 endif()
