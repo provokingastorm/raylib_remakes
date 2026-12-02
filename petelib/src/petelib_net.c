@@ -5,7 +5,7 @@
  */
 
 #if !defined(_WIN32) && !defined(_DEFAULT_SOURCE)
-#define _DEFAULT_SOURCE   /* getaddrinfo, getifaddrs under -std=c99 */
+#define _DEFAULT_SOURCE /* getaddrinfo, getifaddrs under -std=c99 */
 #endif
 
 #include "petelib_net.h"
@@ -140,7 +140,8 @@ static struct sockaddr_in to_sockaddr(const pl_net_address_t *const address)
     return out;
 }
 
-bool pl_net_send(pl_net_socket_t *const sock, const pl_net_address_t *const to, const void *const data, const int size)
+bool pl_net_send(pl_net_socket_t *const sock, const pl_net_address_t *const to,
+                 const void *const data, const int size)
 {
     if (!sock->open || size <= 0)
     {
@@ -157,7 +158,8 @@ bool pl_net_send(pl_net_socket_t *const sock, const pl_net_address_t *const to, 
     return sent == size;
 }
 
-int pl_net_receive(pl_net_socket_t *const sock, pl_net_address_t *const from, void *const buffer, const int capacity)
+int pl_net_receive(pl_net_socket_t *const sock, pl_net_address_t *const from, void *const buffer,
+                   const int capacity)
 {
     if (!sock->open)
     {
@@ -183,7 +185,8 @@ int pl_net_receive(pl_net_socket_t *const sock, pl_net_address_t *const from, vo
     return received;
 }
 
-bool pl_net_resolve(const char *const text, const unsigned short default_port, pl_net_address_t *const out)
+bool pl_net_resolve(const char *const text, const unsigned short default_port,
+                    pl_net_address_t *const out)
 {
     if (text == NULL || !startup())
     {
@@ -257,7 +260,8 @@ int pl_net_local_addresses(pl_net_address_t *const out, const int capacity)
     {
         return 0;
     }
-    for (const struct addrinfo *entry = result; entry != NULL && count < capacity; entry = entry->ai_next)
+    for (const struct addrinfo *entry = result; entry != NULL && count < capacity;
+         entry = entry->ai_next)
     {
         const struct sockaddr_in *const address = (const struct sockaddr_in *)entry->ai_addr;
         const unsigned int host = ntohl(address->sin_addr.s_addr);
@@ -275,7 +279,8 @@ int pl_net_local_addresses(pl_net_address_t *const out, const int capacity)
     {
         return 0;
     }
-    for (const struct ifaddrs *entry = list; entry != NULL && count < capacity; entry = entry->ifa_next)
+    for (const struct ifaddrs *entry = list; entry != NULL && count < capacity;
+         entry = entry->ifa_next)
     {
         if (entry->ifa_addr == NULL || entry->ifa_addr->sa_family != AF_INET)
         {

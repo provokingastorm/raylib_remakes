@@ -52,27 +52,29 @@ typedef enum input_button_e
     INPUT_BUTTON_PAUSE,
     INPUT_BUTTON_CONFIRM,
     INPUT_BUTTON_BACK,
-    INPUT_BUTTON_LEFT,      /* digital directions, used by menus            */
+    INPUT_BUTTON_LEFT, /* digital directions, used by menus            */
     INPUT_BUTTON_RIGHT,
     INPUT_BUTTON_UP,
     INPUT_BUTTON_DOWN,
     INPUT_BUTTON_COUNT
-} input_button_t;
+}
+input_button_t;
 
 typedef struct input_state_s
 {
-    Vector2 move;                         /* x right, y forward, -1 .. 1     */
-    Vector2 look;                         /* radians this frame (yaw, pitch) */
-    float   accelerate;                   /* 0 .. 1                          */
-    float   brake;                        /* 0 .. 1                          */
-    bool    held[INPUT_BUTTON_COUNT];
-    bool    pressed[INPUT_BUTTON_COUNT];  /* latched until input_end_step    */
-    int     weapon_slot;                  /* 1..5 pressed this step, else 0  */
-    bool    using_gamepad;                /* last device touched (prompts)   */
-    bool    mouse_captured;
-    Vector2 mouse_ui;                     /* pointer in HUD units            */
-    bool    mouse_clicked;
-} input_state_t;
+    Vector2 move;     /* x right, y forward, -1 .. 1     */
+    Vector2 look;     /* radians this frame (yaw, pitch) */
+    float accelerate; /* 0 .. 1                          */
+    float brake;      /* 0 .. 1                          */
+    bool held[INPUT_BUTTON_COUNT];
+    bool pressed[INPUT_BUTTON_COUNT]; /* latched until input_end_step    */
+    int weapon_slot;                  /* 1..5 pressed this step, else 0  */
+    bool using_gamepad;               /* last device touched (prompts)   */
+    bool mouse_captured;
+    Vector2 mouse_ui; /* pointer in HUD units            */
+    bool mouse_clicked;
+}
+input_state_t;
 
 /* Reads every device.  Call once per rendered frame. */
 void input_poll(game_t *game);

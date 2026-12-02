@@ -25,19 +25,18 @@
 #include "particles.h"
 #include "roster.h"
 
-#define DEAD_LINGER_SECONDS     1.2f
-#define RESPAWN_SCREEN_INSET    90.0f
-#define BOT_ATTACK_DEPTH        8.0f
-#define BOT_ATTACK_DISTANCE     26.0f
-#define BOT_SPECIAL_CROWD       2
-#define BOT_CROWD_RADIUS        70.0f
+#define DEAD_LINGER_SECONDS 1.2f
+#define RESPAWN_SCREEN_INSET 90.0f
+#define BOT_ATTACK_DEPTH 8.0f
+#define BOT_ATTACK_DISTANCE 26.0f
+#define BOT_SPECIAL_CROWD 2
+#define BOT_CROWD_RADIUS 70.0f
 
 /* ========================================================================== */
 /* Spawning                                                                   */
 /* ========================================================================== */
 
-entity_t *player_spawn(game_t *const game, const int slot_index, const float x,
-                       const float y)
+entity_t *player_spawn(game_t *const game, const int slot_index, const float x, const float y)
 {
     player_slot_t *const slot = &game->players[slot_index];
     entity_t *const entity = entity_spawn(game, ENTITY_KIND_PLAYER);
@@ -65,8 +64,7 @@ void player_spawn_all(game_t *const game)
         {
             continue;
         }
-        const float x = camera_left(game) + PLAYER_START_X +
-                        (float)spawned * PLAYER_START_SPACING;
+        const float x = camera_left(game) + PLAYER_START_X + (float)spawned * PLAYER_START_SPACING;
         const float y = level_depth_to_y(0.25f + 0.18f * (float)spawned);
         player_spawn(game, slot_index, x, y);
         ++spawned;
@@ -76,10 +74,9 @@ void player_spawn_all(game_t *const game)
 /* Drops a fresh fighter in from above after a lost life. */
 static void respawn(game_t *const game, const int slot_index)
 {
-    const float x = camera_left(game) + RESPAWN_SCREEN_INSET +
-                    (float)slot_index * PLAYER_START_SPACING;
-    entity_t *const entity =
-        player_spawn(game, slot_index, x, level_depth_to_y(0.5f));
+    const float x =
+        camera_left(game) + RESPAWN_SCREEN_INSET + (float)slot_index * PLAYER_START_SPACING;
+    entity_t *const entity = player_spawn(game, slot_index, x, level_depth_to_y(0.5f));
     if (entity == NULL)
     {
         return;
@@ -96,8 +93,7 @@ static void respawn(game_t *const game, const int slot_index)
 
 /* Human: copy the virtual pad into intent.  Presses become short buffers so
  * an attack pressed a few frames early still comes out. */
-static void apply_device_input(const game_t *const game,
-                               const input_device_t device,
+static void apply_device_input(const game_t *const game, const input_device_t device,
                                entity_t *const entity)
 {
     const input_pad_t *const pad = &game->input.pads[device];
@@ -125,8 +121,7 @@ static void apply_device_input(const game_t *const game,
 }
 
 /* Nearest living enemy, weighting depth distance double. */
-static entity_t *find_nearest_enemy(game_t *const game,
-                                    const entity_t *const from,
+static entity_t *find_nearest_enemy(game_t *const game, const entity_t *const from,
                                     int *const out_crowd)
 {
     entity_t *best = NULL;
@@ -183,8 +178,7 @@ static void apply_autopilot(game_t *const game, entity_t *const entity)
     const float dx = goal_x - entity->x;
     const float dy = enemy->y - entity->y;
     const bool lined_up = fabsf(dy) < BOT_ATTACK_DEPTH;
-    const bool close = fabsf(enemy->x - entity->x) < BOT_ATTACK_DISTANCE +
-                                                         enemy->radius;
+    const bool close = fabsf(enemy->x - entity->x) < BOT_ATTACK_DISTANCE + enemy->radius;
 
     if (!close || !lined_up)
     {
@@ -195,8 +189,8 @@ static void apply_autopilot(game_t *const game, entity_t *const entity)
 
     if (close && lined_up)
     {
-        const bool crowded = crowd >= BOT_SPECIAL_CROWD &&
-                             entity->special_meter >= SPECIAL_METER_COST;
+        const bool crowded =
+            crowd >= BOT_SPECIAL_CROWD && entity->special_meter >= SPECIAL_METER_COST;
         if (crowded && pl_random_chance(0.05f))
         {
             entity->intent_special_buffer = INPUT_BUFFER_SECONDS;
@@ -264,8 +258,7 @@ void player_update(game_t *const game, const float delta_seconds)
         }
 
         /* Lost a life. */
-        if (entity->state == FIGHTER_STATE_DEAD &&
-            entity->state_time >= DEAD_LINGER_SECONDS)
+        if (entity->state == FIGHTER_STATE_DEAD && entity->state_time >= DEAD_LINGER_SECONDS)
         {
             slot->lives -= 1;
             entity_destroy(entity);
@@ -289,16 +282,14 @@ void player_update(game_t *const game, const float delta_seconds)
 
 entity_t *player_get_entity(game_t *const game, const int slot_index)
 {
-    if (slot_index < 0 || slot_index >= MAX_PLAYERS ||
-        !game->players[slot_index].joined)
+    if (slot_index < 0 || slot_index >= MAX_PLAYERS || !game->players[slot_index].joined)
     {
         return NULL;
     }
     return entity_from_handle(game, game->players[slot_index].entity);
 }
 
-void player_add_score(game_t *const game, const entity_t *const player_entity,
-                      const int points)
+void player_add_score(game_t *const game, const entity_t *const player_entity, const int points)
 {
     if (player_entity == NULL || player_entity->kind != ENTITY_KIND_PLAYER ||
         player_entity->player_index < 0 || points <= 0)
@@ -313,13 +304,12 @@ void player_add_score(game_t *const game, const entity_t *const player_entity,
     {
         slot->lives += 1;
         audio_play(game, SFX_ONE_UP, 0.0f);
-        particles_spawn_text(game, player_entity->x, player_entity->y,
-                             player_entity->z + 64.0f, "1UP", COLOR_GOLD);
+        particles_spawn_text(game, player_entity->x, player_entity->y, player_entity->z + 64.0f,
+                             "1UP", COLOR_GOLD);
     }
 }
 
-void player_on_hit_landed(game_t *const game, entity_t *const player_entity,
-                          const float meter_gain)
+void player_on_hit_landed(game_t *const game, entity_t *const player_entity, const float meter_gain)
 {
     (void)game;
     player_entity->combo_count += 1;

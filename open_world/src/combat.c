@@ -58,15 +58,23 @@ combat_hit_t combat_raycast(game_t *const game, const Vector3 origin, const Vect
             continue;
         }
         /* Cheap reject: distance from the ray to the entity's center. */
-        const Vector3 to = { entity->position.x - origin.x, entity->position.y + 0.9f - origin.y,
-                             entity->position.z - origin.z };
+        const Vector3 to =
+        {
+            entity->position.x - origin.x, entity->position.y + 0.9f - origin.y,
+                             entity->position.z - origin.z
+                             }
+                             ;
         const float along = to.x * dir.x + to.y * dir.y + to.z * dir.z;
         if (along < -4.0f || along > best + 4.0f)
         {
             continue;
         }
-        const Vector3 closest = { to.x - dir.x * along, to.y - dir.y * along,
-                                  to.z - dir.z * along };
+        const Vector3 closest =
+        {
+            to.x - dir.x * along, to.y - dir.y * along,
+                                  to.z - dir.z * along
+                                  }
+                                  ;
         const float miss = closest.x * closest.x + closest.y * closest.y + closest.z * closest.z;
         const float reach = entity->kind == ENTITY_KIND_VEHICLE ? 5.0f : 1.4f;
         if (miss > reach * reach)
@@ -83,10 +91,18 @@ combat_hit_t combat_raycast(game_t *const game, const Vector3 origin, const Vect
                 best = distance;
                 result.hit = true;
                 result.distance = distance;
-                result.point = CLITERAL(Vector3){ origin.x + dir.x * distance,
-                                                  origin.y + dir.y * distance,
-                                                  origin.z + dir.z * distance };
-                result.normal = CLITERAL(Vector3){ -dir.x, -dir.y, -dir.z };
+                result.point =
+                    CLITERAL(Vector3)
+                    {
+                        origin.x + dir.x * distance, origin.y + dir.y * distance,
+                                       origin.z + dir.z * distance
+                                       }
+                                       ;
+                result.normal = CLITERAL(Vector3)
+                {
+                    -dir.x, -dir.y, -dir.z
+                }
+                ;
                 result.entity = entity;
                 result.headshot = headshot;
             }
@@ -99,9 +115,13 @@ combat_hit_t combat_raycast(game_t *const game, const Vector3 origin, const Vect
                 best = distance;
                 result.hit = true;
                 result.distance = distance;
-                result.point = CLITERAL(Vector3){ origin.x + dir.x * distance,
-                                                  origin.y + dir.y * distance,
-                                                  origin.z + dir.z * distance };
+                result.point =
+                    CLITERAL(Vector3)
+                    {
+                        origin.x + dir.x * distance, origin.y + dir.y * distance,
+                                       origin.z + dir.z * distance
+                                       }
+                                       ;
                 result.normal = normal;
                 result.entity = entity;
                 result.headshot = false;
@@ -128,7 +148,7 @@ bool combat_hostile(const game_t *const game, const entity_t *const a, const ent
     }
     if ((b->flags & ENTITY_FLAG_PLAYER) == 0u)
     {
-        return false;   /* NPCs only ever fight the player */
+        return false; /* NPCs only ever fight the player */
     }
     if (a->faction == FACTION_POLICE)
     {
@@ -197,10 +217,14 @@ void combat_damage_human(game_t *const game, entity_t *const victim, float amoun
 
     if (victim_is_player)
     {
-        const Vector3 from = attacker != NULL ? attacker->position
-                                              : CLITERAL(Vector3){ point.x - direction.x * 5.0f,
-                                                                   point.y,
-                                                                   point.z - direction.z * 5.0f };
+        const Vector3 from = attacker != NULL
+                                 ? attacker->position
+                                 : CLITERAL(Vector3)
+                                 {
+                                     point.x - direction.x * 5.0f, point.y,
+                                                      point.z - direction.z * 5.0f
+                                                      }
+                                                      ;
         netgame_player_hurt(game, victim, from, fminf(3.0f, amount * 0.12f));
         audio_play_at(game, SFX_HURT, victim->position, 0.7f, 0.1f);
     }
@@ -223,10 +247,18 @@ void combat_damage_human(game_t *const game, entity_t *const victim, float amoun
             if (headshot)
             {
                 game->progress.headshots += 1;
-                particles_text(game, CLITERAL(Vector3){ victim->position.x,
-                                                        victim->position.y + 2.0f,
-                                                        victim->position.z },
-                               "HEADSHOT", CLITERAL(Color){ 255, 220, 120, 255 });
+                particles_text(game,
+                               CLITERAL(Vector3)
+                               {
+                                   victim->position.x, victim->position.y + 2.0f,
+                                                  victim->position.z
+                                                  }
+                                                  ,
+                               "HEADSHOT", CLITERAL(Color)
+                               {
+                                   255, 220, 120, 255
+                               }
+                               );
             }
             if (is_gang(victim->faction))
             {
@@ -249,8 +281,12 @@ void combat_damage_human(game_t *const game, entity_t *const victim, float amoun
     }
     ai_notify_damage(game, victim, attacker_handle,
                      attacker != NULL ? attacker->position
-                                      : CLITERAL(Vector3){ point.x - direction.x * 10.0f, point.y,
-                                                           point.z - direction.z * 10.0f });
+                                      : CLITERAL(Vector3)
+                                      {
+                                          point.x - direction.x * 10.0f, point.y,
+                                                           point.z - direction.z * 10.0f
+                                                           }
+                                                           );
 }
 
 void combat_damage_vehicle(game_t *const game, entity_t *const vehicle, const float amount,
@@ -301,9 +337,9 @@ void combat_explosion(game_t *const game, const Vector3 position, const float ra
 {
     particles_explosion(game, position, radius);
     audio_play_at(game, SFX_EXPLOSION, position, 1.0f, 0.1f);
-    const float camera_distance = sqrtf(
-        (game->camera.position.x - position.x) * (game->camera.position.x - position.x) +
-        (game->camera.position.z - position.z) * (game->camera.position.z - position.z));
+    const float camera_distance =
+        sqrtf((game->camera.position.x - position.x) * (game->camera.position.x - position.x) +
+              (game->camera.position.z - position.z) * (game->camera.position.z - position.z));
     camera_shake(game, fmaxf(0.0f, 9.0f - camera_distance * 0.25f));
 
     for (int index = 0; index < MAX_ENTITIES; ++index)
@@ -325,15 +361,23 @@ void combat_explosion(game_t *const game, const Vector3 position, const float ra
         {
             continue;
         }
-        const Vector3 center = { entity->position.x, entity->position.y + 0.8f,
-                                 entity->position.z };
+        const Vector3 center =
+        {
+            entity->position.x, entity->position.y + 0.8f,
+                                 entity->position.z
+                                 }
+                                 ;
         if (!city_line_clear(&game->city, position, center, BOX_FLAG_SHOTS))
         {
             continue;
         }
         const float falloff = 1.0f - distance / radius;
         const float horizontal = sqrtf(dx * dx + dz * dz) + 0.01f;
-        const Vector3 away = { dx / horizontal, 0.0f, dz / horizontal };
+        const Vector3 away =
+        {
+            dx / horizontal, 0.0f, dz / horizontal
+        }
+        ;
         if (entity->kind == ENTITY_KIND_HUMAN)
         {
             if (entity->state == HUMAN_STATE_IN_VEHICLE)
@@ -343,9 +387,13 @@ void combat_explosion(game_t *const game, const Vector3 position, const float ra
             const float push = 4.0f + 10.0f * falloff;
             if (human_alive(entity) && (entity->flags & ENTITY_FLAG_GOD) == 0u)
             {
-                human_knock(game, entity,
-                            CLITERAL(Vector3){ away.x * push, 3.0f + 4.0f * falloff,
-                                               away.z * push });
+                human_knock(
+                    game, entity,
+                    CLITERAL(Vector3)
+                    {
+                        away.x * push, 3.0f + 4.0f * falloff, away.z * push
+                    }
+                    );
             }
             combat_damage_human(game, entity, damage * falloff, attacker, center, away, false,
                                 DAMAGE_EXPLOSION);

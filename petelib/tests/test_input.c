@@ -16,15 +16,15 @@
 static int checks_run = 0;
 static int checks_failed = 0;
 
-#define CHECK(condition)                                                     \
-    do                                                                       \
-    {                                                                        \
-        checks_run += 1;                                                     \
-        if (!(condition))                                                    \
-        {                                                                    \
-            checks_failed += 1;                                              \
-            printf("  FAILED %s:%d: %s\n", __FILE__, __LINE__, #condition);  \
-        }                                                                    \
+#define CHECK(condition)                                                                           \
+    do                                                                                             \
+    {                                                                                              \
+        checks_run += 1;                                                                           \
+        if (!(condition))                                                                          \
+        {                                                                                          \
+            checks_failed += 1;                                                                    \
+            printf("  FAILED %s:%d: %s\n", __FILE__, __LINE__, #condition);                        \
+        }                                                                                          \
     } while (0)
 
 enum
@@ -35,17 +35,54 @@ enum
     BUTTON_UP,
     BUTTON_DOWN,
     BUTTON_COUNT
-};
+}
+;
 
-static const pl_input_binding_t bindings[BUTTON_COUNT] = {
-    [BUTTON_JUMP] = { .keys = { KEY_SPACE } },
-    [BUTTON_LEFT] = { .keys = { KEY_A } },
-    [BUTTON_RIGHT] = { .keys = { KEY_D } },
-    [BUTTON_UP] = { .keys = { KEY_W } },
-    [BUTTON_DOWN] = { .keys = { KEY_S } },
-};
+static const pl_input_binding_t bindings[BUTTON_COUNT] =
+{
+    [BUTTON_JUMP] =
+    {
+        .keys =
+        {
+            KEY_SPACE
+        }
+    }
+    , [BUTTON_LEFT] =
+    {
+        .keys =
+        {
+            KEY_A
+        }
+    }
+    ,
+    [BUTTON_RIGHT] =
+    {
+        .keys =
+        {
+            KEY_D
+        }
+    }
+    ,    [BUTTON_UP] =
+    {
+        .keys =
+        {
+            KEY_W
+        }
+    }
+    ,
+    [BUTTON_DOWN] =
+    {
+        .keys =
+        {
+            KEY_S
+        }
+    }
+    ,
+}
+;
 
-static const pl_input_config_t config = {
+static const pl_input_config_t config =
+{
     .bindings = bindings,
     .button_count = BUTTON_COUNT,
     .left = BUTTON_LEFT,
@@ -54,7 +91,8 @@ static const pl_input_config_t config = {
     .down = BUTTON_DOWN,
     .stick_deadzone = 0.25f,
     .stick_menu_threshold = 0.6f,
-};
+}
+;
 
 static pl_input_frame_t keys(const int button)
 {
@@ -77,7 +115,11 @@ static pl_input_frame_t pad_button(const int button)
 static pl_input_frame_t stick(const float x, const float y)
 {
     pl_input_frame_t frame = keys(-1);
-    frame.stick = (Vector2){ x, y };
+    frame.stick = (Vector2)
+    {
+        x, y
+    }
+    ;
     return frame;
 }
 
@@ -122,11 +164,15 @@ static void test_move(void)
     pl_input_apply(&input, &config, &frame);
     CHECK(input.move.x == -1.0f && input.move.y == 1.0f);
 
-    frame.down[BUTTON_RIGHT] = true;            /* left + right cancel  */
+    frame.down[BUTTON_RIGHT] = true; /* left + right cancel  */
     pl_input_apply(&input, &config, &frame);
     CHECK(input.move.x == 0.0f && input.move.y == 1.0f);
 
-    frame.stick = (Vector2){ 0.4f, 0.0f };      /* stick x wins, y kept */
+    frame.stick = (Vector2)
+    {
+        0.4f, 0.0f
+    }
+    ; /* stick x wins, y kept */
     pl_input_apply(&input, &config, &frame);
     CHECK(input.move.x == 0.4f && input.move.y == 1.0f);
 }
@@ -165,7 +211,7 @@ static void test_device_tracking(void)
     pl_input_apply(&input, &config, &pad_jump);
     CHECK(input.using_gamepad);
     pl_input_apply(&input, &config, &nothing);
-    CHECK(input.using_gamepad);                 /* idle keeps the last  */
+    CHECK(input.using_gamepad); /* idle keeps the last  */
     pl_input_apply(&input, &config, &key_jump);
     CHECK(!input.using_gamepad);
     pl_input_apply(&input, &config, &tilt);
@@ -175,7 +221,8 @@ static void test_device_tracking(void)
 /* A game without direction buttons, and a zero config, are safe. */
 static void test_no_directions(void)
 {
-    const pl_input_config_t bare = {
+    const pl_input_config_t bare =
+    {
         .bindings = bindings,
         .button_count = 1,
         .left = PL_INPUT_NO_BUTTON,
@@ -183,11 +230,12 @@ static void test_no_directions(void)
         .up = PL_INPUT_NO_BUTTON,
         .down = PL_INPUT_NO_BUTTON,
         .stick_menu_threshold = 0.6f,
-    };
+    }
+    ;
     pl_input_t input;
     memset(&input, 0, sizeof(input));
     pl_input_frame_t frame = stick(-0.9f, 0.0f);
-    frame.down[BUTTON_LEFT] = true;             /* outside button_count */
+    frame.down[BUTTON_LEFT] = true; /* outside button_count */
     pl_input_apply(&input, &bare, &frame);
     CHECK(input.move.x == -0.9f);
     CHECK(!input.held[BUTTON_LEFT] && !input.pressed[BUTTON_LEFT]);

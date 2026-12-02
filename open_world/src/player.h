@@ -32,44 +32,47 @@ typedef enum interaction_e
     INTERACTION_EXIT_CAR,
     INTERACTION_CONTACT,
     INTERACTION_SHOP
-} interaction_t;
+}
+interaction_t;
 
 /* One fixed step of one player's controls.  The local player's command is
  * built from the virtual controller and the camera; a co-op client's
  * arrives over the network (netgame.c). */
 typedef struct player_cmd_s
 {
-    bool    active;                       /* false: in a menu, hands off     */
-    Vector2 move;                         /* x right, y forward, -1 .. 1     */
-    float   accelerate;
-    float   brake;
-    bool    held[INPUT_BUTTON_COUNT];
-    bool    pressed[INPUT_BUTTON_COUNT];  /* latched until a step uses them  */
-    int     weapon_slot;                  /* 1..5 picked, else 0             */
-    float   yaw;                          /* camera look                     */
-    float   pitch;
-    Vector3 aim_offset;                   /* camera aim origin - the player  */
+    bool active;  /* false: in a menu, hands off     */
+    Vector2 move; /* x right, y forward, -1 .. 1     */
+    float accelerate;
+    float brake;
+    bool held[INPUT_BUTTON_COUNT];
+    bool pressed[INPUT_BUTTON_COUNT]; /* latched until a step uses them  */
+    int weapon_slot;                  /* 1..5 picked, else 0             */
+    float yaw;                        /* camera look                     */
+    float pitch;
+    Vector3 aim_offset; /* camera aim origin - the player  */
     Vector3 aim_dir;
-    Vector3 view_position;                /* camera, for "is it on screen"   */
+    Vector3 view_position; /* camera, for "is it on screen"   */
     Vector3 view_forward;
-} player_cmd_t;
+}
+player_cmd_t;
 
 /* A seat in the crew.  Slot 0 is whoever runs the world (the host, or the
  * only player offline); co-op clients take the others. */
 typedef struct player_slot_s
 {
-    bool            active;
-    bool            remote;               /* driven by a network client      */
-    int             client;               /* netgame client index            */
+    bool active;
+    bool remote; /* driven by a network client      */
+    int client;  /* netgame client index            */
     entity_handle_t entity;
-    char            name[PLAYER_NAME_LENGTH];
-    Color           color;
-    player_cmd_t    cmd;
-    float           death_timer;          /* > 0 while the death card is up  */
-    bool            owned[WEAPON_COUNT];  /* loadout kept across deaths      */
-    int             ammo[WEAPON_COUNT];
-    float           armor;
-} player_slot_t;
+    char name[PLAYER_NAME_LENGTH];
+    Color color;
+    player_cmd_t cmd;
+    float death_timer;        /* > 0 while the death card is up  */
+    bool owned[WEAPON_COUNT]; /* loadout kept across deaths      */
+    int ammo[WEAPON_COUNT];
+    float armor;
+}
+player_slot_t;
 
 /* Creates the player of `slot` at a spot with that slot's loadout. */
 entity_t *player_spawn(game_t *game, int slot, Vector3 position, float yaw);

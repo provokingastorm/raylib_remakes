@@ -20,14 +20,30 @@
 #include "track.h"
 #include "tracks.h"
 
-static const Color HUD_INK    = { 14, 12, 20, 255 };
-static const Color HUD_PAPER  = { 244, 238, 226, 255 };
-static const Color HUD_MUTED  = { 160, 156, 170, 255 };
-static const Color HUD_GOLD   = { 255, 210, 90, 255 };
+static const Color HUD_INK =
+{
+    14, 12, 20, 255
+}
+;
+static const Color HUD_PAPER =
+{
+    244, 238, 226, 255
+}
+;
+static const Color HUD_MUTED =
+{
+    160, 156, 170, 255
+}
+;
+static const Color HUD_GOLD =
+{
+    255, 210, 90, 255
+}
+;
 
-#define LAP_MAP_LEFT   430.0f
-#define LAP_MAP_RIGHT  850.0f
-#define LAP_MAP_Y      40.0f
+#define LAP_MAP_LEFT 430.0f
+#define LAP_MAP_RIGHT 850.0f
+#define LAP_MAP_Y 40.0f
 
 void hud_format_time(const float seconds, char *const buffer, const int buffer_size)
 {
@@ -72,8 +88,8 @@ static void draw_position(const game_t *const game, const entity_t *const player
         snprintf(text, sizeof(text), "/%d", race->rider_count);
         pl_draw_text_shadowed(text, 98, 22, 20, HUD_MUTED, 2, HUD_INK);
     }
-    const int lap = player->laps_done + 1 > game->track.laps ? game->track.laps
-                                                              : player->laps_done + 1;
+    const int lap =
+        player->laps_done + 1 > game->track.laps ? game->track.laps : player->laps_done + 1;
     snprintf(text, sizeof(text), "LAP %d/%d", lap < 1 ? 1 : lap, game->track.laps);
     pl_draw_text_shadowed(text, 150, 10, 22, HUD_PAPER, 2, HUD_INK);
 
@@ -102,19 +118,49 @@ static void draw_lap_map(const game_t *const game)
     {
         highest = fmaxf(highest, track->heights[cell]);
     }
-    const Color ground = (Color){ 90, 84, 96, 255 };
+    const Color ground = (Color)
+    {
+        90, 84, 96, 255
+    }
+    ;
     for (int sample = 0; sample < samples; ++sample)
     {
         const float x0 = LAP_MAP_LEFT + width * (float)sample / (float)samples;
         const float x1 = LAP_MAP_LEFT + width * (float)(sample + 1) / (float)samples;
         const float h0 = track_height_at(track, track->length * (float)sample / (float)samples);
-        const float h1 = track_height_at(track, track->length * (float)(sample + 1) / (float)samples);
-        render_fill_quad((Vector2){ x0, LAP_MAP_Y - h0 / highest * 16.0f },
-                         (Vector2){ x1, LAP_MAP_Y - h1 / highest * 16.0f },
-                         (Vector2){ x1, LAP_MAP_Y + 2.0f }, (Vector2){ x0, LAP_MAP_Y + 2.0f }, ground);
+        const float h1 =
+            track_height_at(track, track->length * (float)(sample + 1) / (float)samples);
+        render_fill_quad((Vector2)
+        {
+            x0, LAP_MAP_Y - h0 / highest * 16.0f
+        }
+        ,
+                         (Vector2)
+                         {
+                             x1, LAP_MAP_Y - h1 / highest * 16.0f
+                         }
+                         ,
+                         (Vector2)
+                         {
+                             x1, LAP_MAP_Y + 2.0f
+                         }
+                         , (Vector2)
+                         {
+                             x0, LAP_MAP_Y + 2.0f
+                         }
+                         ,
+                         ground);
     }
-    DrawRectangleRec((Rectangle){ LAP_MAP_LEFT, LAP_MAP_Y + 2.0f, width, 2.0f }, HUD_MUTED);
-    DrawRectangleRec((Rectangle){ LAP_MAP_LEFT - 2.0f, LAP_MAP_Y - 22.0f, 3.0f, 28.0f }, HUD_PAPER);
+    DrawRectangleRec((Rectangle)
+    {
+        LAP_MAP_LEFT, LAP_MAP_Y + 2.0f, width, 2.0f
+    }
+    , HUD_MUTED);
+    DrawRectangleRec((Rectangle)
+    {
+        LAP_MAP_LEFT - 2.0f, LAP_MAP_Y - 22.0f, 3.0f, 28.0f
+    }
+    , HUD_PAPER);
 
     /* Riders, player last so it sits on top. */
     const entity_t *player = NULL;
@@ -131,14 +177,35 @@ static void draw_lap_map(const game_t *const game)
             continue;
         }
         const float x = LAP_MAP_LEFT + width * track_lap_fraction(track, fmaxf(rider->x, 0.0f));
-        DrawCircleV((Vector2){ x, LAP_MAP_Y + 10.0f }, 5.0f, roster_get(rider->roster_id)->jersey);
-        DrawCircleLinesV((Vector2){ x, LAP_MAP_Y + 10.0f }, 5.0f, HUD_INK);
+        DrawCircleV((Vector2)
+        {
+            x, LAP_MAP_Y + 10.0f
+        }
+        , 5.0f, roster_get(rider->roster_id)->jersey);
+        DrawCircleLinesV((Vector2)
+        {
+            x, LAP_MAP_Y + 10.0f
+        }
+        , 5.0f, HUD_INK);
     }
     if (player != NULL)
     {
         const float x = LAP_MAP_LEFT + width * track_lap_fraction(track, fmaxf(player->x, 0.0f));
-        render_fill_triangle((Vector2){ x - 8.0f, LAP_MAP_Y + 20.0f }, (Vector2){ x + 8.0f, LAP_MAP_Y + 20.0f },
-                             (Vector2){ x, LAP_MAP_Y + 6.0f }, roster_get(player->roster_id)->jersey);
+        render_fill_triangle(
+            (Vector2)
+            {
+                x - 8.0f, LAP_MAP_Y + 20.0f
+            }
+            , (Vector2)
+            {
+                x + 8.0f, LAP_MAP_Y + 20.0f
+            }
+            ,
+            (Vector2)
+            {
+                x, LAP_MAP_Y + 6.0f
+            }
+            , roster_get(player->roster_id)->jersey);
     }
 }
 
@@ -153,25 +220,57 @@ static void draw_gauges(const game_t *const game, const entity_t *const player)
     const bool warning = player->heat > HEAT_WARNING;
     const bool flash = fmodf(game->time * 6.0f, 1.0f) < 0.5f;
     pl_draw_text_shadowed("HEAT", (int)left, (int)top, 16,
-                          (warning && flash) || stalled ? (Color){ 255, 90, 70, 255 } : HUD_MUTED, 2,
-                          HUD_INK);
+                          (warning && flash) || stalled ? (Color)
+                          {
+                              255, 90, 70, 255
+                          }
+                          : HUD_MUTED,
+                          2, HUD_INK);
     for (int segment = 0; segment < segments; ++segment)
     {
         const float fraction = (float)segment / (float)(segments - 1);
         const Color hot = fraction < 0.5f
-                              ? render_mix((Color){ 90, 210, 110, 255 }, (Color){ 250, 210, 60, 255 },
-                                           fraction * 2.0f)
-                              : render_mix((Color){ 250, 210, 60, 255 }, (Color){ 240, 60, 50, 255 },
-                                           (fraction - 0.5f) * 2.0f);
+                              ? render_mix((Color)
+                              {
+                                  90, 210, 110, 255
+                              }
+                              ,
+                                           (Color)
+                                           {
+                                               250, 210, 60, 255
+                                           }
+                                           , fraction * 2.0f)
+                              : render_mix((Color)
+                              {
+                                  250, 210, 60, 255
+                              }
+                              ,
+                                           (Color)
+                                           {
+                                               240, 60, 50, 255
+                                           }
+                                           , (fraction - 0.5f) * 2.0f);
         const bool lit = player->heat * (float)segments > (float)segment + 0.05f;
-        const Rectangle box = { left + 52.0f + (float)segment * (segment_width + 3.0f), top + 2.0f,
-                                segment_width, 14.0f };
-        DrawRectangleRec(box, lit ? hot : (Color){ 40, 38, 48, 255 });
+        const Rectangle box =
+        {
+            left + 52.0f + (float)segment * (segment_width + 3.0f), top + 2.0f,
+                                segment_width, 14.0f
+                                }
+                                ;
+        DrawRectangleRec(box, lit ? hot : (Color)
+        {
+            40, 38, 48, 255
+        }
+        );
     }
     if (stalled)
     {
         pl_draw_text_shadowed("ENGINE OVERHEATED", (int)left + 52, (int)top + 22, 18,
-                              flash ? (Color){ 255, 90, 70, 255 } : HUD_PAPER, 2, HUD_INK);
+                              flash ? (Color)
+                              {
+                                  255, 90, 70, 255
+                              }
+                              : HUD_PAPER, 2, HUD_INK);
     }
     else
     {
@@ -196,27 +295,64 @@ static void draw_start_lights(const game_t *const game)
         return;
     }
     const float center = (float)VIRTUAL_WIDTH * 0.5f;
-    const Rectangle panel = { center - 120.0f, 120.0f, 240.0f, 84.0f };
-    hud_draw_panel(panel, (Color){ 16, 14, 22, 220 }, (Color){ 90, 86, 100, 255 });
+    const Rectangle panel =
+    {
+        center - 120.0f, 120.0f, 240.0f, 84.0f
+    }
+    ;
+    hud_draw_panel(panel, (Color)
+    {
+        16, 14, 22, 220
+    }
+    , (Color)
+    {
+        90, 86, 100, 255
+    }
+    );
     const int lit = counting ? (int)floorf(race->phase_time) + 1 : 3;
     for (int light = 0; light < 3; ++light)
     {
-        const Vector2 at = { center - 70.0f + (float)light * 70.0f, 162.0f };
-        Color color = (Color){ 50, 30, 30, 255 };
+        const Vector2 at =
+        {
+            center - 70.0f + (float)light * 70.0f, 162.0f
+        }
+        ;
+        Color color = (Color)
+        {
+            50, 30, 30, 255
+        }
+        ;
         if (just_started)
         {
-            color = (Color){ 80, 240, 110, 255 };
+            color = (Color)
+            {
+                80, 240, 110, 255
+            }
+            ;
         }
         else if (light < lit)
         {
-            color = (Color){ 250, 70, 50, 255 };
+            color = (Color)
+            {
+                250, 70, 50, 255
+            }
+            ;
         }
-        DrawCircleV(at, 24.0f, (Color){ 20, 18, 24, 255 });
+        DrawCircleV(at, 24.0f, (Color)
+        {
+            20, 18, 24, 255
+        }
+        );
         DrawCircleV(at, 20.0f, color);
     }
     if (just_started)
     {
-        pl_draw_text_centered("GO!", (int)center, 220, 56, (Color){ 120, 255, 140, 255 }, 4, HUD_INK);
+        pl_draw_text_centered("GO!", (int)center, 220, 56, (Color)
+        {
+            120, 255, 140, 255
+        }
+        , 4,
+                              HUD_INK);
     }
 }
 
@@ -233,12 +369,29 @@ static void draw_intro_card(const game_t *const game)
     tracks_code(race->track_index, code, sizeof(code));
     char title[96];
     snprintf(title, sizeof(title), "%s  %s", code, def != NULL ? def->name : "?");
-    const float fade = race->phase == RACE_PHASE_INTRO ? fminf(1.0f, race->phase_time * 3.0f) : 1.0f;
-    DrawRectangleGradientH(0, 222, VIRTUAL_WIDTH / 2, 78, (Color){ 10, 8, 16, 0 },
-                           render_with_alpha((Color){ 10, 8, 16, 255 }, 0.6f * fade));
+    const float fade =
+        race->phase == RACE_PHASE_INTRO ? fminf(1.0f, race->phase_time * 3.0f) : 1.0f;
+    DrawRectangleGradientH(0, 222, VIRTUAL_WIDTH / 2, 78, (Color)
+    {
+        10, 8, 16, 0
+    }
+    ,
+                           render_with_alpha((Color)
+                           {
+                               10, 8, 16, 255
+                           }
+                           , 0.6f * fade));
     DrawRectangleGradientH(VIRTUAL_WIDTH / 2, 222, VIRTUAL_WIDTH / 2, 78,
-                           render_with_alpha((Color){ 10, 8, 16, 255 }, 0.6f * fade),
-                           (Color){ 10, 8, 16, 0 });
+                           render_with_alpha((Color)
+                           {
+                               10, 8, 16, 255
+                           }
+                           , 0.6f * fade),
+                           (Color)
+                           {
+                               10, 8, 16, 0
+                           }
+                           );
     pl_draw_text_centered(title, VIRTUAL_WIDTH / 2, 230, 34, render_with_alpha(HUD_PAPER, fade), 3,
                           render_with_alpha(HUD_INK, fade));
     char line[96];
@@ -286,8 +439,16 @@ static void draw_finish_banner(const game_t *const game, const entity_t *const p
 void hud_draw(const game_t *const game)
 {
     const entity_t *const player = race_player_const(game);
-    DrawRectangleGradientV(0, 0, VIRTUAL_WIDTH, HUD_HEIGHT + 10, (Color){ 10, 8, 16, 200 },
-                           (Color){ 10, 8, 16, 0 });
+    DrawRectangleGradientV(0, 0, VIRTUAL_WIDTH, HUD_HEIGHT + 10, (Color)
+    {
+        10, 8, 16, 200
+    }
+    ,
+                           (Color)
+                           {
+                               10, 8, 16, 0
+                           }
+                           );
     if (player == NULL)
     {
         return;

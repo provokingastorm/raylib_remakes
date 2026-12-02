@@ -18,17 +18,19 @@
 
 typedef struct stage_record_s
 {
-    bool  cleared;
-    float best_time;        /* seconds, 0 = none                            */
-    int   best_charms;
-} stage_record_t;
+    bool cleared;
+    float best_time; /* seconds, 0 = none                            */
+    int best_charms;
+}
+stage_record_t;
 
 typedef struct save_state_s
 {
     stage_record_t stages[STAGE_COUNT];
-    bool           unlock_all;    /* dev toggle (F2 on the stage select)    */
-    bool           disabled;      /* capture / verify runs never write      */
-} save_state_t;
+    bool unlock_all; /* dev toggle (F2 on the stage select)    */
+    bool disabled;   /* capture / verify runs never write      */
+}
+save_state_t;
 
 void save_load(save_state_t *save);
 void save_write(const save_state_t *save);

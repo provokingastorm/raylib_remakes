@@ -34,17 +34,18 @@
 #include "city.h"
 #include "entity.h"
 
-#define MISSION_MAX_STEPS     8
-#define MISSION_MAX_LINES     6
-#define MISSION_COUNT         7
-#define MISSION_GROUP         5000
+#define MISSION_MAX_STEPS 8
+#define MISSION_MAX_LINES 6
+#define MISSION_COUNT 7
+#define MISSION_GROUP 5000
 
 typedef enum contact_e
 {
     CONTACT_INES = 0,
     CONTACT_TEO,
     CONTACT_COUNT
-} contact_t;
+}
+contact_t;
 
 typedef enum step_kind_e
 {
@@ -55,78 +56,84 @@ typedef enum step_kind_e
     STEP_KILL_BOSS,
     STEP_DESTROY_CARS,
     STEP_SURVIVE
-} step_kind_t;
+}
+step_kind_t;
 
 typedef struct mission_squad_s
 {
-    faction_t   faction;
-    int         count;
-    weapon_id_t weapons[3];        /* cycled through                         */
-    float       spread;            /* meters around the spot                 */
-    bool        use_guard_posts;   /* stand at the spot's guard markers      */
-    bool        boss;              /* the first member is the named target   */
+    faction_t faction;
+    int count;
+    weapon_id_t weapons[3]; /* cycled through                         */
+    float spread;           /* meters around the spot                 */
+    bool use_guard_posts;   /* stand at the spot's guard markers      */
+    bool boss;              /* the first member is the named target   */
     const char *boss_name;
-    bool        armored;
-    bool        hostile_now;       /* attack on spawn, not on sight          */
-} mission_squad_t;
+    bool armored;
+    bool hostile_now; /* attack on spawn, not on sight          */
+}
+mission_squad_t;
 
 typedef struct mission_step_s
 {
-    step_kind_t     kind;
-    const char     *objective;
-    spot_t          spot;
-    float           radius;
-    float           time_limit;     /* 0 = none                               */
-    vehicle_model_t car_model;      /* ENTER_CAR / DESTROY_CARS               */
-    int             count;          /* DESTROY_CARS: how many; SURVIVE: waves */
-    float           seconds;        /* SURVIVE                                */
-    mission_squad_t squad;          /* CLEAR / KILL_BOSS / guards / waves     */
-    bool            squad_on_start; /* spawn `squad` when the step begins     */
-    district_t      district;       /* DESTROY_CARS                           */
-    faction_t       chasers;        /* DELIVER: a gang car gives chase        */
-} mission_step_t;
+    step_kind_t kind;
+    const char *objective;
+    spot_t spot;
+    float radius;
+    float time_limit;          /* 0 = none                               */
+    vehicle_model_t car_model; /* ENTER_CAR / DESTROY_CARS               */
+    int count;                 /* DESTROY_CARS: how many; SURVIVE: waves */
+    float seconds;             /* SURVIVE                                */
+    mission_squad_t squad;     /* CLEAR / KILL_BOSS / guards / waves     */
+    bool squad_on_start;       /* spawn `squad` when the step begins     */
+    district_t district;       /* DESTROY_CARS                           */
+    faction_t chasers;         /* DELIVER: a gang car gives chase        */
+}
+mission_step_t;
 
 typedef struct mission_def_s
 {
-    const char    *title;
-    contact_t      contact;
-    int            reward;
-    const char    *speaker;
-    const char    *lines[MISSION_MAX_LINES];
-    const char    *outro;
-    int            step_count;
+    const char *title;
+    contact_t contact;
+    int reward;
+    const char *speaker;
+    const char *lines[MISSION_MAX_LINES];
+    const char *outro;
+    int step_count;
     mission_step_t steps[MISSION_MAX_STEPS];
-} mission_def_t;
+}
+mission_def_t;
 
 typedef enum mission_phase_e
 {
-    MISSION_PHASE_IDLE = 0,       /* free roam, contacts waiting            */
-    MISSION_PHASE_BRIEFING,       /* dialogue lines                         */
+    MISSION_PHASE_IDLE = 0, /* free roam, contacts waiting            */
+    MISSION_PHASE_BRIEFING, /* dialogue lines                         */
     MISSION_PHASE_RUNNING,
-    MISSION_PHASE_PASSED,         /* banner, then idle                      */
+    MISSION_PHASE_PASSED, /* banner, then idle                      */
     MISSION_PHASE_FAILED
-} mission_phase_t;
+}
+mission_phase_t;
 
 typedef struct mission_state_s
 {
     mission_phase_t phase;
-    int             active;          /* mission index, -1 = none             */
-    int             step;
-    float           step_time;       /* seconds into the step                */
-    float           phase_time;
-    int             dialogue_line;   /* -1 = no dialogue on screen           */
-    float           dialogue_time;
-    entity_handle_t car;             /* ENTER_CAR / DELIVER                  */
+    int active; /* mission index, -1 = none             */
+    int step;
+    float step_time; /* seconds into the step                */
+    float phase_time;
+    int dialogue_line; /* -1 = no dialogue on screen           */
+    float dialogue_time;
+    entity_handle_t car; /* ENTER_CAR / DELIVER                  */
     entity_handle_t boss;
-    int             cars_destroyed;
-    int             cars_total;
-    int             waves_sent;
-    float           wave_timer;
-    const char     *fail_reason;
-    int             group;           /* id on spawned entities               */
-    bool            step_started;
-    int             alive_count;     /* crew left standing (for the HUD)     */
-} mission_state_t;
+    int cars_destroyed;
+    int cars_total;
+    int waves_sent;
+    float wave_timer;
+    const char *fail_reason;
+    int group; /* id on spawned entities               */
+    bool step_started;
+    int alive_count; /* crew left standing (for the HUD)     */
+}
+mission_state_t;
 
 /* ---- Data (missions.c) ---------------------------------------------------- */
 

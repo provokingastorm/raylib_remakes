@@ -41,7 +41,8 @@ typedef enum input_device_e
     INPUT_DEVICE_GAMEPAD_2,
     INPUT_DEVICE_GAMEPAD_3,
     INPUT_DEVICE_COUNT
-} input_device_t;
+}
+input_device_t;
 
 typedef enum input_button_e
 {
@@ -50,29 +51,32 @@ typedef enum input_button_e
     INPUT_BUTTON_SPECIAL,
     INPUT_BUTTON_DODGE,
     INPUT_BUTTON_START,
-    INPUT_BUTTON_LEFT,      /* digital directions, used by menus            */
+    INPUT_BUTTON_LEFT, /* digital directions, used by menus            */
     INPUT_BUTTON_RIGHT,
     INPUT_BUTTON_UP,
     INPUT_BUTTON_DOWN,
     INPUT_BUTTON_COUNT
-} input_button_t;
+}
+input_button_t;
 
 /* The virtual pad of one device. */
 typedef struct input_pad_s
 {
-    bool    connected;
-    Vector2 move;                         /* -1 .. 1 on both axes            */
-    bool    held[INPUT_BUTTON_COUNT];
-    bool    pressed[INPUT_BUTTON_COUNT];  /* latched until input_end_step    */
-    bool    run;                          /* double tapped and still held    */
-    int     last_tap_direction;           /* -1 / +1 of the last x tap       */
-    double  last_tap_time;
-} input_pad_t;
+    bool connected;
+    Vector2 move; /* -1 .. 1 on both axes            */
+    bool held[INPUT_BUTTON_COUNT];
+    bool pressed[INPUT_BUTTON_COUNT]; /* latched until input_end_step    */
+    bool run;                         /* double tapped and still held    */
+    int last_tap_direction;           /* -1 / +1 of the last x tap       */
+    double last_tap_time;
+}
+input_pad_t;
 
 typedef struct input_state_s
 {
     input_pad_t pads[INPUT_DEVICE_COUNT];
-} input_state_t;
+}
+input_state_t;
 
 /* Reads every device.  Call once per rendered frame. */
 void input_poll(game_t *game);
@@ -80,10 +84,8 @@ void input_poll(game_t *game);
 /* Clears latched presses.  Call after each simulation step. */
 void input_end_step(game_t *game);
 
-bool input_pressed(const game_t *game, input_device_t device,
-                   input_button_t button);
-bool input_held(const game_t *game, input_device_t device,
-                input_button_t button);
+bool input_pressed(const game_t *game, input_device_t device, input_button_t button);
+bool input_held(const game_t *game, input_device_t device, input_button_t button);
 
 /* Returns the first device that pressed `button` this step, or
  * INPUT_DEVICE_NONE. */

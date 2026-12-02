@@ -9,39 +9,142 @@
 
 #include "game.h"
 
-#define STICK_DEADZONE        0.25f
-#define STICK_MENU_THRESHOLD  0.60f
-#define TRIGGER_THRESHOLD     0.40f   /* a firm pull on the right trigger */
+#define STICK_DEADZONE 0.25f
+#define STICK_MENU_THRESHOLD 0.60f
+#define TRIGGER_THRESHOLD 0.40f /* a firm pull on the right trigger */
 
 /* Fails to compile if the game outgrows petelib's button limit. */
 typedef char input_button_count_fits[(INPUT_BUTTON_COUNT <= PL_INPUT_MAX_BUTTONS) ? 1 : -1];
 
-static const pl_input_binding_t bindings[INPUT_BUTTON_COUNT] = {
-    [INPUT_BUTTON_THROTTLE] = { .keys = { KEY_Z, KEY_J, KEY_SPACE },
-                                .pad_buttons = { GAMEPAD_BUTTON_RIGHT_FACE_DOWN },
+static const pl_input_binding_t bindings[INPUT_BUTTON_COUNT] =
+{
+    [INPUT_BUTTON_THROTTLE] =
+    {
+        .keys =
+        {
+            KEY_Z, KEY_J, KEY_SPACE
+        }
+        ,
+                                .pad_buttons =
+                                {
+                                    GAMEPAD_BUTTON_RIGHT_FACE_DOWN
+                                }
+                                ,
                                 .pad_axis = GAMEPAD_AXIS_RIGHT_TRIGGER,
-                                .pad_axis_threshold = TRIGGER_THRESHOLD },
-    [INPUT_BUTTON_TURBO] = { .keys = { KEY_X, KEY_K, KEY_LEFT_SHIFT },
-                             .pad_buttons = { GAMEPAD_BUTTON_RIGHT_FACE_LEFT,
-                                              GAMEPAD_BUTTON_RIGHT_TRIGGER_1 } },
-    [INPUT_BUTTON_PAUSE] = { .keys = { KEY_ESCAPE, KEY_P },
-                             .pad_buttons = { GAMEPAD_BUTTON_MIDDLE_RIGHT } },
-    [INPUT_BUTTON_CONFIRM] = { .keys = { KEY_ENTER, KEY_SPACE, KEY_Z, KEY_J },
-                               .pad_buttons = { GAMEPAD_BUTTON_RIGHT_FACE_DOWN,
-                                                GAMEPAD_BUTTON_MIDDLE_RIGHT } },
-    [INPUT_BUTTON_BACK] = { .keys = { KEY_ESCAPE, KEY_BACKSPACE },
-                            .pad_buttons = { GAMEPAD_BUTTON_RIGHT_FACE_RIGHT } },
-    [INPUT_BUTTON_LEFT] = { .keys = { KEY_LEFT, KEY_A },
-                            .pad_buttons = { GAMEPAD_BUTTON_LEFT_FACE_LEFT } },
-    [INPUT_BUTTON_RIGHT] = { .keys = { KEY_RIGHT, KEY_D },
-                             .pad_buttons = { GAMEPAD_BUTTON_LEFT_FACE_RIGHT } },
-    [INPUT_BUTTON_UP] = { .keys = { KEY_UP, KEY_W },
-                          .pad_buttons = { GAMEPAD_BUTTON_LEFT_FACE_UP } },
-    [INPUT_BUTTON_DOWN] = { .keys = { KEY_DOWN, KEY_S },
-                            .pad_buttons = { GAMEPAD_BUTTON_LEFT_FACE_DOWN } },
-};
+                                .pad_axis_threshold = TRIGGER_THRESHOLD
+                                }
+                                ,
+    [INPUT_BUTTON_TURBO] =
+    {
+        .keys =
+        {
+            KEY_X, KEY_K, KEY_LEFT_SHIFT
+        }
+        ,
+                             .pad_buttons =
+                             {
+                                 GAMEPAD_BUTTON_RIGHT_FACE_LEFT,
+                                              GAMEPAD_BUTTON_RIGHT_TRIGGER_1
+                                              }
+                                              }
+                                              ,
+    [INPUT_BUTTON_PAUSE] =
+    {
+        .keys =
+        {
+            KEY_ESCAPE, KEY_P
+        }
+        ,
+                             .pad_buttons =
+                             {
+                                 GAMEPAD_BUTTON_MIDDLE_RIGHT
+                             }
+                             }
+                             ,
+    [INPUT_BUTTON_CONFIRM] =
+    {
+        .keys =
+        {
+            KEY_ENTER, KEY_SPACE, KEY_Z, KEY_J
+        }
+        ,
+                               .pad_buttons =
+                               {
+                                   GAMEPAD_BUTTON_RIGHT_FACE_DOWN,
+                                                GAMEPAD_BUTTON_MIDDLE_RIGHT
+                                                }
+                                                }
+                                                ,
+    [INPUT_BUTTON_BACK] =
+    {
+        .keys =
+        {
+            KEY_ESCAPE, KEY_BACKSPACE
+        }
+        ,
+                            .pad_buttons =
+                            {
+                                GAMEPAD_BUTTON_RIGHT_FACE_RIGHT
+                            }
+                            }
+                            ,
+    [INPUT_BUTTON_LEFT] =
+    {
+        .keys =
+        {
+            KEY_LEFT, KEY_A
+        }
+        ,
+                            .pad_buttons =
+                            {
+                                GAMEPAD_BUTTON_LEFT_FACE_LEFT
+                            }
+                            }
+                            ,
+    [INPUT_BUTTON_RIGHT] =
+    {
+        .keys =
+        {
+            KEY_RIGHT, KEY_D
+        }
+        ,
+                             .pad_buttons =
+                             {
+                                 GAMEPAD_BUTTON_LEFT_FACE_RIGHT
+                             }
+                             }
+                             ,
+    [INPUT_BUTTON_UP] =
+    {
+        .keys =
+        {
+            KEY_UP, KEY_W
+        }
+        ,
+                          .pad_buttons =
+                          {
+                              GAMEPAD_BUTTON_LEFT_FACE_UP
+                          }
+                          }
+                          ,
+    [INPUT_BUTTON_DOWN] =
+    {
+        .keys =
+        {
+            KEY_DOWN, KEY_S
+        }
+        ,
+                            .pad_buttons =
+                            {
+                                GAMEPAD_BUTTON_LEFT_FACE_DOWN
+                            }
+                            }
+                            ,
+}
+;
 
-static const pl_input_config_t config = {
+static const pl_input_config_t config =
+{
     .bindings = bindings,
     .button_count = INPUT_BUTTON_COUNT,
     .left = INPUT_BUTTON_LEFT,
@@ -50,7 +153,8 @@ static const pl_input_config_t config = {
     .down = INPUT_BUTTON_DOWN,
     .stick_deadzone = STICK_DEADZONE,
     .stick_menu_threshold = STICK_MENU_THRESHOLD,
-};
+}
+;
 
 void input_poll(game_t *const game)
 {

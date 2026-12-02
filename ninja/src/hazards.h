@@ -23,8 +23,8 @@
 void hazards_spawn_blade(game_t *game, int tile_x, int tile_y, bool vertical);
 
 /* Launches an arrow or shuriken. */
-entity_t *hazards_spawn_projectile(game_t *game, projectile_type_t type,
-                                   Vector2 position, Vector2 velocity);
+entity_t *hazards_spawn_projectile(game_t *game, projectile_type_t type, Vector2 position,
+                                   Vector2 velocity);
 
 /* Fires traps, moves blades and projectiles, kills the courier on contact. */
 void hazards_update(game_t *game, float delta_seconds);

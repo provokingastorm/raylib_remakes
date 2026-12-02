@@ -18,8 +18,8 @@
 #include "entity.h"
 
 /* One particle; returns NULL when the pool is full. */
-entity_t *particles_spawn(game_t *game, particle_type_t type, Vector2 position,
-                          Vector2 velocity, Color color, float size, float lifetime);
+entity_t *particles_spawn(game_t *game, particle_type_t type, Vector2 position, Vector2 velocity,
+                          Color color, float size, float lifetime);
 
 /* ---- Bundles ------------------------------------------------------------ */
 

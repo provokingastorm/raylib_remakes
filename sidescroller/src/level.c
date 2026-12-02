@@ -25,17 +25,18 @@
 #include "game.h"
 #include "items.h"
 
-#define BOSS_BANNER_SECONDS        2.6f
-#define COOP_EXTRA_FIRST_DELAY     1.2f
-#define COOP_EXTRA_INTERVAL        1.6f
-#define COOP_HEALTH_SCALE          0.35f
-#define COOP_BOSS_HEALTH_SCALE     0.50f
+#define BOSS_BANNER_SECONDS 2.6f
+#define COOP_EXTRA_FIRST_DELAY 1.2f
+#define COOP_EXTRA_INTERVAL 1.6f
+#define COOP_HEALTH_SCALE 0.35f
+#define COOP_BOSS_HEALTH_SCALE 0.50f
 
 /* ========================================================================== */
 /* Stage table                                                                */
 /* ========================================================================== */
 
-static const stage_def_t stage_defs[STAGE_COUNT] = {
+static const stage_def_t stage_defs[STAGE_COUNT] =
+{
     /* ---- Stage 1 -------------------------------------------------------- */
     {
         .name = "HARBOR DOCKS",
@@ -43,46 +44,143 @@ static const stage_def_t stage_defs[STAGE_COUNT] = {
         .theme = STAGE_THEME_DOCKS,
         .length = 3000.0f,
         .wave_count = 5,
-        .waves = {
-            { .lock_x = 0.0f, .spawn_count = 3, .spawns = {
-                { ENEMY_PUNK, SPAWN_SIDE_RIGHT, 0.30f, 1.0f, 0.0f },
-                { ENEMY_PUNK, SPAWN_SIDE_RIGHT, 0.75f, 1.8f, 0.0f },
-                { ENEMY_PUNK, SPAWN_SIDE_LEFT,  0.50f, 4.0f, 0.0f },
-            } },
-            { .lock_x = 560.0f, .spawn_count = 4, .spawns = {
-                { ENEMY_PUNK,   SPAWN_SIDE_RIGHT, 0.20f, 0.0f, 0.0f },
-                { ENEMY_TOSSER, SPAWN_SIDE_RIGHT, 0.85f, 0.6f, 0.0f },
-                { ENEMY_PUNK,   SPAWN_SIDE_LEFT,  0.60f, 1.8f, 0.0f },
-                { ENEMY_PUNK,   SPAWN_SIDE_RIGHT, 0.50f, 3.5f, 0.0f },
-            } },
-            { .lock_x = 1150.0f, .spawn_count = 5, .spawns = {
-                { ENEMY_SLASHER, SPAWN_SIDE_RIGHT, 0.30f, 0.0f, 0.0f },
-                { ENEMY_PUNK,    SPAWN_SIDE_DROP,  0.60f, 0.8f, 0.70f },
-                { ENEMY_SLASHER, SPAWN_SIDE_LEFT,  0.70f, 2.2f, 0.0f },
-                { ENEMY_PUNK,    SPAWN_SIDE_RIGHT, 0.50f, 3.2f, 0.0f },
-                { ENEMY_TOSSER,  SPAWN_SIDE_RIGHT, 0.90f, 4.5f, 0.0f },
-            } },
-            { .lock_x = 1760.0f, .spawn_count = 3, .spawns = {
-                { ENEMY_BRUTE, SPAWN_SIDE_RIGHT, 0.50f, 0.0f, 0.0f },
-                { ENEMY_PUNK,  SPAWN_SIDE_LEFT,  0.25f, 1.2f, 0.0f },
-                { ENEMY_PUNK,  SPAWN_SIDE_RIGHT, 0.80f, 2.8f, 0.0f },
-            } },
-            { .lock_x = 2360.0f, .spawn_count = 3, .spawns = {
-                { ENEMY_BOSS_DOCKS, SPAWN_SIDE_RIGHT, 0.50f, 0.6f, 0.0f },
-                { ENEMY_PUNK,       SPAWN_SIDE_LEFT,  0.30f, 5.0f, 0.0f },
-                { ENEMY_PUNK,       SPAWN_SIDE_LEFT,  0.80f, 9.0f, 0.0f },
-            } },
-        },
+        .waves =
+        {
+            {
+                .lock_x = 0.0f, .spawn_count = 3, .spawns =
+                {
+                {
+                    ENEMY_PUNK, SPAWN_SIDE_RIGHT, 0.30f, 1.0f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_PUNK, SPAWN_SIDE_RIGHT, 0.75f, 1.8f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_PUNK, SPAWN_SIDE_LEFT,  0.50f, 4.0f, 0.0f
+                }
+                ,
+            }
+            }
+            ,
+            {
+                .lock_x = 560.0f, .spawn_count = 4, .spawns =
+                {
+                {
+                    ENEMY_PUNK,   SPAWN_SIDE_RIGHT, 0.20f, 0.0f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_TOSSER, SPAWN_SIDE_RIGHT, 0.85f, 0.6f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_PUNK,   SPAWN_SIDE_LEFT,  0.60f, 1.8f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_PUNK,   SPAWN_SIDE_RIGHT, 0.50f, 3.5f, 0.0f
+                }
+                ,
+            }
+            }
+            ,
+            {
+                .lock_x = 1150.0f, .spawn_count = 5, .spawns =
+                {
+                {
+                    ENEMY_SLASHER, SPAWN_SIDE_RIGHT, 0.30f, 0.0f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_PUNK,    SPAWN_SIDE_DROP,  0.60f, 0.8f, 0.70f
+                }
+                ,
+                {
+                    ENEMY_SLASHER, SPAWN_SIDE_LEFT,  0.70f, 2.2f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_PUNK,    SPAWN_SIDE_RIGHT, 0.50f, 3.2f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_TOSSER,  SPAWN_SIDE_RIGHT, 0.90f, 4.5f, 0.0f
+                }
+                ,
+            }
+            }
+            ,
+            {
+                .lock_x = 1760.0f, .spawn_count = 3, .spawns =
+                {
+                {
+                    ENEMY_BRUTE, SPAWN_SIDE_RIGHT, 0.50f, 0.0f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_PUNK,  SPAWN_SIDE_LEFT,  0.25f, 1.2f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_PUNK,  SPAWN_SIDE_RIGHT, 0.80f, 2.8f, 0.0f
+                }
+                ,
+            }
+            }
+            ,
+            {
+                .lock_x = 2360.0f, .spawn_count = 3, .spawns =
+                {
+                {
+                    ENEMY_BOSS_DOCKS, SPAWN_SIDE_RIGHT, 0.50f, 0.6f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_PUNK,       SPAWN_SIDE_LEFT,  0.30f, 5.0f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_PUNK,       SPAWN_SIDE_LEFT,  0.80f, 9.0f, 0.0f
+                }
+                ,
+            }
+            }
+            ,
+        }
+        ,
         .prop_count = 6,
-        .props = {
-            { PROP_CRATE,     420.0f,  0.25f, PICKUP_SODA },
-            { PROP_BARREL,    900.0f,  0.80f, PICKUP_COIN },
-            { PROP_CRATE,     1420.0f, 0.20f, PICKUP_NOODLES },
-            { PROP_TRASH_CAN, 1620.0f, 0.85f, PICKUP_BATTERY },
-            { PROP_BARREL,    2100.0f, 0.30f, PICKUP_SODA },
-            { PROP_CRATE,     2260.0f, 0.75f, PICKUP_COIN },
-        },
-    },
+        .props =
+        {
+            {
+                PROP_CRATE,     420.0f,  0.25f, PICKUP_SODA
+            }
+            ,
+            {
+                PROP_BARREL,    900.0f,  0.80f, PICKUP_COIN
+            }
+            ,
+            {
+                PROP_CRATE,     1420.0f, 0.20f, PICKUP_NOODLES
+            }
+            ,
+            {
+                PROP_TRASH_CAN, 1620.0f, 0.85f, PICKUP_BATTERY
+            }
+            ,
+            {
+                PROP_BARREL,    2100.0f, 0.30f, PICKUP_SODA
+            }
+            ,
+            {
+                PROP_CRATE,     2260.0f, 0.75f, PICKUP_COIN
+            }
+            ,
+        }
+        ,
+    }
+    ,
 
     /* ---- Stage 2 -------------------------------------------------------- */
     {
@@ -91,47 +189,147 @@ static const stage_def_t stage_defs[STAGE_COUNT] = {
         .theme = STAGE_THEME_MARKET,
         .length = 3400.0f,
         .wave_count = 5,
-        .waves = {
-            { .lock_x = 300.0f, .spawn_count = 4, .spawns = {
-                { ENEMY_SLASHER, SPAWN_SIDE_RIGHT, 0.30f, 0.0f, 0.0f },
-                { ENEMY_PUNK,    SPAWN_SIDE_RIGHT, 0.70f, 0.6f, 0.0f },
-                { ENEMY_TOSSER,  SPAWN_SIDE_LEFT,  0.50f, 2.0f, 0.0f },
-                { ENEMY_PUNK,    SPAWN_SIDE_RIGHT, 0.50f, 3.2f, 0.0f },
-            } },
-            { .lock_x = 900.0f, .spawn_count = 5, .spawns = {
-                { ENEMY_PUNK,    SPAWN_SIDE_DROP,  0.40f, 0.0f, 0.30f },
-                { ENEMY_PUNK,    SPAWN_SIDE_DROP,  0.70f, 0.3f, 0.70f },
-                { ENEMY_SLASHER, SPAWN_SIDE_RIGHT, 0.50f, 1.6f, 0.0f },
-                { ENEMY_TOSSER,  SPAWN_SIDE_RIGHT, 0.90f, 2.6f, 0.0f },
-                { ENEMY_SLASHER, SPAWN_SIDE_LEFT,  0.20f, 3.6f, 0.0f },
-            } },
-            { .lock_x = 1500.0f, .spawn_count = 4, .spawns = {
-                { ENEMY_BRUTE,  SPAWN_SIDE_LEFT,  0.50f, 0.0f, 0.0f },
-                { ENEMY_TOSSER, SPAWN_SIDE_RIGHT, 0.20f, 1.0f, 0.0f },
-                { ENEMY_TOSSER, SPAWN_SIDE_RIGHT, 0.80f, 2.0f, 0.0f },
-                { ENEMY_PUNK,   SPAWN_SIDE_RIGHT, 0.50f, 3.5f, 0.0f },
-            } },
-            { .lock_x = 2100.0f, .spawn_count = 5, .spawns = {
-                { ENEMY_SLASHER, SPAWN_SIDE_RIGHT, 0.20f, 0.0f, 0.0f },
-                { ENEMY_SLASHER, SPAWN_SIDE_RIGHT, 0.80f, 0.4f, 0.0f },
-                { ENEMY_SLASHER, SPAWN_SIDE_LEFT,  0.50f, 1.2f, 0.0f },
-                { ENEMY_PUNK,    SPAWN_SIDE_LEFT,  0.30f, 2.5f, 0.0f },
-                { ENEMY_BRUTE,   SPAWN_SIDE_RIGHT, 0.60f, 4.0f, 0.0f },
-            } },
-            { .lock_x = 2760.0f, .spawn_count = 1, .spawns = {
-                { ENEMY_BOSS_MARKET, SPAWN_SIDE_RIGHT, 0.50f, 0.6f, 0.0f },
-            } },
-        },
+        .waves =
+        {
+            {
+                .lock_x = 300.0f, .spawn_count = 4, .spawns =
+                {
+                {
+                    ENEMY_SLASHER, SPAWN_SIDE_RIGHT, 0.30f, 0.0f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_PUNK,    SPAWN_SIDE_RIGHT, 0.70f, 0.6f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_TOSSER,  SPAWN_SIDE_LEFT,  0.50f, 2.0f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_PUNK,    SPAWN_SIDE_RIGHT, 0.50f, 3.2f, 0.0f
+                }
+                ,
+            }
+            }
+            ,
+            {
+                .lock_x = 900.0f, .spawn_count = 5, .spawns =
+                {
+                {
+                    ENEMY_PUNK,    SPAWN_SIDE_DROP,  0.40f, 0.0f, 0.30f
+                }
+                ,
+                {
+                    ENEMY_PUNK,    SPAWN_SIDE_DROP,  0.70f, 0.3f, 0.70f
+                }
+                ,
+                {
+                    ENEMY_SLASHER, SPAWN_SIDE_RIGHT, 0.50f, 1.6f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_TOSSER,  SPAWN_SIDE_RIGHT, 0.90f, 2.6f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_SLASHER, SPAWN_SIDE_LEFT,  0.20f, 3.6f, 0.0f
+                }
+                ,
+            }
+            }
+            ,
+            {
+                .lock_x = 1500.0f, .spawn_count = 4, .spawns =
+                {
+                {
+                    ENEMY_BRUTE,  SPAWN_SIDE_LEFT,  0.50f, 0.0f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_TOSSER, SPAWN_SIDE_RIGHT, 0.20f, 1.0f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_TOSSER, SPAWN_SIDE_RIGHT, 0.80f, 2.0f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_PUNK,   SPAWN_SIDE_RIGHT, 0.50f, 3.5f, 0.0f
+                }
+                ,
+            }
+            }
+            ,
+            {
+                .lock_x = 2100.0f, .spawn_count = 5, .spawns =
+                {
+                {
+                    ENEMY_SLASHER, SPAWN_SIDE_RIGHT, 0.20f, 0.0f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_SLASHER, SPAWN_SIDE_RIGHT, 0.80f, 0.4f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_SLASHER, SPAWN_SIDE_LEFT,  0.50f, 1.2f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_PUNK,    SPAWN_SIDE_LEFT,  0.30f, 2.5f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_BRUTE,   SPAWN_SIDE_RIGHT, 0.60f, 4.0f, 0.0f
+                }
+                ,
+            }
+            }
+            ,
+            {
+                .lock_x = 2760.0f, .spawn_count = 1, .spawns =
+                {
+                {
+                    ENEMY_BOSS_MARKET, SPAWN_SIDE_RIGHT, 0.50f, 0.6f, 0.0f
+                }
+                ,
+            }
+            }
+            ,
+        }
+        ,
         .prop_count = 6,
-        .props = {
-            { PROP_CRATE,     520.0f,  0.80f, PICKUP_COIN },
-            { PROP_TRASH_CAN, 720.0f,  0.20f, PICKUP_SODA },
-            { PROP_BARREL,    1260.0f, 0.50f, PICKUP_NOODLES },
-            { PROP_CRATE,     1820.0f, 0.85f, PICKUP_BATTERY },
-            { PROP_TRASH_CAN, 2420.0f, 0.30f, PICKUP_SODA },
-            { PROP_CRATE,     2620.0f, 0.70f, PICKUP_EXTRA_LIFE },
-        },
-    },
+        .props =
+        {
+            {
+                PROP_CRATE,     520.0f,  0.80f, PICKUP_COIN
+            }
+            ,
+            {
+                PROP_TRASH_CAN, 720.0f,  0.20f, PICKUP_SODA
+            }
+            ,
+            {
+                PROP_BARREL,    1260.0f, 0.50f, PICKUP_NOODLES
+            }
+            ,
+            {
+                PROP_CRATE,     1820.0f, 0.85f, PICKUP_BATTERY
+            }
+            ,
+            {
+                PROP_TRASH_CAN, 2420.0f, 0.30f, PICKUP_SODA
+            }
+            ,
+            {
+                PROP_CRATE,     2620.0f, 0.70f, PICKUP_EXTRA_LIFE
+            }
+            ,
+        }
+        ,
+    }
+    ,
 
     /* ---- Stage 3 -------------------------------------------------------- */
     {
@@ -140,55 +338,175 @@ static const stage_def_t stage_defs[STAGE_COUNT] = {
         .theme = STAGE_THEME_ROOFTOPS,
         .length = 3800.0f,
         .wave_count = 6,
-        .waves = {
-            { .lock_x = 200.0f, .spawn_count = 4, .spawns = {
-                { ENEMY_PUNK,    SPAWN_SIDE_RIGHT, 0.20f, 0.0f, 0.0f },
-                { ENEMY_PUNK,    SPAWN_SIDE_RIGHT, 0.80f, 0.5f, 0.0f },
-                { ENEMY_TOSSER,  SPAWN_SIDE_RIGHT, 0.50f, 1.5f, 0.0f },
-                { ENEMY_SLASHER, SPAWN_SIDE_LEFT,  0.50f, 2.5f, 0.0f },
-            } },
-            { .lock_x = 800.0f, .spawn_count = 4, .spawns = {
-                { ENEMY_BRUTE,   SPAWN_SIDE_RIGHT, 0.40f, 0.0f, 0.0f },
-                { ENEMY_SLASHER, SPAWN_SIDE_DROP,  0.70f, 1.0f, 0.50f },
-                { ENEMY_PUNK,    SPAWN_SIDE_LEFT,  0.20f, 2.0f, 0.0f },
-                { ENEMY_TOSSER,  SPAWN_SIDE_RIGHT, 0.90f, 3.0f, 0.0f },
-            } },
-            { .lock_x = 1400.0f, .spawn_count = 6, .spawns = {
-                { ENEMY_PUNK,    SPAWN_SIDE_DROP,  0.30f, 0.0f, 0.20f },
-                { ENEMY_PUNK,    SPAWN_SIDE_DROP,  0.60f, 0.2f, 0.50f },
-                { ENEMY_PUNK,    SPAWN_SIDE_DROP,  0.90f, 0.4f, 0.80f },
-                { ENEMY_SLASHER, SPAWN_SIDE_RIGHT, 0.50f, 2.0f, 0.0f },
-                { ENEMY_SLASHER, SPAWN_SIDE_LEFT,  0.50f, 3.0f, 0.0f },
-                { ENEMY_TOSSER,  SPAWN_SIDE_RIGHT, 0.20f, 4.0f, 0.0f },
-            } },
-            { .lock_x = 2050.0f, .spawn_count = 3, .spawns = {
-                { ENEMY_BRUTE,  SPAWN_SIDE_LEFT,  0.30f, 0.0f, 0.0f },
-                { ENEMY_BRUTE,  SPAWN_SIDE_RIGHT, 0.70f, 0.5f, 0.0f },
-                { ENEMY_TOSSER, SPAWN_SIDE_RIGHT, 0.50f, 2.5f, 0.0f },
-            } },
-            { .lock_x = 2600.0f, .spawn_count = 6, .spawns = {
-                { ENEMY_SLASHER, SPAWN_SIDE_RIGHT, 0.20f, 0.0f, 0.0f },
-                { ENEMY_TOSSER,  SPAWN_SIDE_RIGHT, 0.80f, 0.5f, 0.0f },
-                { ENEMY_PUNK,    SPAWN_SIDE_LEFT,  0.50f, 1.5f, 0.0f },
-                { ENEMY_SLASHER, SPAWN_SIDE_DROP,  0.50f, 2.5f, 0.60f },
-                { ENEMY_PUNK,    SPAWN_SIDE_RIGHT, 0.40f, 3.5f, 0.0f },
-                { ENEMY_TOSSER,  SPAWN_SIDE_LEFT,  0.90f, 4.5f, 0.0f },
-            } },
-            { .lock_x = 3160.0f, .spawn_count = 1, .spawns = {
-                { ENEMY_BOSS_KINGPIN, SPAWN_SIDE_RIGHT, 0.50f, 0.6f, 0.0f },
-            } },
-        },
+        .waves =
+        {
+            {
+                .lock_x = 200.0f, .spawn_count = 4, .spawns =
+                {
+                {
+                    ENEMY_PUNK,    SPAWN_SIDE_RIGHT, 0.20f, 0.0f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_PUNK,    SPAWN_SIDE_RIGHT, 0.80f, 0.5f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_TOSSER,  SPAWN_SIDE_RIGHT, 0.50f, 1.5f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_SLASHER, SPAWN_SIDE_LEFT,  0.50f, 2.5f, 0.0f
+                }
+                ,
+            }
+            }
+            ,
+            {
+                .lock_x = 800.0f, .spawn_count = 4, .spawns =
+                {
+                {
+                    ENEMY_BRUTE,   SPAWN_SIDE_RIGHT, 0.40f, 0.0f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_SLASHER, SPAWN_SIDE_DROP,  0.70f, 1.0f, 0.50f
+                }
+                ,
+                {
+                    ENEMY_PUNK,    SPAWN_SIDE_LEFT,  0.20f, 2.0f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_TOSSER,  SPAWN_SIDE_RIGHT, 0.90f, 3.0f, 0.0f
+                }
+                ,
+            }
+            }
+            ,
+            {
+                .lock_x = 1400.0f, .spawn_count = 6, .spawns =
+                {
+                {
+                    ENEMY_PUNK,    SPAWN_SIDE_DROP,  0.30f, 0.0f, 0.20f
+                }
+                ,
+                {
+                    ENEMY_PUNK,    SPAWN_SIDE_DROP,  0.60f, 0.2f, 0.50f
+                }
+                ,
+                {
+                    ENEMY_PUNK,    SPAWN_SIDE_DROP,  0.90f, 0.4f, 0.80f
+                }
+                ,
+                {
+                    ENEMY_SLASHER, SPAWN_SIDE_RIGHT, 0.50f, 2.0f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_SLASHER, SPAWN_SIDE_LEFT,  0.50f, 3.0f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_TOSSER,  SPAWN_SIDE_RIGHT, 0.20f, 4.0f, 0.0f
+                }
+                ,
+            }
+            }
+            ,
+            {
+                .lock_x = 2050.0f, .spawn_count = 3, .spawns =
+                {
+                {
+                    ENEMY_BRUTE,  SPAWN_SIDE_LEFT,  0.30f, 0.0f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_BRUTE,  SPAWN_SIDE_RIGHT, 0.70f, 0.5f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_TOSSER, SPAWN_SIDE_RIGHT, 0.50f, 2.5f, 0.0f
+                }
+                ,
+            }
+            }
+            ,
+            {
+                .lock_x = 2600.0f, .spawn_count = 6, .spawns =
+                {
+                {
+                    ENEMY_SLASHER, SPAWN_SIDE_RIGHT, 0.20f, 0.0f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_TOSSER,  SPAWN_SIDE_RIGHT, 0.80f, 0.5f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_PUNK,    SPAWN_SIDE_LEFT,  0.50f, 1.5f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_SLASHER, SPAWN_SIDE_DROP,  0.50f, 2.5f, 0.60f
+                }
+                ,
+                {
+                    ENEMY_PUNK,    SPAWN_SIDE_RIGHT, 0.40f, 3.5f, 0.0f
+                }
+                ,
+                {
+                    ENEMY_TOSSER,  SPAWN_SIDE_LEFT,  0.90f, 4.5f, 0.0f
+                }
+                ,
+            }
+            }
+            ,
+            {
+                .lock_x = 3160.0f, .spawn_count = 1, .spawns =
+                {
+                {
+                    ENEMY_BOSS_KINGPIN, SPAWN_SIDE_RIGHT, 0.50f, 0.6f, 0.0f
+                }
+                ,
+            }
+            }
+            ,
+        }
+        ,
         .prop_count = 6,
-        .props = {
-            { PROP_TRASH_CAN, 420.0f,  0.80f, PICKUP_SODA },
-            { PROP_CRATE,     1120.0f, 0.20f, PICKUP_BATTERY },
-            { PROP_BARREL,    1720.0f, 0.85f, PICKUP_NOODLES },
-            { PROP_CRATE,     2360.0f, 0.25f, PICKUP_COIN },
-            { PROP_BARREL,    2500.0f, 0.80f, PICKUP_SODA },
-            { PROP_CRATE,     2920.0f, 0.50f, PICKUP_NOODLES },
-        },
-    },
-};
+        .props =
+        {
+            {
+                PROP_TRASH_CAN, 420.0f,  0.80f, PICKUP_SODA
+            }
+            ,
+            {
+                PROP_CRATE,     1120.0f, 0.20f, PICKUP_BATTERY
+            }
+            ,
+            {
+                PROP_BARREL,    1720.0f, 0.85f, PICKUP_NOODLES
+            }
+            ,
+            {
+                PROP_CRATE,     2360.0f, 0.25f, PICKUP_COIN
+            }
+            ,
+            {
+                PROP_BARREL,    2500.0f, 0.80f, PICKUP_SODA
+            }
+            ,
+            {
+                PROP_CRATE,     2920.0f, 0.50f, PICKUP_NOODLES
+            }
+            ,
+        }
+        ,
+    }
+    ,
+}
+;
 
 /* ========================================================================== */
 /* Helpers                                                                    */
@@ -219,9 +537,9 @@ static int coop_extra_count(const game_t *const game)
 /* Spawning                                                                   */
 /* ========================================================================== */
 
-entity_t *level_spawn_enemy(game_t *const game, const enemy_type_t type,
-                            const spawn_side_t side, const float depth_fraction,
-                            const float screen_fraction, const bool wave_member)
+entity_t *level_spawn_enemy(game_t *const game, const enemy_type_t type, const spawn_side_t side,
+                            const float depth_fraction, const float screen_fraction,
+                            const bool wave_member)
 {
     static int next_slot = 0;
 
@@ -233,34 +551,32 @@ entity_t *level_spawn_enemy(game_t *const game, const enemy_type_t type,
 
     const int extra_players = game_joined_player_count(game) - 1;
     const bool is_boss = type >= ENEMY_BOSS_DOCKS;
-    const float health_scale =
-        1.0f + (float)(extra_players > 0 ? extra_players : 0) *
-                   (is_boss ? COOP_BOSS_HEALTH_SCALE : COOP_HEALTH_SCALE);
+    const float health_scale = 1.0f + (float)(extra_players > 0 ? extra_players : 0) *
+                                          (is_boss ? COOP_BOSS_HEALTH_SCALE : COOP_HEALTH_SCALE);
     fighter_setup_enemy(entity, type, health_scale);
 
     entity->y = level_depth_to_y(depth_fraction);
     entity->ai_slot = next_slot++;
     switch (side)
     {
-        case SPAWN_SIDE_LEFT:
-            entity->x = camera_left(game) - OFFSCREEN_SPAWN_MARGIN;
-            entity->facing = 1;
-            entity->ai_entering = true;
-            break;
-        case SPAWN_SIDE_RIGHT:
-            entity->x = camera_right(game) + OFFSCREEN_SPAWN_MARGIN;
-            entity->facing = -1;
-            entity->ai_entering = true;
-            break;
-        case SPAWN_SIDE_DROP:
-        default:
-            entity->x = camera_left(game) + 40.0f +
-                        screen_fraction * ((float)VIRTUAL_WIDTH - 80.0f);
-            entity->z = RESPAWN_DROP_HEIGHT;
-            entity->on_ground = false;
-            entity->flags |= ENTITY_FLAG_CLAMP_TO_SCREEN;
-            fighter_set_state(entity, FIGHTER_STATE_DROP_IN);
-            break;
+    case SPAWN_SIDE_LEFT:
+        entity->x = camera_left(game) - OFFSCREEN_SPAWN_MARGIN;
+        entity->facing = 1;
+        entity->ai_entering = true;
+        break;
+    case SPAWN_SIDE_RIGHT:
+        entity->x = camera_right(game) + OFFSCREEN_SPAWN_MARGIN;
+        entity->facing = -1;
+        entity->ai_entering = true;
+        break;
+    case SPAWN_SIDE_DROP:
+    default:
+        entity->x = camera_left(game) + 40.0f + screen_fraction * ((float)VIRTUAL_WIDTH - 80.0f);
+        entity->z = RESPAWN_DROP_HEIGHT;
+        entity->on_ground = false;
+        entity->flags |= ENTITY_FLAG_CLAMP_TO_SCREEN;
+        fighter_set_state(entity, FIGHTER_STATE_DROP_IN);
+        break;
     }
     if (wave_member)
     {
@@ -300,14 +616,13 @@ void level_start_stage(game_t *const game, const int stage_index)
 
     camera_reset(game, 0.0f);
     game->camera.limit_x =
-        stage->wave_count > 0 ? stage->waves[0].lock_x
-                              : stage->length - (float)VIRTUAL_WIDTH;
+        stage->wave_count > 0 ? stage->waves[0].lock_x : stage->length - (float)VIRTUAL_WIDTH;
 
     for (int index = 0; index < stage->prop_count; ++index)
     {
         const prop_def_t *const prop = &stage->props[index];
-        items_spawn_prop(game, prop->type, prop->x,
-                         level_depth_to_y(prop->depth_fraction), prop->contents);
+        items_spawn_prop(game, prop->type, prop->x, level_depth_to_y(prop->depth_fraction),
+                         prop->contents);
     }
 
     audio_play_music(game, audio_music_for_theme(stage->theme));
@@ -338,8 +653,7 @@ static void defeat_remaining_enemies(game_t *const game)
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
         entity_t *const entity = &game->entities[index];
-        if (!entity_is_live(entity) || entity->kind != ENTITY_KIND_ENEMY ||
-            entity->health <= 0)
+        if (!entity_is_live(entity) || entity->kind != ENTITY_KIND_ENEMY || entity->health <= 0)
         {
             continue;
         }
@@ -349,9 +663,7 @@ static void defeat_remaining_enemies(game_t *const game)
         entity->vz = 200.0f;
         entity->z = entity->z > 1.0f ? entity->z : 1.0f;
         entity->on_ground = false;
-        entity->vx = entity->x < game->camera.x + (float)VIRTUAL_WIDTH * 0.5f
-                         ? -120.0f
-                         : 120.0f;
+        entity->vx = entity->x < game->camera.x + (float)VIRTUAL_WIDTH * 0.5f ? -120.0f : 120.0f;
     }
 }
 
@@ -373,9 +685,8 @@ static bool run_wave_timeline(game_t *const game, const wave_def_t *const wave)
             all_spawned = false;
             continue;
         }
-        entity_t *const enemy =
-            level_spawn_enemy(game, spawn->type, spawn->side,
-                              spawn->depth_fraction, spawn->screen_fraction, true);
+        entity_t *const enemy = level_spawn_enemy(
+            game, spawn->type, spawn->side, spawn->depth_fraction, spawn->screen_fraction, true);
         level->spawned[index] = true;
         if (enemy != NULL && entity_has_flag(enemy, ENTITY_FLAG_BOSS))
         {
@@ -389,19 +700,17 @@ static bool run_wave_timeline(game_t *const game, const wave_def_t *const wave)
     const int extras = coop_extra_count(game);
     while (level->extra_spawns_done < extras)
     {
-        const float delay = COOP_EXTRA_FIRST_DELAY +
-                            (float)level->extra_spawns_done * COOP_EXTRA_INTERVAL;
+        const float delay =
+            COOP_EXTRA_FIRST_DELAY + (float)level->extra_spawns_done * COOP_EXTRA_INTERVAL;
         if (level->wave_time < delay)
         {
             all_spawned = false;
             break;
         }
-        const spawn_side_t side = (level->extra_spawns_done % 2) == 0
-                                      ? SPAWN_SIDE_LEFT
-                                      : SPAWN_SIDE_RIGHT;
-        level_spawn_enemy(game, ENEMY_PUNK, side,
-                          0.2f + 0.3f * (float)level->extra_spawns_done, 0.5f,
-                          true);
+        const spawn_side_t side =
+            (level->extra_spawns_done % 2) == 0 ? SPAWN_SIDE_LEFT : SPAWN_SIDE_RIGHT;
+        level_spawn_enemy(game, ENEMY_PUNK, side, 0.2f + 0.3f * (float)level->extra_spawns_done,
+                          0.5f, true);
         level->extra_spawns_done += 1;
     }
     return all_spawned;

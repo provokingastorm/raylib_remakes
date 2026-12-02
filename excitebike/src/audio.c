@@ -39,146 +39,473 @@
 #include "game.h"
 #include "race.h"
 
-#define SAMPLE_RATE           22050
-#define MAX_SFX_SECONDS       1.4f
-#define TWO_PI                6.28318530718f
-#define MAX_VOICES            4
-#define MAX_ARP_STEPS         6
-#define MUSIC_STEPS           64
-#define ENGINE_BUFFER_FRAMES  1024
-#define MUSIC_VOLUME_MENU     0.50f
-#define MUSIC_VOLUME_RACE     0.26f
-#define ENGINE_HEARING        900.0f
-#define GEAR_SPAN             135.0f
+#define SAMPLE_RATE 22050
+#define MAX_SFX_SECONDS 1.4f
+#define TWO_PI 6.28318530718f
+#define MAX_VOICES 4
+#define MAX_ARP_STEPS 6
+#define MUSIC_STEPS 64
+#define ENGINE_BUFFER_FRAMES 1024
+#define MUSIC_VOLUME_MENU 0.50f
+#define MUSIC_VOLUME_RACE 0.26f
+#define ENGINE_HEARING 900.0f
+#define GEAR_SPAN 135.0f
 
 typedef pl_synth_oscillator_t oscillator_t;
-#define OSC_SINE     PL_SYNTH_OSCILLATOR_SINE
-#define OSC_SQUARE   PL_SYNTH_OSCILLATOR_SQUARE
-#define OSC_SAW      PL_SYNTH_OSCILLATOR_SAW
+#define OSC_SINE PL_SYNTH_OSCILLATOR_SINE
+#define OSC_SQUARE PL_SYNTH_OSCILLATOR_SQUARE
+#define OSC_SAW PL_SYNTH_OSCILLATOR_SAW
 #define OSC_TRIANGLE PL_SYNTH_OSCILLATOR_TRIANGLE
-#define OSC_NOISE    PL_SYNTH_OSCILLATOR_NOISE
+#define OSC_NOISE PL_SYNTH_OSCILLATOR_NOISE
 
 typedef pl_synth_envelope_t envelope_t;
 #define ENVELOPE_DECAY PL_SYNTH_ENVELOPE_DECAY
-#define ENVELOPE_HOLD  PL_SYNTH_ENVELOPE_HOLD
+#define ENVELOPE_HOLD PL_SYNTH_ENVELOPE_HOLD
 
 typedef pl_synth_voice_t synth_voice_t;
 
 typedef struct synth_sound_s
 {
-    int           voice_count;
+    int voice_count;
     synth_voice_t voices[MAX_VOICES];
-} synth_sound_t;
+}
+synth_sound_t;
 
 /* Shorthand for the common case: no delay, arpeggio or vibrato. */
-#define TONE(osc, f0, f1, dur, att, vol, lp) \
+#define TONE(osc, f0, f1, dur, att, vol, lp)                                                       \
     { osc, f0, f1, dur, att, vol, lp, 0.0f, 0.0f, 0, { 0 }, ENVELOPE_DECAY, 0.0f, 0.0f, 0.0f }
 
 /* ========================================================================== */
 /* Sound effect recipes                                                       */
 /* ========================================================================== */
 
-static const synth_sound_t sfx_recipes[SFX_COUNT] = {
-    [SFX_TAKEOFF] = { 2, {
-        TONE(OSC_NOISE, 0.0f, 0.0f, 0.28f, 0.06f, 0.20f, 0.30f),
-        TONE(OSC_SINE, 260.0f, 420.0f, 0.18f, 0.02f, 0.06f, 1.0f),
-    } },
-    [SFX_LAND] = { 2, {
-        TONE(OSC_SINE, 130.0f, 48.0f, 0.13f, 0.002f, 0.55f, 1.0f),
-        TONE(OSC_NOISE, 0.0f, 0.0f, 0.09f, 0.002f, 0.35f, 0.18f),
-    } },
-    [SFX_PERFECT] = { 3, {
-        { OSC_TRIANGLE, 880.0f, 0.0f, 0.42f, 0.002f, 0.20f, 0.8f, 0.0f, 0.05f, 4,
-          { 1.0f, 1.26f, 1.5f, 2.0f, 0.0f, 0.0f }, ENVELOPE_DECAY, 1.8f, 0.0f, 0.0f },
-        TONE(OSC_SINE, 1760.0f, 0.0f, 0.3f, 0.002f, 0.07f, 1.0f),
-        TONE(OSC_SINE, 130.0f, 48.0f, 0.12f, 0.002f, 0.40f, 1.0f),
-    } },
-    [SFX_ROUGH] = { 2, {
-        TONE(OSC_NOISE, 0.0f, 0.0f, 0.22f, 0.002f, 0.50f, 0.25f),
-        TONE(OSC_SQUARE, 170.0f, 70.0f, 0.18f, 0.002f, 0.16f, 0.4f),
-    } },
-    [SFX_CRASH] = { 4, {
-        TONE(OSC_NOISE, 0.0f, 0.0f, 0.55f, 0.002f, 0.60f, 0.32f),
-        TONE(OSC_SQUARE, 300.0f, 60.0f, 0.35f, 0.002f, 0.18f, 0.4f),
-        TONE(OSC_SINE, 1250.0f, 900.0f, 0.22f, 0.002f, 0.10f, 1.0f),
-        { OSC_TRIANGLE, 640.0f, 520.0f, 0.3f, 0.002f, 0.12f, 1.0f, 0.12f, 0.0f, 0, { 0 },
-          ENVELOPE_DECAY, 2.5f, 0.0f, 0.0f },
-    } },
-    [SFX_BUMP] = { 2, {
-        TONE(OSC_SINE, 210.0f, 120.0f, 0.08f, 0.002f, 0.40f, 1.0f),
-        TONE(OSC_NOISE, 0.0f, 0.0f, 0.05f, 0.002f, 0.25f, 0.3f),
-    } },
-    [SFX_LANE] = { 1, {
-        TONE(OSC_TRIANGLE, 720.0f, 0.0f, 0.035f, 0.002f, 0.12f, 0.8f),
-    } },
-    [SFX_OVERHEAT] = { 2, {
-        { OSC_SQUARE, 900.0f, 0.0f, 0.48f, 0.002f, 0.12f, 0.6f, 0.0f, 0.12f, 4,
-          { 1.0f, 0.75f, 1.0f, 0.75f, 0.0f, 0.0f }, ENVELOPE_HOLD, 0.0f, 0.0f, 0.0f },
-        TONE(OSC_NOISE, 0.0f, 0.0f, 0.8f, 0.05f, 0.16f, 0.8f),
-    } },
-    [SFX_RECOVER] = { 1, {
-        TONE(OSC_SAW, 55.0f, 150.0f, 0.32f, 0.01f, 0.24f, 0.3f),
-    } },
-    [SFX_SPLASH] = { 2, {
-        TONE(OSC_NOISE, 0.0f, 0.0f, 0.32f, 0.004f, 0.38f, 0.6f),
-        TONE(OSC_SINE, 620.0f, 280.0f, 0.12f, 0.002f, 0.10f, 1.0f),
-    } },
-    [SFX_MUD] = { 2, {
-        TONE(OSC_NOISE, 0.0f, 0.0f, 0.26f, 0.004f, 0.45f, 0.12f),
-        TONE(OSC_SINE, 95.0f, 60.0f, 0.16f, 0.002f, 0.35f, 1.0f),
-    } },
-    [SFX_BALE] = { 2, {
-        TONE(OSC_NOISE, 0.0f, 0.0f, 0.32f, 0.002f, 0.40f, 0.16f),
-        TONE(OSC_SINE, 150.0f, 80.0f, 0.2f, 0.002f, 0.40f, 1.0f),
-    } },
-    [SFX_COUNT_BEEP] = { 1, {
-        TONE(OSC_SQUARE, 660.0f, 0.0f, 0.2f, 0.002f, 0.14f, 0.6f),
-    } },
-    [SFX_GO] = { 2, {
-        TONE(OSC_SQUARE, 1320.0f, 0.0f, 0.5f, 0.002f, 0.15f, 0.6f),
-        TONE(OSC_TRIANGLE, 660.0f, 0.0f, 0.5f, 0.002f, 0.15f, 1.0f),
-    } },
-    [SFX_LAP] = { 1, {
-        { OSC_TRIANGLE, 880.0f, 0.0f, 0.24f, 0.002f, 0.22f, 0.8f, 0.0f, 0.08f, 2,
-          { 1.0f, 1.335f, 0.0f, 0.0f, 0.0f, 0.0f }, ENVELOPE_DECAY, 1.5f, 0.0f, 0.0f },
-    } },
-    [SFX_FINAL_LAP] = { 2, {
-        { OSC_SQUARE, 660.0f, 0.0f, 0.55f, 0.002f, 0.13f, 0.6f, 0.0f, 0.09f, 4,
-          { 1.0f, 1.26f, 1.5f, 2.0f, 0.0f, 0.0f }, ENVELOPE_DECAY, 1.2f, 0.0f, 0.0f },
-        TONE(OSC_SINE, 165.0f, 0.0f, 0.55f, 0.01f, 0.15f, 1.0f),
-    } },
-    [SFX_FINISH] = { 3, {
-        { OSC_SQUARE, 523.0f, 0.0f, 1.0f, 0.002f, 0.13f, 0.6f, 0.0f, 0.1f, 6,
-          { 1.0f, 1.26f, 1.5f, 2.0f, 1.5f, 2.0f }, ENVELOPE_DECAY, 1.2f, 0.0f, 0.0f },
-        { OSC_TRIANGLE, 261.5f, 0.0f, 1.0f, 0.01f, 0.16f, 1.0f, 0.0f, 0.0f, 0, { 0 },
-          ENVELOPE_HOLD, 0.0f, 5.0f, 0.004f },
-        TONE(OSC_NOISE, 0.0f, 0.0f, 0.5f, 0.05f, 0.06f, 0.9f),
-    } },
-    [SFX_OVERTAKE] = { 1, {
-        TONE(OSC_SQUARE, 990.0f, 1320.0f, 0.1f, 0.002f, 0.08f, 0.6f),
-    } },
-    [SFX_HEAT_WARNING] = { 1, {
-        { OSC_SQUARE, 1000.0f, 0.0f, 0.22f, 0.002f, 0.09f, 0.6f, 0.0f, 0.11f, 2,
-          { 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f }, ENVELOPE_DECAY, 0.5f, 0.0f, 0.0f },
-    } },
-    [SFX_MENU_MOVE] = { 1, {
-        TONE(OSC_TRIANGLE, 660.0f, 0.0f, 0.05f, 0.002f, 0.20f, 0.8f),
-    } },
-    [SFX_MENU_CONFIRM] = { 1, {
-        { OSC_SQUARE, 660.0f, 0.0f, 0.16f, 0.002f, 0.14f, 0.6f, 0.0f, 0.05f, 2,
-          { 1.0f, 1.5f, 0.0f, 0.0f, 0.0f, 0.0f }, ENVELOPE_DECAY, 2.0f, 0.0f, 0.0f },
-    } },
-    [SFX_MENU_BACK] = { 1, {
-        TONE(OSC_TRIANGLE, 440.0f, 330.0f, 0.10f, 0.002f, 0.20f, 0.8f),
-    } },
-    [SFX_FANFARE] = { 3, {
-        { OSC_SQUARE, 392.0f, 0.0f, 1.3f, 0.002f, 0.13f, 0.6f, 0.0f, 0.14f, 6,
-          { 1.0f, 1.26f, 1.5f, 1.26f, 1.5f, 2.0f }, ENVELOPE_DECAY, 1.0f, 0.0f, 0.0f },
-        { OSC_TRIANGLE, 196.0f, 0.0f, 1.3f, 0.02f, 0.18f, 1.0f, 0.0f, 0.0f, 0, { 0 },
-          ENVELOPE_HOLD, 0.0f, 5.0f, 0.004f },
-        TONE(OSC_NOISE, 0.0f, 0.0f, 0.9f, 0.1f, 0.05f, 0.9f),
-    } },
-};
+static const synth_sound_t sfx_recipes[SFX_COUNT] =
+{
+    [SFX_TAKEOFF] =
+    {
+        2,
+                      {
+                          TONE(OSC_NOISE, 0.0f, 0.0f, 0.28f, 0.06f, 0.20f, 0.30f),
+                          TONE(OSC_SINE, 260.0f, 420.0f, 0.18f, 0.02f, 0.06f, 1.0f),
+                      }
+                      }
+                      ,
+    [SFX_LAND] =
+    {
+        2,
+                   {
+                       TONE(OSC_SINE, 130.0f, 48.0f, 0.13f, 0.002f, 0.55f, 1.0f),
+                       TONE(OSC_NOISE, 0.0f, 0.0f, 0.09f, 0.002f, 0.35f, 0.18f),
+                   }
+                   }
+                   ,
+    [SFX_PERFECT] =
+    {
+        3,
+                      {
+                          {
+                              OSC_TRIANGLE,
+                            880.0f,
+                            0.0f,
+                            0.42f,
+                            0.002f,
+                            0.20f,
+                            0.8f,
+                            0.0f,
+                            0.05f,
+                            4,
+                            {
+                                1.0f, 1.26f, 1.5f, 2.0f, 0.0f, 0.0f
+                            }
+                            ,
+                            ENVELOPE_DECAY,
+                            1.8f,
+                            0.0f,
+                            0.0f
+                            }
+                            ,
+                          TONE(OSC_SINE, 1760.0f, 0.0f, 0.3f, 0.002f, 0.07f, 1.0f),
+                          TONE(OSC_SINE, 130.0f, 48.0f, 0.12f, 0.002f, 0.40f, 1.0f),
+                      }
+                      }
+                      ,
+    [SFX_ROUGH] =
+    {
+        2,
+                    {
+                        TONE(OSC_NOISE, 0.0f, 0.0f, 0.22f, 0.002f, 0.50f, 0.25f),
+                        TONE(OSC_SQUARE, 170.0f, 70.0f, 0.18f, 0.002f, 0.16f, 0.4f),
+                    }
+                    }
+                    ,
+    [SFX_CRASH] =
+    {
+        4,
+                    {
+                        TONE(OSC_NOISE, 0.0f, 0.0f, 0.55f, 0.002f, 0.60f, 0.32f),
+                        TONE(OSC_SQUARE, 300.0f, 60.0f, 0.35f, 0.002f, 0.18f, 0.4f),
+                        TONE(OSC_SINE, 1250.0f, 900.0f, 0.22f, 0.002f, 0.10f, 1.0f),
+                        {
+                            OSC_TRIANGLE,
+                          640.0f,
+                          520.0f,
+                          0.3f,
+                          0.002f,
+                          0.12f,
+                          1.0f,
+                          0.12f,
+                          0.0f,
+                          0,
+                          {
+                              0
+                          }
+                          ,
+                          ENVELOPE_DECAY,
+                          2.5f,
+                          0.0f,
+                          0.0f
+                          }
+                          ,
+                    }
+                    }
+                    ,
+    [SFX_BUMP] =
+    {
+        2,
+                   {
+                       TONE(OSC_SINE, 210.0f, 120.0f, 0.08f, 0.002f, 0.40f, 1.0f),
+                       TONE(OSC_NOISE, 0.0f, 0.0f, 0.05f, 0.002f, 0.25f, 0.3f),
+                   }
+                   }
+                   ,
+    [SFX_LANE] =
+    {
+        1,
+                   {
+                       TONE(OSC_TRIANGLE, 720.0f, 0.0f, 0.035f, 0.002f, 0.12f, 0.8f),
+                   }
+                   }
+                   ,
+    [SFX_OVERHEAT] =
+    {
+        2,
+                       {
+                           {
+                               OSC_SQUARE,
+                             900.0f,
+                             0.0f,
+                             0.48f,
+                             0.002f,
+                             0.12f,
+                             0.6f,
+                             0.0f,
+                             0.12f,
+                             4,
+                             {
+                                 1.0f, 0.75f, 1.0f, 0.75f, 0.0f, 0.0f
+                             }
+                             ,
+                             ENVELOPE_HOLD,
+                             0.0f,
+                             0.0f,
+                             0.0f
+                             }
+                             ,
+                           TONE(OSC_NOISE, 0.0f, 0.0f, 0.8f, 0.05f, 0.16f, 0.8f),
+                       }
+                       }
+                       ,
+    [SFX_RECOVER] =
+    {
+        1,
+                      {
+                          TONE(OSC_SAW, 55.0f, 150.0f, 0.32f, 0.01f, 0.24f, 0.3f),
+                      }
+                      }
+                      ,
+    [SFX_SPLASH] =
+    {
+        2,
+                     {
+                         TONE(OSC_NOISE, 0.0f, 0.0f, 0.32f, 0.004f, 0.38f, 0.6f),
+                         TONE(OSC_SINE, 620.0f, 280.0f, 0.12f, 0.002f, 0.10f, 1.0f),
+                     }
+                     }
+                     ,
+    [SFX_MUD] =
+    {
+        2,
+                  {
+                      TONE(OSC_NOISE, 0.0f, 0.0f, 0.26f, 0.004f, 0.45f, 0.12f),
+                      TONE(OSC_SINE, 95.0f, 60.0f, 0.16f, 0.002f, 0.35f, 1.0f),
+                  }
+                  }
+                  ,
+    [SFX_BALE] =
+    {
+        2,
+                   {
+                       TONE(OSC_NOISE, 0.0f, 0.0f, 0.32f, 0.002f, 0.40f, 0.16f),
+                       TONE(OSC_SINE, 150.0f, 80.0f, 0.2f, 0.002f, 0.40f, 1.0f),
+                   }
+                   }
+                   ,
+    [SFX_COUNT_BEEP] =
+    {
+        1,
+                         {
+                             TONE(OSC_SQUARE, 660.0f, 0.0f, 0.2f, 0.002f, 0.14f, 0.6f),
+                         }
+                         }
+                         ,
+    [SFX_GO] =
+    {
+        2,
+                 {
+                     TONE(OSC_SQUARE, 1320.0f, 0.0f, 0.5f, 0.002f, 0.15f, 0.6f),
+                     TONE(OSC_TRIANGLE, 660.0f, 0.0f, 0.5f, 0.002f, 0.15f, 1.0f),
+                 }
+                 }
+                 ,
+    [SFX_LAP] =
+    {
+        1,
+                  {
+                      {
+                          OSC_TRIANGLE,
+                        880.0f,
+                        0.0f,
+                        0.24f,
+                        0.002f,
+                        0.22f,
+                        0.8f,
+                        0.0f,
+                        0.08f,
+                        2,
+                        {
+                            1.0f, 1.335f, 0.0f, 0.0f, 0.0f, 0.0f
+                        }
+                        ,
+                        ENVELOPE_DECAY,
+                        1.5f,
+                        0.0f,
+                        0.0f
+                        }
+                        ,
+                  }
+                  }
+                  ,
+    [SFX_FINAL_LAP] =
+    {
+        2,
+                        {
+                            {
+                                OSC_SQUARE,
+                              660.0f,
+                              0.0f,
+                              0.55f,
+                              0.002f,
+                              0.13f,
+                              0.6f,
+                              0.0f,
+                              0.09f,
+                              4,
+                              {
+                                  1.0f, 1.26f, 1.5f, 2.0f, 0.0f, 0.0f
+                              }
+                              ,
+                              ENVELOPE_DECAY,
+                              1.2f,
+                              0.0f,
+                              0.0f
+                              }
+                              ,
+                            TONE(OSC_SINE, 165.0f, 0.0f, 0.55f, 0.01f, 0.15f, 1.0f),
+                        }
+                        }
+                        ,
+    [SFX_FINISH] =
+    {
+        3,
+                     {
+                         {
+                             OSC_SQUARE,
+                           523.0f,
+                           0.0f,
+                           1.0f,
+                           0.002f,
+                           0.13f,
+                           0.6f,
+                           0.0f,
+                           0.1f,
+                           6,
+                           {
+                               1.0f, 1.26f, 1.5f, 2.0f, 1.5f, 2.0f
+                           }
+                           ,
+                           ENVELOPE_DECAY,
+                           1.2f,
+                           0.0f,
+                           0.0f
+                           }
+                           ,
+                         {
+                             OSC_TRIANGLE,
+                           261.5f,
+                           0.0f,
+                           1.0f,
+                           0.01f,
+                           0.16f,
+                           1.0f,
+                           0.0f,
+                           0.0f,
+                           0,
+                           {
+                               0
+                           }
+                           ,
+                           ENVELOPE_HOLD,
+                           0.0f,
+                           5.0f,
+                           0.004f
+                           }
+                           ,
+                         TONE(OSC_NOISE, 0.0f, 0.0f, 0.5f, 0.05f, 0.06f, 0.9f),
+                     }
+                     }
+                     ,
+    [SFX_OVERTAKE] =
+    {
+        1,
+                       {
+                           TONE(OSC_SQUARE, 990.0f, 1320.0f, 0.1f, 0.002f, 0.08f, 0.6f),
+                       }
+                       }
+                       ,
+    [SFX_HEAT_WARNING] =
+    {
+        1,
+                           {
+                               {
+                                   OSC_SQUARE,
+                                 1000.0f,
+                                 0.0f,
+                                 0.22f,
+                                 0.002f,
+                                 0.09f,
+                                 0.6f,
+                                 0.0f,
+                                 0.11f,
+                                 2,
+                                 {
+                                     1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f
+                                 }
+                                 ,
+                                 ENVELOPE_DECAY,
+                                 0.5f,
+                                 0.0f,
+                                 0.0f
+                                 }
+                                 ,
+                           }
+                           }
+                           ,
+    [SFX_MENU_MOVE] =
+    {
+        1,
+                        {
+                            TONE(OSC_TRIANGLE, 660.0f, 0.0f, 0.05f, 0.002f, 0.20f, 0.8f),
+                        }
+                        }
+                        ,
+    [SFX_MENU_CONFIRM] =
+    {
+        1,
+                           {
+                               {
+                                   OSC_SQUARE,
+                                 660.0f,
+                                 0.0f,
+                                 0.16f,
+                                 0.002f,
+                                 0.14f,
+                                 0.6f,
+                                 0.0f,
+                                 0.05f,
+                                 2,
+                                 {
+                                     1.0f, 1.5f, 0.0f, 0.0f, 0.0f, 0.0f
+                                 }
+                                 ,
+                                 ENVELOPE_DECAY,
+                                 2.0f,
+                                 0.0f,
+                                 0.0f
+                                 }
+                                 ,
+                           }
+                           }
+                           ,
+    [SFX_MENU_BACK] =
+    {
+        1,
+                        {
+                            TONE(OSC_TRIANGLE, 440.0f, 330.0f, 0.10f, 0.002f, 0.20f, 0.8f),
+                        }
+                        }
+                        ,
+    [SFX_FANFARE] =
+    {
+        3,
+                      {
+                          {
+                              OSC_SQUARE,
+                            392.0f,
+                            0.0f,
+                            1.3f,
+                            0.002f,
+                            0.13f,
+                            0.6f,
+                            0.0f,
+                            0.14f,
+                            6,
+                            {
+                                1.0f, 1.26f, 1.5f, 1.26f, 1.5f, 2.0f
+                            }
+                            ,
+                            ENVELOPE_DECAY,
+                            1.0f,
+                            0.0f,
+                            0.0f
+                            }
+                            ,
+                          {
+                              OSC_TRIANGLE,
+                            196.0f,
+                            0.0f,
+                            1.3f,
+                            0.02f,
+                            0.18f,
+                            1.0f,
+                            0.0f,
+                            0.0f,
+                            0,
+                            {
+                                0
+                            }
+                            ,
+                            ENVELOPE_HOLD,
+                            0.0f,
+                            5.0f,
+                            0.004f
+                            }
+                            ,
+                          TONE(OSC_NOISE, 0.0f, 0.0f, 0.9f, 0.1f, 0.05f, 0.9f),
+                      }
+                      }
+                      ,
+}
+;
 
 /* Synth implementation is provided by petelib_synth. */
 
@@ -214,40 +541,67 @@ static Sound build_sfx(const synth_sound_t *const recipe)
 
 typedef struct music_recipe_s
 {
-    float       beats_per_minute;
-    float       root_hz;                 /* bass root; the lead is an octave up */
-    int         scale[7];                /* semitones of the seven degrees      */
-    const char *bass;                    /* 64 characters each                  */
+    float beats_per_minute;
+    float root_hz;    /* bass root; the lead is an octave up */
+    int scale[7];     /* semitones of the seven degrees      */
+    const char *bass; /* 64 characters each                  */
     const char *lead;
     const char *drums;
-} music_recipe_t;
+}
+music_recipe_t;
 
-static const music_recipe_t music_recipes[MUSIC_COUNT] = {
-    [MUSIC_TITLE] = {
-        128.0f, 110.0f, { 0, 2, 3, 5, 7, 8, 10 },
+static const music_recipe_t music_recipes[MUSIC_COUNT] =
+{
+    [MUSIC_TITLE] =
+    {
+        128.0f, 110.0f,
+        {
+            0, 2, 3, 5, 7, 8, 10
+        }
+        ,
         "0.0.0.07" "5.5.5.5." "3.3.3.3." "4.4.4.46" "0.0.0.07" "5.5.5.5." "3.3.3.4." "4.4.4.4.",
         "7---9-a-" "c---a-9-" "a---9-7-" "9---7-6-" "7---9-a-" "c---d-c-" "a-9-7-9-" "7-------",
         "K.h.S.h." "K.h.S.h." "K.h.S.h." "K.h.S.h." "K.h.S.h." "K.h.S.h." "K.h.S.h." "K.h.S.SS",
-    },
-    [MUSIC_MESA] = {
-        140.0f, 82.41f, { 0, 2, 3, 5, 7, 9, 10 },
+    }
+    ,
+    [MUSIC_MESA] =
+    {
+        140.0f, 82.41f,
+        {
+            0, 2, 3, 5, 7, 9, 10
+        }
+        ,
         "0.00.0.3" "0.00.0.4" "3.33.3.2" "4.4.5.6." "0.00.0.3" "0.00.0.4" "5.55.4.3" "2.3.4.6.",
         "7.9.a---" "9.7.6---" "a.c.d---" "c-a-9-7-" "7.9.a---" "c.a.9---" "7.6.4---" "6-7-----",
         "K.hKS.hh" "K.hKS.hh" "K.hKS.hh" "K.hKS.SS" "K.hKS.hh" "K.hKS.hh" "K.hKS.hh" "K.SKS.SS",
-    },
-    [MUSIC_PINES] = {
-        118.0f, 73.42f, { 0, 2, 3, 5, 7, 8, 10 },
+    }
+    ,
+    [MUSIC_PINES] =
+    {
+        118.0f, 73.42f,
+        {
+            0, 2, 3, 5, 7, 8, 10
+        }
+        ,
         "0...0.2." "3...3.2." "5...5.3." "4...4.2." "0...0.2." "3...3.5." "7...5.4." "3.2.0...",
         "........" "7---9---" "a---9-7-" "9-------" "........" "7---9---" "c---a---" "9---7---",
         "K...S..h" "K.K.S..h" "K...S..h" "K.K.S..h" "K...S..h" "K.K.S..h" "K...S..h" "K.K.S.SS",
-    },
-    [MUSIC_SALT] = {
-        132.0f, 65.41f, { 0, 2, 3, 5, 7, 8, 10 },
+    }
+    ,
+    [MUSIC_SALT] =
+    {
+        132.0f, 65.41f,
+        {
+            0, 2, 3, 5, 7, 8, 10
+        }
+        ,
         "0.0.7.0." "0.0.7.0." "5.5.c.5." "6.6.d.6." "0.0.7.0." "0.0.7.0." "3.3.a.3." "4.4.b.4.",
         "e-d-c-a-" "c-------" "a-c-d-e-" "d-------" "e-d-c-a-" "c---a---" "9-a-c-a-" "7-------",
         "K.h.S.hK" "K.h.S.h." "K.h.S.hK" "K.h.S.hh" "K.h.S.hK" "K.h.S.h." "K.h.S.hK" "K.S.S.SS",
-    },
-};
+    }
+    ,
+}
+;
 
 static float semitones(const float base_hz, const int offset)
 {
@@ -278,30 +632,30 @@ static void render_drum(float *const buffer, const int sample_count, const int s
 {
     switch (glyph)
     {
-        case 'K':
-        {
-            const synth_voice_t body = TONE(OSC_SINE, 150.0f, 42.0f, 0.22f, 0.001f, 0.60f, 1.0f);
-            const synth_voice_t click = TONE(OSC_NOISE, 0.0f, 0.0f, 0.02f, 0.001f, 0.15f, 0.5f);
-            pl_synth_render_voice(buffer, sample_count, start, &body, SAMPLE_RATE, true);
-            pl_synth_render_voice(buffer, sample_count, start, &click, SAMPLE_RATE, true);
-            break;
-        }
-        case 'S':
-        {
-            const synth_voice_t snap = TONE(OSC_NOISE, 0.0f, 0.0f, 0.16f, 0.001f, 0.30f, 0.65f);
-            const synth_voice_t tone = TONE(OSC_TRIANGLE, 220.0f, 160.0f, 0.08f, 0.001f, 0.20f, 1.0f);
-            pl_synth_render_voice(buffer, sample_count, start, &snap, SAMPLE_RATE, true);
-            pl_synth_render_voice(buffer, sample_count, start, &tone, SAMPLE_RATE, true);
-            break;
-        }
-        case 'h':
-        {
-            const synth_voice_t hat = TONE(OSC_NOISE, 0.0f, 0.0f, 0.04f, 0.001f, 0.07f, 0.95f);
-            pl_synth_render_voice(buffer, sample_count, start, &hat, SAMPLE_RATE, true);
-            break;
-        }
-        default:
-            break;
+    case 'K':
+    {
+        const synth_voice_t body = TONE(OSC_SINE, 150.0f, 42.0f, 0.22f, 0.001f, 0.60f, 1.0f);
+        const synth_voice_t click = TONE(OSC_NOISE, 0.0f, 0.0f, 0.02f, 0.001f, 0.15f, 0.5f);
+        pl_synth_render_voice(buffer, sample_count, start, &body, SAMPLE_RATE, true);
+        pl_synth_render_voice(buffer, sample_count, start, &click, SAMPLE_RATE, true);
+        break;
+    }
+    case 'S':
+    {
+        const synth_voice_t snap = TONE(OSC_NOISE, 0.0f, 0.0f, 0.16f, 0.001f, 0.30f, 0.65f);
+        const synth_voice_t tone = TONE(OSC_TRIANGLE, 220.0f, 160.0f, 0.08f, 0.001f, 0.20f, 1.0f);
+        pl_synth_render_voice(buffer, sample_count, start, &snap, SAMPLE_RATE, true);
+        pl_synth_render_voice(buffer, sample_count, start, &tone, SAMPLE_RATE, true);
+        break;
+    }
+    case 'h':
+    {
+        const synth_voice_t hat = TONE(OSC_NOISE, 0.0f, 0.0f, 0.04f, 0.001f, 0.07f, 0.95f);
+        pl_synth_render_voice(buffer, sample_count, start, &hat, SAMPLE_RATE, true);
+        break;
+    }
+    default:
+        break;
     }
 }
 
@@ -309,8 +663,8 @@ static Sound build_music(const music_recipe_t *const recipe)
 {
     const float step_seconds = 60.0f / recipe->beats_per_minute / 2.0f;
     const int sample_count = (int)(step_seconds * (float)MUSIC_STEPS * (float)SAMPLE_RATE);
-    float *const buffer = (float *)MemAlloc((unsigned int)sample_count *
-                                            (unsigned int)sizeof(float));
+    float *const buffer =
+        (float *)MemAlloc((unsigned int)sample_count * (unsigned int)sizeof(float));
     const float lead_root = recipe->root_hz * 2.0f;
 
     for (int step = 0; step < MUSIC_STEPS; ++step)
@@ -320,13 +674,35 @@ static Sound build_music(const music_recipe_t *const recipe)
         const int bass_degree = degree_of(recipe->bass[step]);
         if (bass_degree >= 0)
         {
-            const float frequency = semitones(recipe->root_hz, degree_semitones(recipe, bass_degree));
-            const synth_voice_t pluck = { OSC_SAW, frequency, 0.0f, step_seconds * 1.8f, 0.003f, 0.22f,
-                                          0.18f, 0.0f, 0.0f, 0, { 0 }, ENVELOPE_DECAY, 1.6f, 0.0f,
-                                          0.0f };
-            const synth_voice_t sub = { OSC_SINE, frequency * 0.5f, 0.0f, step_seconds * 1.6f, 0.003f,
-                                        0.18f, 1.0f, 0.0f, 0.0f, 0, { 0 }, ENVELOPE_DECAY, 1.4f,
-                                        0.0f, 0.0f };
+            const float frequency =
+                semitones(recipe->root_hz, degree_semitones(recipe, bass_degree));
+            const synth_voice_t pluck =
+            {
+                OSC_SAW, frequency, 0.0f,  step_seconds * 1.8f,
+                                          0.003f,  0.22f,     0.18f, 0.0f,
+                                          0.0f,    0,
+                                          {
+                                              0
+                                          }
+                                          , ENVELOPE_DECAY,
+                                          1.6f,    0.0f,      0.0f
+                                          }
+                                          ;
+            const synth_voice_t sub =
+            {
+                OSC_SINE, frequency * 0.5f,
+                                        0.0f,     step_seconds * 1.6f,
+                                        0.003f,   0.18f,
+                                        1.0f,     0.0f,
+                                        0.0f,     0,
+                                        {
+                                            0
+                                        }
+                                        ,    ENVELOPE_DECAY,
+                                        1.4f,     0.0f,
+                                        0.0f
+                                        }
+                                        ;
             pl_synth_render_voice(buffer, sample_count, start, &pluck, SAMPLE_RATE, true);
             pl_synth_render_voice(buffer, sample_count, start, &sub, SAMPLE_RATE, true);
         }
@@ -341,10 +717,26 @@ static Sound build_music(const music_recipe_t *const recipe)
             }
             const float frequency = semitones(lead_root, degree_semitones(recipe, lead_degree));
             const float duration = step_seconds * (float)length;
-            const synth_voice_t tone = { OSC_SQUARE, frequency, 0.0f, duration, 0.01f, 0.07f, 0.35f,
-                                         0.0f, 0.0f, 0, { 0 }, ENVELOPE_HOLD, 0.0f, 5.5f, 0.006f };
-            const synth_voice_t body = { OSC_TRIANGLE, frequency, 0.0f, duration, 0.01f, 0.08f, 1.0f,
-                                         0.0f, 0.0f, 0, { 0 }, ENVELOPE_HOLD, 0.0f, 5.5f, 0.006f };
+            const synth_voice_t tone =
+            {
+                OSC_SQUARE, frequency,     0.0f, duration, 0.01f,
+                                         0.07f,      0.35f,         0.0f, 0.0f,     0,
+                                         {
+                                             0
+                                         }
+                                         ,      ENVELOPE_HOLD, 0.0f, 5.5f,     0.006f
+                                         }
+                                         ;
+            const synth_voice_t body =
+            {
+                OSC_TRIANGLE, frequency,     0.0f, duration, 0.01f,
+                                         0.08f,        1.0f,          0.0f, 0.0f,     0,
+                                         {
+                                             0
+                                         }
+                                         ,        ENVELOPE_HOLD, 0.0f, 5.5f,     0.006f
+                                         }
+                                         ;
             pl_synth_render_voice(buffer, sample_count, start, &tone, SAMPLE_RATE, true);
             pl_synth_render_voice(buffer, sample_count, start, &body, SAMPLE_RATE, true);
         }
@@ -373,8 +765,8 @@ static void engine_target(const game_t *const game, const entity_t *const rider,
         voice->roughness = 0.0f;
         return;
     }
-    const bool frozen = game->race.phase == RACE_PHASE_INTRO ||
-                        game->race.phase == RACE_PHASE_COUNTDOWN;
+    const bool frozen =
+        game->race.phase == RACE_PHASE_INTRO || game->race.phase == RACE_PHASE_COUNTDOWN;
     const bool open = rider->ctl_throttle || rider->ctl_turbo;
     float frequency;
     if (rider->stall_timer > 0.0f)
@@ -406,7 +798,7 @@ static void engine_target(const game_t *const game, const entity_t *const rider,
         }
         if (!rider->on_ground && open)
         {
-            frequency += 26.0f;   /* free revving in the air */
+            frequency += 26.0f; /* free revving in the air */
         }
     }
     voice->target_frequency = frequency;
@@ -426,8 +818,16 @@ static void update_engine_targets(game_t *const game)
     engine_target(game, player, 1.0f, &audio->engines[0]);
 
     /* The two nearest rivals, quieter with distance. */
-    const entity_t *nearest[2] = { NULL, NULL };
-    float distances[2] = { 1.0e9f, 1.0e9f };
+    const entity_t *nearest[2] =
+    {
+        NULL, NULL
+    }
+    ;
+    float distances[2] =
+    {
+        1.0e9f, 1.0e9f
+    }
+    ;
     if (player != NULL)
     {
         for (int slot = 0; slot < game->race.rider_count; ++slot)
@@ -663,9 +1063,12 @@ music_id_t audio_music_for_venue(const int venue)
 {
     switch (venue)
     {
-        case 1:  return MUSIC_PINES;
-        case 2:  return MUSIC_SALT;
-        case 0:
-        default: return MUSIC_MESA;
+    case 1:
+        return MUSIC_PINES;
+    case 2:
+        return MUSIC_SALT;
+    case 0:
+    default:
+        return MUSIC_MESA;
     }
 }

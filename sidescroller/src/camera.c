@@ -32,8 +32,7 @@ void camera_update(game_t *const game, const float delta_seconds)
     const float follow_offset = (float)VIRTUAL_WIDTH * CAMERA_FOLLOW_FRACTION;
 
     /* Follow the group, but only ever forward and only up to the limit. */
-    float desired = player_average_x(game, camera->x + follow_offset) -
-                    follow_offset;
+    float desired = player_average_x(game, camera->x + follow_offset) - follow_offset;
     if (desired > camera->limit_x)
     {
         desired = camera->limit_x;
@@ -53,8 +52,7 @@ void camera_update(game_t *const game, const float delta_seconds)
     if (camera->shake_time > 0.0f)
     {
         camera->shake_time -= delta_seconds;
-        const float amount =
-            camera->shake_strength * (camera->shake_time / SHAKE_SECONDS);
+        const float amount = camera->shake_strength * (camera->shake_time / SHAKE_SECONDS);
         camera->shake_offset.x = pl_random_float_range(-amount, amount);
         camera->shake_offset.y = pl_random_float_range(-amount, amount);
     }
@@ -71,8 +69,7 @@ void camera_shake(game_t *const game, const float strength)
 {
     camera_state_t *const camera = &game->camera;
     const float current = camera->shake_time > 0.0f
-                              ? camera->shake_strength *
-                                    (camera->shake_time / SHAKE_SECONDS)
+                              ? camera->shake_strength * (camera->shake_time / SHAKE_SECONDS)
                               : 0.0f;
     if (strength >= current)
     {

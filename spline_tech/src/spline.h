@@ -8,7 +8,8 @@ typedef struct spline_s
     const float *stations;
     unsigned count;
     float *a, *b, *c, *d;
-} spline_t;
+}
+spline_t;
 
 void spline_compute(const spline_t *spline, const float *height);
 unsigned spline_interval(const spline_t *spline, float station);

@@ -44,23 +44,25 @@
 
 typedef struct custom_track_s
 {
-    char          name[CUSTOM_NAME_LENGTH + 1];
-    int           venue;
-    int           laps;
-    int           cell_count;
-    unsigned char heights[MAX_TRACK_CELLS];               /* 0..CUSTOM_MAX_HEIGHT */
-    unsigned char surfaces[LANE_COUNT][MAX_TRACK_CELLS];  /* surface_t            */
-} custom_track_t;
+    char name[CUSTOM_NAME_LENGTH + 1];
+    int venue;
+    int laps;
+    int cell_count;
+    unsigned char heights[MAX_TRACK_CELLS];              /* 0..CUSTOM_MAX_HEIGHT */
+    unsigned char surfaces[LANE_COUNT][MAX_TRACK_CELLS]; /* surface_t            */
+}
+custom_track_t;
 
 /* The track as text, plus the definition that points at it. */
 typedef struct custom_text_s
 {
-    char          name[CUSTOM_NAME_LENGTH + 1];
-    char          blurb[48];
-    char          rows[TRACK_ROWS][MAX_TRACK_CELLS + 1];
+    char name[CUSTOM_NAME_LENGTH + 1];
+    char blurb[48];
+    char rows[TRACK_ROWS][MAX_TRACK_CELLS + 1];
     track_block_t block;
-    track_def_t   def;
-} custom_text_t;
+    track_def_t def;
+}
+custom_text_t;
 
 /* A flat loop of EDITOR_BLANK_CELLS cells at Red Mesa. */
 void custom_make_blank(custom_track_t *track, const char *name);

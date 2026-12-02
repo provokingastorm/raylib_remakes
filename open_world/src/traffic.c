@@ -21,13 +21,13 @@
 #include "vehicle.h"
 #include "weapon.h"
 
-#define SPAWN_INTERVAL         0.4f
-#define REPLAN_SECONDS         2.5f
-#define TURN_SLOW_DISTANCE     20.0f
-#define UNLOAD_DISTANCE        16.0f
-#define PURSUIT_DISTANCE       45.0f
-#define STUCK_SECONDS          3.5f
-#define ABANDON_STUCK_SECONDS  30.0f
+#define SPAWN_INTERVAL 0.4f
+#define REPLAN_SECONDS 2.5f
+#define TURN_SLOW_DISTANCE 20.0f
+#define UNLOAD_DISTANCE 16.0f
+#define PURSUIT_DISTANCE 45.0f
+#define STUCK_SECONDS 3.5f
+#define ABANDON_STUCK_SECONDS 30.0f
 
 /* ========================================================================== */
 /* Spawning                                                                   */
@@ -79,7 +79,11 @@ entity_t *traffic_spawn_car(game_t *const game, const vehicle_model_t model, con
     const Vector3 position = road_lane_point(node_a, node_b, distance);
     const Vector3 dir = road_direction(node_a, node_b);
     entity_t *const car = vehicle_spawn(game, model, position, yaw_from_direction(dir.x, dir.z),
-                                        CLITERAL(Color){ 0, 0, 0, 0 });
+                                        CLITERAL(Color)
+                                        {
+                                            0, 0, 0, 0
+                                        }
+                                        );
     if (car == NULL)
     {
         return NULL;
@@ -90,8 +94,12 @@ entity_t *traffic_spawn_car(game_t *const game, const vehicle_model_t model, con
     car->drive_mode = mode;
     car->cruise_speed = TRAFFIC_CRUISE_SPEED * pl_random_float_range(0.85f, 1.15f);
     const vehicle_def_t *const def = vehicle_def(model);
-    car->velocity = CLITERAL(Vector3){ dir.x * car->cruise_speed * 0.7f, 0.0f,
-                                       dir.z * car->cruise_speed * 0.7f };
+    car->velocity = CLITERAL(Vector3)
+    {
+        dir.x * car->cruise_speed * 0.7f, 0.0f,
+                                       dir.z * car->cruise_speed * 0.7f
+                                       }
+                                       ;
     (void)def;
     traffic_crew_car(game, car, faction, passengers);
     return car;
@@ -125,8 +133,12 @@ static bool pick_lane_spot(game_t *const game, const Vector3 center, const float
     {
         const float angle = pl_random_float_range(0.0f, 2.0f * PI);
         const float radius = pl_random_float_range(min_radius, max_radius);
-        const Vector3 guess = { center.x + sinf(angle) * radius, 0.0f,
-                                center.z + cosf(angle) * radius };
+        const Vector3 guess =
+        {
+            center.x + sinf(angle) * radius, 0.0f,
+                                center.z + cosf(angle) * radius
+                                }
+                                ;
         int a;
         int b;
         float along;
@@ -219,7 +231,8 @@ void traffic_stand_down_police(game_t *const game)
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
         entity_t *const car = &game->entities[index];
-        if (!entity_is_live(car) || car->kind != ENTITY_KIND_VEHICLE || car->model != VEHICLE_POLICE)
+        if (!entity_is_live(car) || car->kind != ENTITY_KIND_VEHICLE ||
+            car->model != VEHICLE_POLICE)
         {
             continue;
         }
@@ -291,7 +304,7 @@ static int random_next(const game_t *const game, const entity_t *const car, cons
     }
     if (option_count == 0)
     {
-        return from;   /* dead end: U-turn */
+        return from; /* dead end: U-turn */
     }
     /* Prefer going straight a little. */
     const Vector3 ahead = road_direction(from, at);
@@ -377,7 +390,8 @@ static float obstacle_ahead(game_t *const game, const entity_t *const car, const
     *out_blocker = NULL;
     /* The autopilot drives like a player: it does not stop for people. */
     const entity_t *const own_driver = entity_from_handle_const(game, car->occupants[0]);
-    const bool ignore_people = own_driver != NULL && (own_driver->flags & ENTITY_FLAG_AUTOPILOT) != 0u;
+    const bool ignore_people =
+        own_driver != NULL && (own_driver->flags & ENTITY_FLAG_AUTOPILOT) != 0u;
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
         const entity_t *const other = &game->entities[index];
@@ -429,8 +443,8 @@ static float obstacle_ahead(game_t *const game, const entity_t *const car, const
             const entity_t *const driver = other->kind == ENTITY_KIND_VEHICLE
                                                ? entity_from_handle_const(game, other->occupants[0])
                                                : NULL;
-            *out_player = is_player ||
-                          (driver != NULL && (driver->flags & ENTITY_FLAG_PLAYER) != 0u);
+            *out_player =
+                is_player || (driver != NULL && (driver->flags & ENTITY_FLAG_PLAYER) != 0u);
         }
     }
     return best;
@@ -452,14 +466,32 @@ static bool block_exit(const game_t *const game, const entity_t *const car, cons
     }
     const Rectangle curb = city_block_curb_rect(block_x, block_z);
     const float margin = 3.0f;
-    const Vector3 exits[4] = {
-        { car->position.x, 0.0f, curb.y - margin },
-        { car->position.x, 0.0f, curb.y + curb.height + margin },
-        { curb.x - margin, 0.0f, car->position.z },
-        { curb.x + curb.width + margin, 0.0f, car->position.z },
-    };
+    const Vector3 exits[4] =
+    {
+        {
+            car->position.x, 0.0f, curb.y - margin
+        }
+        ,
+        {
+            car->position.x, 0.0f, curb.y + curb.height + margin
+        }
+        ,
+        {
+            curb.x - margin, 0.0f, car->position.z
+        }
+        ,
+        {
+            curb.x + curb.width + margin, 0.0f, car->position.z
+        }
+        ,
+    }
+    ;
     const Vector3 forward = yaw_forward(car->yaw);
-    const Vector3 from = { car->position.x, car->position.y + 1.0f, car->position.z };
+    const Vector3 from =
+    {
+        car->position.x, car->position.y + 1.0f, car->position.z
+    }
+    ;
     float best = 1.0e9f;
     for (int side = 0; side < 4; ++side)
     {
@@ -467,7 +499,11 @@ static bool block_exit(const game_t *const game, const entity_t *const car, cons
         const float dz = exits[side].z - car->position.z;
         const float distance = sqrtf(dx * dx + dz * dz) + 0.01f;
         const float facing = (dx * forward.x + dz * forward.z) / distance;
-        const Vector3 dir = { dx / distance, 0.0f, dz / distance };
+        const Vector3 dir =
+        {
+            dx / distance, 0.0f, dz / distance
+        }
+        ;
         const city_hit_t hit = city_raycast(&game->city, from, dir, distance, BOX_FLAG_SOLID);
         if (hit.hit && hit.box >= 0)
         {
@@ -503,8 +539,8 @@ static void unload(game_t *const game, entity_t *const car)
             continue;
         }
         vehicle_exit(game, person);
-        const ai_style_t style = person->faction == FACTION_POLICE ? AI_STYLE_POLICE
-                                                                   : AI_STYLE_GRUNT;
+        const ai_style_t style =
+            person->faction == FACTION_POLICE ? AI_STYLE_POLICE : AI_STYLE_GRUNT;
         if (person->brain_index < 0)
         {
             ai_attach(game, person, style);
@@ -522,7 +558,8 @@ void traffic_drive(game_t *const game, entity_t *const car, const float dt)
     entity_t *const driver = vehicle_driver(game, car);
     const bool human_driver = driver != NULL && (driver->flags & ENTITY_FLAG_PLAYER) != 0u &&
                               (driver->flags & ENTITY_FLAG_AUTOPILOT) == 0u;
-    if (driver == NULL || human_driver || car->drive_mode == DRIVE_NONE || !vehicle_is_drivable(car))
+    if (driver == NULL || human_driver || car->drive_mode == DRIVE_NONE ||
+        !vehicle_is_drivable(car))
     {
         return;
     }
@@ -530,7 +567,8 @@ void traffic_drive(game_t *const game, entity_t *const car, const float dt)
     const float speed = car->forward_speed;
 
     /* Scared drivers floor it for a while after being shot at. */
-    if (car->hit_flash > 0.0f && car->drive_mode == DRIVE_TRAFFIC && driver->faction == FACTION_NONE)
+    if (car->hit_flash > 0.0f && car->drive_mode == DRIVE_TRAFFIC &&
+        driver->faction == FACTION_NONE)
     {
         car->drive_mode = DRIVE_FLEE;
         car->route_timer = 20.0f;
@@ -592,22 +630,38 @@ void traffic_drive(game_t *const game, entity_t *const car, const float dt)
     const float goal_dz = car->drive_goal.z - car->position.z;
     const float goal_distance = sqrtf(goal_dx * goal_dx + goal_dz * goal_dz);
 
-    if (car->drive_mode == DRIVE_CHASE && chase_target != NULL && goal_distance < PURSUIT_DISTANCE &&
-        city_line_clear(&game->city,
-                        CLITERAL(Vector3){ car->position.x, car->position.y + 1.2f, car->position.z },
-                        CLITERAL(Vector3){ chase_target->position.x, chase_target->position.y + 1.0f,
-                                           chase_target->position.z },
-                        BOX_FLAG_SHOTS | BOX_FLAG_BUILDING))
+    if (car->drive_mode == DRIVE_CHASE && chase_target != NULL &&
+        goal_distance < PURSUIT_DISTANCE &&
+        city_line_clear(
+            &game->city,
+            CLITERAL(Vector3)
+            {
+                car->position.x, car->position.y + 1.2f, car->position.z
+            }
+            ,
+            CLITERAL(Vector3)
+            {
+                chase_target->position.x, chase_target->position.y + 1.0f,
+                               chase_target->position.z
+                               }
+                               ,
+            BOX_FLAG_SHOTS | BOX_FLAG_BUILDING))
     {
         /* Pursuit: straight at them (leading a moving car). */
         direct = true;
-        target = CLITERAL(Vector3){ chase_target->position.x + chase_target->velocity.x * 0.6f, 0.0f,
-                                    chase_target->position.z + chase_target->velocity.z * 0.6f };
+        target =
+            CLITERAL(Vector3)
+            {
+                chase_target->position.x + chase_target->velocity.x * 0.6f, 0.0f,
+                               chase_target->position.z + chase_target->velocity.z * 0.6f
+                               }
+                               ;
         const bool on_foot = chase_target->kind == ENTITY_KIND_HUMAN;
         if (on_foot)
         {
             /* Pull up short of the suspect, then pile out. */
-            desired = fminf(def->top_speed * 0.5f, fmaxf(0.0f, goal_distance - UNLOAD_DISTANCE) * 0.8f + 2.0f);
+            desired = fminf(def->top_speed * 0.5f,
+                            fmaxf(0.0f, goal_distance - UNLOAD_DISTANCE) * 0.8f + 2.0f);
             if (goal_distance < UNLOAD_DISTANCE + 2.0f && fabsf(car->forward_speed) < 4.0f)
             {
                 unload(game, car);
@@ -661,8 +715,8 @@ void traffic_drive(game_t *const game, entity_t *const car, const float dt)
         const Vector3 lane_start = road_lane_point(a, b, 0.0f);
         const float along = (car->position.x - lane_start.x) * lane_dir.x +
                             (car->position.z - lane_start.z) * lane_dir.z;
-        const float turn_along = (turn.x - lane_start.x) * lane_dir.x +
-                                 (turn.z - lane_start.z) * lane_dir.z;
+        const float turn_along =
+            (turn.x - lane_start.x) * lane_dir.x + (turn.z - lane_start.z) * lane_dir.z;
         if (c >= 0 && along >= turn_along - 2.5f)
         {
             advance_edge(game, car);
@@ -673,14 +727,23 @@ void traffic_drive(game_t *const game, entity_t *const car, const float dt)
         if (reach <= turn_along || c < 0)
         {
             const float clamped = c < 0 ? fminf(reach, turn_along) : reach;
-            target = CLITERAL(Vector3){ lane_start.x + lane_dir.x * clamped, 0.0f,
-                                        lane_start.z + lane_dir.z * clamped };
+            target = CLITERAL(Vector3)
+            {
+                lane_start.x + lane_dir.x * clamped, 0.0f,
+                                        lane_start.z + lane_dir.z * clamped
+                                        }
+                                        ;
         }
         else
         {
             const Vector3 next_dir = road_direction(b, c);
             const float over = reach - turn_along;
-            target = CLITERAL(Vector3){ turn.x + next_dir.x * over, 0.0f, turn.z + next_dir.z * over };
+            target =
+                CLITERAL(Vector3)
+                {
+                    turn.x + next_dir.x * over, 0.0f, turn.z + next_dir.z * over
+                }
+                ;
         }
         /* Slow for corners and U-turns. */
         if (c >= 0)
@@ -690,8 +753,10 @@ void traffic_drive(game_t *const game, entity_t *const car, const float dt)
             const float remaining = turn_along - along;
             if (straightness < 0.5f && remaining < TURN_SLOW_DISTANCE)
             {
-                const float corner_speed = straightness < -0.5f ? 4.0f : TRAFFIC_TURN_SPEED *
-                                           (car->drive_mode == DRIVE_CHASE ? 1.6f : 1.0f);
+                const float corner_speed =
+                    straightness < -0.5f
+                        ? 4.0f
+                        : TRAFFIC_TURN_SPEED * (car->drive_mode == DRIVE_CHASE ? 1.6f : 1.0f);
                 const float blend = fmaxf(0.0f, remaining) / TURN_SLOW_DISTANCE;
                 desired = fminf(desired, corner_speed + (desired - corner_speed) * blend);
             }
@@ -725,7 +790,11 @@ void traffic_drive(game_t *const game, entity_t *const car, const float dt)
     if (stationary && gap < look + 4.0f)
     {
         const Vector3 right = yaw_right(car->yaw);
-        target = CLITERAL(Vector3){ target.x - right.x * 3.8f, 0.0f, target.z - right.z * 3.8f };
+        target = CLITERAL(Vector3)
+        {
+            target.x - right.x * 3.8f, 0.0f, target.z - right.z * 3.8f
+        }
+        ;
         desired = fminf(desired, 6.0f);
         if (gap < 1.0f)
         {
@@ -742,7 +811,8 @@ void traffic_drive(game_t *const game, entity_t *const car, const float dt)
     }
 
     /* Steering toward the target. */
-    const float target_yaw = yaw_from_direction(target.x - car->position.x, target.z - car->position.z);
+    const float target_yaw =
+        yaw_from_direction(target.x - car->position.x, target.z - car->position.z);
     float error = wrap_angle(target_yaw - car->yaw);
     float steer = -error * 2.4f;
 
@@ -883,15 +953,19 @@ static void spawn_parked(game_t *const game, const Vector3 center, const float d
             traffic->parking_cooldown[index] = 90.0f;
             continue;
         }
-        const district_t district = city_district_at(&game->city, marker->position.x,
-                                                     marker->position.z);
+        const district_t district =
+            city_district_at(&game->city, marker->position.x, marker->position.z);
         vehicle_model_t model = random_model(district);
         if (model == VEHICLE_POLICE || model == VEHICLE_TRUCK)
         {
             model = VEHICLE_SEDAN;
         }
         entity_t *const car = vehicle_spawn(game, model, marker->position, marker->yaw,
-                                            CLITERAL(Color){ 0, 0, 0, 0 });
+                                            CLITERAL(Color)
+                                            {
+                                                0, 0, 0, 0
+                                            }
+                                            );
         if (car == NULL)
         {
             return;
@@ -899,7 +973,7 @@ static void spawn_parked(game_t *const game, const Vector3 center, const float d
         car->flags |= ENTITY_FLAG_PARKED;
         car->parking_slot = index;
         traffic->parking_used[index] = true;
-        return;   /* one per step is plenty */
+        return; /* one per step is plenty */
     }
 }
 
@@ -963,10 +1037,11 @@ void traffic_update(game_t *const game, const float dt)
         bool is_player_car = false;
         for (int slot = 0; slot < MAX_PLAYERS; ++slot)
         {
-            is_player_car = is_player_car ||
-                            entity_handle_equals(entity_get_handle(game, car), traffic->player_cars[slot]);
+            is_player_car = is_player_car || entity_handle_equals(entity_get_handle(game, car),
+                                                                  traffic->player_cars[slot]);
         }
-        const float limit = (car->flags & ENTITY_FLAG_PARKED) != 0u ? PARKED_DESPAWN : TRAFFIC_DESPAWN;
+        const float limit =
+            (car->flags & ENTITY_FLAG_PARKED) != 0u ? PARKED_DESPAWN : TRAFFIC_DESPAWN;
         if (distance_sq > limit * limit && !(is_player_car && distance_sq < 250.0f * 250.0f))
         {
             despawn_car(game, car);
@@ -999,7 +1074,7 @@ void traffic_update(game_t *const game, const float dt)
     }
     const int crew = game_player_count(game);
     traffic->spawn_timer = SPAWN_INTERVAL / (float)(crew > 0 ? crew : 1);
-    traffic->anchor_slot = (traffic->anchor_slot + 1) % MAX_PLAYERS;   /* next round: someone else */
+    traffic->anchor_slot = (traffic->anchor_slot + 1) % MAX_PLAYERS; /* next round: someone else */
     spawn_parked(game, center, SPAWN_INTERVAL);
     const float night = game_night_factor(game);
     const int target = (int)((float)TRAFFIC_TARGET * (1.0f - 0.35f * night));
@@ -1008,11 +1083,11 @@ void traffic_update(game_t *const game, const float dt)
         int a;
         int b;
         float along;
-        if (pick_lane_spot(game, center, TRAFFIC_SPAWN_MIN, TRAFFIC_SPAWN_MAX, true, &a, &b, &along))
+        if (pick_lane_spot(game, center, TRAFFIC_SPAWN_MIN, TRAFFIC_SPAWN_MAX, true, &a, &b,
+                           &along))
         {
-            const district_t district = city_district_at(&game->city,
-                                                         road_node_position(a).x + 1.0f,
-                                                         road_node_position(a).z + 1.0f);
+            const district_t district = city_district_at(
+                &game->city, road_node_position(a).x + 1.0f, road_node_position(a).z + 1.0f);
             const vehicle_model_t model = random_model(district);
             const faction_t faction = model == VEHICLE_POLICE ? FACTION_POLICE : FACTION_NONE;
             const int passengers = model == VEHICLE_POLICE ? 1 : (pl_random_chance(0.2f) ? 1 : 0);

@@ -39,8 +39,8 @@ void human_knock(game_t *game, entity_t *person, Vector3 velocity);
 /* Puts a person on the ground for good. */
 void human_kill(game_t *game, entity_t *person, Vector3 direction);
 
-bool  human_alive(const entity_t *person);
-bool  human_can_act(const entity_t *person);    /* alive, on foot, upright  */
+bool human_alive(const entity_t *person);
+bool human_can_act(const entity_t *person); /* alive, on foot, upright  */
 float human_height(const entity_t *person);
 Vector3 human_eye(const entity_t *person);
 Vector3 human_chest(const entity_t *person);

@@ -22,29 +22,81 @@
 #include "track.h"
 #include "tracks.h"
 
-#define PI_F              3.14159265f
-#define FACE_BASE         (-24.0f)     /* h of the bottom of the near bank    */
-#define BAND_COUNT        3
-#define ARCH_HEIGHT       196.0f
-#define ARCH_BANNER       30.0f
-#define FAR_FENCE_Z       (-8.0f)
-#define CROWD_Z           (-46.0f)
-#define NEAR_BARRIER_Z    (TRACK_DEPTH + 34.0f)
+#define PI_F 3.14159265f
+#define FACE_BASE (-24.0f) /* h of the bottom of the near bank    */
+#define BAND_COUNT 3
+#define ARCH_HEIGHT 196.0f
+#define ARCH_BANNER 30.0f
+#define FAR_FENCE_Z (-8.0f)
+#define CROWD_Z (-46.0f)
+#define NEAR_BARRIER_Z (TRACK_DEPTH + 34.0f)
 
-static const float band_edges[BAND_COUNT + 1] = { 0.0f, 48.0f, 92.0f, TRACK_DEPTH };
+static const float band_edges[BAND_COUNT + 1] =
+{
+    0.0f, 48.0f, 92.0f, TRACK_DEPTH
+}
+;
 
-static const Color COLOR_TIRE       = { 30, 30, 34, 255 };
-static const Color COLOR_TIRE_KNOB  = { 18, 18, 22, 255 };
-static const Color COLOR_RIM        = { 176, 180, 190, 255 };
-static const Color COLOR_STEEL      = { 196, 200, 210, 255 };
-static const Color COLOR_STEEL_DARK = { 96, 100, 112, 255 };
-static const Color COLOR_ENGINE     = { 52, 54, 62, 255 };
-static const Color COLOR_SEAT       = { 26, 26, 30, 255 };
-static const Color COLOR_BOOT       = { 40, 40, 46, 255 };
-static const Color COLOR_GLOVE      = { 30, 30, 36, 255 };
-static const Color COLOR_GOGGLE     = { 24, 24, 34, 255 };
-static const Color COLOR_STRAW      = { 226, 194, 104, 255 };
-static const Color COLOR_TWINE      = { 120, 80, 40, 255 };
+static const Color COLOR_TIRE =
+{
+    30, 30, 34, 255
+}
+;
+static const Color COLOR_TIRE_KNOB =
+{
+    18, 18, 22, 255
+}
+;
+static const Color COLOR_RIM =
+{
+    176, 180, 190, 255
+}
+;
+static const Color COLOR_STEEL =
+{
+    196, 200, 210, 255
+}
+;
+static const Color COLOR_STEEL_DARK =
+{
+    96, 100, 112, 255
+}
+;
+static const Color COLOR_ENGINE =
+{
+    52, 54, 62, 255
+}
+;
+static const Color COLOR_SEAT =
+{
+    26, 26, 30, 255
+}
+;
+static const Color COLOR_BOOT =
+{
+    40, 40, 46, 255
+}
+;
+static const Color COLOR_GLOVE =
+{
+    30, 30, 36, 255
+}
+;
+static const Color COLOR_GOGGLE =
+{
+    24, 24, 34, 255
+}
+;
+static const Color COLOR_STRAW =
+{
+    226, 194, 104, 255
+}
+;
+static const Color COLOR_TWINE =
+{
+    120, 80, 40, 255
+}
+;
 
 /* ========================================================================== */
 /* Helpers                                                                    */
@@ -157,8 +209,8 @@ void render_update_camera(game_t *const game, const float delta_seconds)
     const float follow = CAMERA_FOLLOW_RATE * delta_seconds;
     render->camera_x += (target - render->camera_x) * (follow < 1.0f ? follow : 1.0f);
 
-    const float top = player->crash_timer > 0.0f ? fmaxf(player->body_h, player->wreck_h)
-                                                 : player->h;
+    const float top =
+        player->crash_timer > 0.0f ? fmaxf(player->body_h, player->wreck_h) : player->h;
     const float helmet_y = TRACK_SCREEN_Y + player->z - top - 70.0f;
     const float lift_target = helmet_y < CAMERA_TOP_MARGIN ? CAMERA_TOP_MARGIN - helmet_y : 0.0f;
     const float lift = CAMERA_LIFT_RATE * delta_seconds;
@@ -175,12 +227,13 @@ void render_update_camera(game_t *const game, const float delta_seconds)
 typedef struct figure_xform_s
 {
     Vector2 origin;
-    float   scale;
-    float   cos_pitch, sin_pitch;
-    float   cos_wheelie, sin_wheelie;
-    Color   tint;
-    float   alpha;
-} figure_xform_t;
+    float scale;
+    float cos_pitch, sin_pitch;
+    float cos_wheelie, sin_wheelie;
+    Color tint;
+    float alpha;
+}
+figure_xform_t;
 
 static figure_xform_t make_xform(const Vector2 origin, const float pitch, const float wheelie,
                                  const float scale, const Color tint, const float alpha)
@@ -206,7 +259,11 @@ static Vector2 fx(const figure_xform_t *const xform, const float local_x, const 
     const float wy = px * xform->sin_wheelie + py * xform->cos_wheelie;
     const float rx = wx * xform->cos_pitch - wy * xform->sin_pitch;
     const float ry = wx * xform->sin_pitch + wy * xform->cos_pitch;
-    return (Vector2){ xform->origin.x + rx * xform->scale, xform->origin.y - ry * xform->scale };
+    return (Vector2)
+    {
+        xform->origin.x + rx * xform->scale, xform->origin.y - ry * xform->scale
+    }
+    ;
 }
 
 static Color fcolor(const figure_xform_t *const xform, const Color color)
@@ -214,8 +271,8 @@ static Color fcolor(const figure_xform_t *const xform, const Color color)
     return render_with_alpha(tint_color(color, xform->tint), xform->alpha);
 }
 
-static void fline(const figure_xform_t *const xform, const float ax, const float ay,
-                  const float bx, const float by, const float thickness, const Color color)
+static void fline(const figure_xform_t *const xform, const float ax, const float ay, const float bx,
+                  const float by, const float thickness, const Color color)
 {
     capsule(fx(xform, ax, ay), fx(xform, bx, by), thickness * xform->scale, fcolor(xform, color));
 }
@@ -248,16 +305,25 @@ static void draw_wheel(const figure_xform_t *const xform, const float cx, const 
     for (int knob = 0; knob < 10; ++knob)
     {
         const float angle = spin + (float)knob * (2.0f * PI_F / 10.0f);
-        DrawCircleV((Vector2){ center.x + cosf(angle) * radius * 0.93f,
-                               center.y + sinf(angle) * radius * 0.93f },
+        DrawCircleV((Vector2)
+        {
+            center.x + cosf(angle) * radius * 0.93f,
+                               center.y + sinf(angle) * radius * 0.93f
+                               }
+                               ,
                     1.6f * xform->scale, fcolor(xform, COLOR_TIRE_KNOB));
     }
     DrawRing(center, radius * 0.56f, radius * 0.70f, 0.0f, 360.0f, 20, fcolor(xform, COLOR_RIM));
     for (int spoke = 0; spoke < 6; ++spoke)
     {
         const float angle = spin + (float)spoke * (PI_F / 3.0f);
-        DrawLineEx(center, (Vector2){ center.x + cosf(angle) * radius * 0.6f,
-                                      center.y + sinf(angle) * radius * 0.6f },
+        DrawLineEx(center,
+                   (Vector2)
+                   {
+                       center.x + cosf(angle) * radius * 0.6f,
+                              center.y + sinf(angle) * radius * 0.6f
+                              }
+                              ,
                    1.0f, fcolor(xform, render_with_alpha(COLOR_RIM, 0.8f)));
     }
     DrawCircleV(center, 2.2f * xform->scale, fcolor(xform, COLOR_RIM));
@@ -278,10 +344,18 @@ static void draw_bike(const figure_xform_t *const xform, const rider_pose_t *con
     fline(xform, -9.0f, 13.0f - s * 0.5f, -6.0f, 26.0f - s, 2.6f, entry->pants);
     fline(xform, 3.0f, 15.0f - s, -8.0f, 20.0f - s, 2.6f, COLOR_STEEL);
     fline(xform, -8.0f, 20.0f - s, -20.0f, 24.0f - s, 2.6f, COLOR_STEEL);
-    const float muffler[] = { -28.0f, 22.0f - s, -15.0f, 23.0f - s, -15.0f, 27.5f - s,
-                              -28.0f, 26.5f - s };
+    const float muffler[] =
+    {
+        -28.0f, 22.0f - s, -15.0f, 23.0f - s,
+                              -15.0f, 27.5f - s, -28.0f, 26.5f - s
+                              }
+                              ;
     fpoly(xform, muffler, 4, COLOR_STEEL_DARK);
-    const float engine[] = { -6.0f, 11.0f - s, 7.0f, 11.0f - s, 8.0f, 21.0f - s, -5.0f, 22.0f - s };
+    const float engine[] =
+    {
+        -6.0f, 11.0f - s, 7.0f, 11.0f - s, 8.0f, 21.0f - s, -5.0f, 22.0f - s
+    }
+    ;
     fpoly(xform, engine, 4, COLOR_ENGINE);
     fline(xform, -4.0f, 14.0f - s, 6.0f, 14.0f - s, 1.0f, COLOR_STEEL_DARK);
     fline(xform, -4.0f, 17.0f - s, 6.0f, 17.0f - s, 1.0f, COLOR_STEEL_DARK);
@@ -290,21 +364,45 @@ static void draw_bike(const figure_xform_t *const xform, const rider_pose_t *con
     fline(xform, 15.5f, 22.0f - s * 0.5f, 12.5f, 34.0f - s, 4.2f, COLOR_ENGINE);
 
     /* Plastics. */
-    const float side_panel[] = { -31.0f, 31.0f - s, -14.0f, 29.5f - s, -4.0f, 22.0f - s,
-                                 -13.0f, 21.0f - s, -23.0f, 26.0f - s };
+    const float side_panel[] =
+    {
+        -31.0f,    31.0f - s, -14.0f,    29.5f - s, -4.0f,
+                                 22.0f - s, -13.0f,    21.0f - s, -23.0f,    26.0f - s
+                                 }
+                                 ;
     fpoly(xform, side_panel, 5, body);
-    const float seat[] = { -25.0f, 31.0f - s, 2.0f, 31.0f - s, 3.0f, 34.0f - s, -23.0f, 34.5f - s };
+    const float seat[] =
+    {
+        -25.0f, 31.0f - s, 2.0f, 31.0f - s, 3.0f, 34.0f - s, -23.0f, 34.5f - s
+    }
+    ;
     fpoly(xform, seat, 4, COLOR_SEAT);
-    const float tank[] = { 0.0f, 30.5f - s, 13.0f, 34.0f - s, 15.0f, 28.0f - s, 6.0f, 21.0f - s };
+    const float tank[] =
+    {
+        0.0f, 30.5f - s, 13.0f, 34.0f - s, 15.0f, 28.0f - s, 6.0f, 21.0f - s
+    }
+    ;
     fpoly(xform, tank, 4, body);
     fline(xform, 2.0f, 29.0f - s, 11.0f, 32.0f - s, 1.6f, body_light);
-    const float fender[] = { 14.0f, 23.0f - s * 0.3f, 31.0f, 25.5f - s * 0.3f,
-                             29.0f, 22.5f - s * 0.3f, 16.0f, 20.5f - s * 0.3f };
+    const float fender[] =
+    {
+        14.0f, 23.0f - s * 0.3f, 31.0f, 25.5f - s * 0.3f,
+                             29.0f, 22.5f - s * 0.3f, 16.0f, 20.5f - s * 0.3f
+                             }
+                             ;
     fpoly(xform, fender, 4, body);
 
     /* Number plate. */
-    const float plate[] = { 12.0f, 34.0f - s, 16.5f, 39.5f - s, 19.0f, 32.0f - s, 15.0f, 27.5f - s };
-    fpoly(xform, plate, 4, (Color){ 246, 246, 240, 255 });
+    const float plate[] =
+    {
+        12.0f, 34.0f - s, 16.5f, 39.5f - s, 19.0f, 32.0f - s, 15.0f, 27.5f - s
+    }
+    ;
+    fpoly(xform, plate, 4, (Color)
+    {
+        246, 246, 240, 255
+    }
+    );
     if (xform->scale >= 0.9f)
     {
         char number[8];
@@ -312,8 +410,16 @@ static void draw_bike(const figure_xform_t *const xform, const rider_pose_t *con
         const float font_size = 9.0f * xform->scale;
         const Vector2 size = MeasureTextEx(GetFontDefault(), number, font_size, 1.0f);
         DrawTextPro(GetFontDefault(), number, fx(xform, 15.4f, 33.4f - s),
-                    (Vector2){ size.x * 0.5f, size.y * 0.5f }, pitch_on_screen, font_size, 1.0f,
-                    fcolor(xform, (Color){ 20, 20, 24, 255 }));
+                    (Vector2)
+                    {
+                        size.x * 0.5f, size.y * 0.5f
+                    }
+                    , pitch_on_screen, font_size, 1.0f,
+                    fcolor(xform, (Color)
+                    {
+                        20, 20, 24, 255
+                    }
+                    ));
     }
     fline(xform, 10.0f, 37.0f - s, 16.0f, 39.5f - s, 2.0f, COLOR_ENGINE);
 }
@@ -323,37 +429,86 @@ static void draw_rider_body(const figure_xform_t *const xform, const rider_pose_
 {
     const float s = pose->suspension * 4.0f;
     const float lean = pose->lean;
-    const Vector2 foot = { -2.0f, 15.0f - s };
+    const Vector2 foot =
+    {
+        -2.0f, 15.0f - s
+    }
+    ;
     Vector2 hip;
     Vector2 shoulder;
     if (pose->standing)
     {
-        hip = (Vector2){ -8.0f + lean * 5.0f, 40.0f - s };
-        shoulder = (Vector2){ hip.x + 7.0f + lean * 8.0f, hip.y + 15.0f - fabsf(lean) * 2.0f };
+        hip = (Vector2)
+        {
+            -8.0f + lean * 5.0f, 40.0f - s
+        }
+        ;
+        shoulder = (Vector2)
+        {
+            hip.x + 7.0f + lean * 8.0f, hip.y + 15.0f - fabsf(lean) * 2.0f
+        }
+        ;
     }
     else
     {
-        hip = (Vector2){ -11.0f + lean * 4.0f, 34.5f - s };
-        shoulder = (Vector2){ hip.x + 8.0f + lean * 7.0f, hip.y + 14.0f };
+        hip = (Vector2)
+        {
+            -11.0f + lean * 4.0f, 34.5f - s
+        }
+        ;
+        shoulder = (Vector2)
+        {
+            hip.x + 8.0f + lean * 7.0f, hip.y + 14.0f
+        }
+        ;
     }
-    Vector2 hand = { 13.0f, 38.5f - s };
+    Vector2 hand =
+    {
+        13.0f, 38.5f - s
+    }
+    ;
     if (pose->stalled)
     {
-        shoulder = (Vector2){ hip.x + 1.0f, hip.y + 16.0f };
-        hand = (Vector2){ shoulder.x + 6.0f + sinf(pose->anim_time * 9.0f) * 4.0f,
-                          shoulder.y + 9.0f };
+        shoulder = (Vector2)
+        {
+            hip.x + 1.0f, hip.y + 16.0f
+        }
+        ;
+        hand =
+            (Vector2)
+            {
+                shoulder.x + 6.0f + sinf(pose->anim_time * 9.0f) * 4.0f, shoulder.y + 9.0f
+            }
+            ;
     }
-    const Vector2 head = { shoulder.x + 4.0f + lean * 2.0f, shoulder.y + 9.0f };
-    const Vector2 knee = { (hip.x + foot.x) * 0.5f + (pose->standing ? 6.0f : 8.0f),
-                           (hip.y + foot.y) * 0.5f + (pose->standing ? 1.0f : 3.0f) };
-    const Vector2 elbow = { (shoulder.x + hand.x) * 0.5f - 2.0f, (shoulder.y + hand.y) * 0.5f - 4.0f };
+    const Vector2 head =
+    {
+        shoulder.x + 4.0f + lean * 2.0f, shoulder.y + 9.0f
+    }
+    ;
+    const Vector2 knee =
+    {
+        (hip.x + foot.x) * 0.5f + (pose->standing ? 6.0f : 8.0f),
+                           (hip.y + foot.y) * 0.5f + (pose->standing ? 1.0f : 3.0f)
+                           }
+                           ;
+    const Vector2 elbow =
+    {
+        (shoulder.x + hand.x) * 0.5f - 2.0f,
+                            (shoulder.y + hand.y) * 0.5f - 4.0f
+                            }
+                            ;
 
     /* Leg and boot. */
     fline(xform, hip.x, hip.y, knee.x, knee.y, 7.0f, entry->pants);
     fline(xform, knee.x, knee.y, foot.x, foot.y, 6.0f, entry->pants);
     fline(xform, foot.x - 2.0f, foot.y, foot.x + 5.0f, foot.y - 1.0f, 5.0f, COLOR_BOOT);
     fline(xform, foot.x - 1.0f, foot.y + 4.0f, foot.x + 2.5f, foot.y + 4.0f, 2.0f,
-          (Color){ 230, 230, 230, 255 });
+          (Color)
+          {
+              230, 230, 230, 255
+          }
+          );
 
     /* Torso with a stripe, then the arm. */
     fline(xform, hip.x, hip.y, shoulder.x, shoulder.y, 10.0f, entry->jersey);
@@ -365,15 +520,27 @@ static void draw_rider_body(const figure_xform_t *const xform, const rider_pose_
 
     /* Helmet: shell, chin bar, peak, goggles, stripe. */
     fcircle(xform, head.x, head.y, 7.5f, entry->helmet);
-    const float chin[] = { head.x + 2.0f, head.y - 3.0f, head.x + 9.0f, head.y - 4.5f,
-                           head.x + 8.5f, head.y - 8.0f, head.x + 2.0f, head.y - 7.5f };
+    const float chin[] =
+    {
+        head.x + 2.0f, head.y - 3.0f, head.x + 9.0f, head.y - 4.5f,
+                           head.x + 8.5f, head.y - 8.0f, head.x + 2.0f, head.y - 7.5f
+                           }
+                           ;
     fpoly(xform, chin, 4, render_shade(entry->helmet, 0.85f));
-    const float peak[] = { head.x + 2.0f, head.y + 6.5f, head.x + 12.0f, head.y + 4.5f,
-                           head.x + 11.0f, head.y + 2.5f, head.x + 3.0f, head.y + 3.5f };
+    const float peak[] =
+    {
+        head.x + 2.0f,  head.y + 6.5f, head.x + 12.0f, head.y + 4.5f,
+                           head.x + 11.0f, head.y + 2.5f, head.x + 3.0f,  head.y + 3.5f
+                           }
+                           ;
     fpoly(xform, peak, 4, entry->jersey);
     fline(xform, head.x + 3.0f, head.y, head.x + 7.5f, head.y, 3.4f, COLOR_GOGGLE);
     fline(xform, head.x + 5.0f, head.y + 0.6f, head.x + 7.0f, head.y + 0.6f, 1.0f,
-          (Color){ 140, 200, 255, 255 });
+          (Color)
+          {
+              140, 200, 255, 255
+          }
+          );
     fline(xform, head.x - 6.0f, head.y + 2.0f, head.x + 1.0f, head.y + 7.0f, 2.0f, entry->pants);
 }
 
@@ -382,9 +549,21 @@ static void draw_tumbler(const figure_xform_t *const xform, const roster_entry_t
                          const float time)
 {
     const float flail = sinf(time * 14.0f) * 4.0f;
-    const Vector2 hip = { 0.0f, 0.0f };
-    const Vector2 shoulder = { 6.0f, 13.0f };
-    const Vector2 head = { 9.0f, 22.0f };
+    const Vector2 hip =
+    {
+        0.0f, 0.0f
+    }
+    ;
+    const Vector2 shoulder =
+    {
+        6.0f, 13.0f
+    }
+    ;
+    const Vector2 head =
+    {
+        9.0f, 22.0f
+    }
+    ;
     fline(xform, hip.x, hip.y, 9.0f, -5.0f + flail * 0.5f, 7.0f, entry->pants);
     fline(xform, 9.0f, -5.0f + flail * 0.5f, 3.0f, -14.0f, 6.0f, entry->pants);
     fline(xform, hip.x, hip.y, -6.0f, -9.0f - flail * 0.4f, 7.0f, entry->pants);
@@ -399,8 +578,8 @@ void render_draw_rider_figure(const Vector2 ground_point, const rider_pose_t *co
                               const int roster_id, const float scale, const Color tint)
 {
     const roster_entry_t *const entry = roster_get(roster_id);
-    const figure_xform_t xform = make_xform(ground_point, pose->pitch, pose->wheelie, scale, tint,
-                                            pose->alpha);
+    const figure_xform_t xform =
+        make_xform(ground_point, pose->pitch, pose->wheelie, scale, tint, pose->alpha);
     const float screen_degrees = -(pose->pitch + pose->wheelie) * 180.0f / PI_F;
     draw_bike(&xform, pose, entry, screen_degrees);
     draw_rider_body(&xform, pose, entry);
@@ -418,7 +597,11 @@ static void draw_shadow(const game_t *const game, const float x, const float z, 
     const float shrink = 1.0f - fminf(0.6f, height / 300.0f);
     const Vector2 at = render_project(game, x, z, ground);
     DrawEllipse((int)at.x, (int)at.y, width * shrink, 5.0f * shrink,
-                (Color){ 0, 0, 0, (unsigned char)(70.0f * shrink) });
+                (Color)
+                {
+                    0, 0, 0, (unsigned char)(70.0f * shrink)
+                }
+                );
 }
 
 static void draw_rider_entity(const game_t *const game, const entity_t *const rider)
@@ -430,23 +613,31 @@ static void draw_rider_entity(const game_t *const game, const entity_t *const ri
     {
         draw_shadow(game, rider->wreck_x, rider->z, rider->wreck_h, 22.0f);
         draw_shadow(game, rider->body_x, rider->z, rider->body_h, 12.0f);
-        rider_pose_t pose = { 0 };
+        rider_pose_t pose =
+        {
+            0
+        }
+        ;
         pose.wheel_angle = rider->anim_time * 4.0f;
         pose.alpha = 1.0f;
-        const figure_xform_t wreck = make_xform(
-            render_project(game, rider->wreck_x, rider->z, rider->wreck_h), rider->wreck_angle,
-            0.0f, 1.0f, venue->ambient_tint, 1.0f);
+        const figure_xform_t wreck =
+            make_xform(render_project(game, rider->wreck_x, rider->z, rider->wreck_h),
+                       rider->wreck_angle, 0.0f, 1.0f, venue->ambient_tint, 1.0f);
         draw_bike(&wreck, &pose, entry, -rider->wreck_angle * 180.0f / PI_F);
-        const figure_xform_t body = make_xform(
-            render_project(game, rider->body_x, rider->z, rider->body_h + 8.0f),
-            rider->body_angle, 0.0f, 1.0f, venue->ambient_tint, 1.0f);
+        const figure_xform_t body =
+            make_xform(render_project(game, rider->body_x, rider->z, rider->body_h + 8.0f),
+                       rider->body_angle, 0.0f, 1.0f, venue->ambient_tint, 1.0f);
         draw_tumbler(&body, entry, rider->anim_time);
         return;
     }
 
     draw_shadow(game, rider->x, rider->z, rider->h, 26.0f);
 
-    rider_pose_t pose = { 0 };
+    rider_pose_t pose =
+    {
+        0
+    }
+    ;
     const float wheelie = rider->on_ground ? rider->wheelie : 0.0f;
     pose.pitch = rider->pitch - wheelie;
     pose.wheelie = wheelie;
@@ -464,7 +655,8 @@ static void draw_rider_entity(const game_t *const game, const entity_t *const ri
     }
     if (rider->bobble_timer > 0.0f)
     {
-        pose.pitch += sinf(rider->anim_time * 40.0f) * 0.07f * (rider->bobble_timer / BOBBLE_SECONDS);
+        pose.pitch +=
+            sinf(rider->anim_time * 40.0f) * 0.07f * (rider->bobble_timer / BOBBLE_SECONDS);
     }
 
     const Vector2 ground = render_project(game, rider->x, rider->z, rider->h);
@@ -472,16 +664,36 @@ static void draw_rider_entity(const game_t *const game, const entity_t *const ri
     {
         /* Headlight beam. */
         const float angle = rider->pitch;
-        const Vector2 lamp = { ground.x + cosf(angle) * 20.0f - sinf(angle) * 30.0f,
-                               ground.y - sinf(angle) * 20.0f - cosf(angle) * 30.0f };
-        const Vector2 far_top = { lamp.x + cosf(angle + 0.06f) * 120.0f,
-                                  lamp.y - sinf(angle + 0.06f) * 120.0f };
-        const Vector2 far_bottom = { lamp.x + cosf(angle - 0.2f) * 120.0f,
-                                     lamp.y - sinf(angle - 0.2f) * 120.0f + 10.0f };
+        const Vector2 lamp =
+        {
+            ground.x + cosf(angle) * 20.0f - sinf(angle) * 30.0f,
+                               ground.y - sinf(angle) * 20.0f - cosf(angle) * 30.0f
+                               }
+                               ;
+        const Vector2 far_top =
+        {
+            lamp.x + cosf(angle + 0.06f) * 120.0f,
+                                  lamp.y - sinf(angle + 0.06f) * 120.0f
+                                  }
+                                  ;
+        const Vector2 far_bottom =
+        {
+            lamp.x + cosf(angle - 0.2f) * 120.0f,
+                                     lamp.y - sinf(angle - 0.2f) * 120.0f + 10.0f
+                                     }
+                                     ;
         BeginBlendMode(BLEND_ADDITIVE);
         render_fill_triangle(lamp, far_top, far_bottom,
-                             render_with_alpha((Color){ 160, 150, 120, 22 }, pose.alpha));
-        DrawCircleV(lamp, 3.0f, render_with_alpha((Color){ 255, 250, 220, 200 }, pose.alpha));
+                             render_with_alpha((Color)
+                             {
+                                 160, 150, 120, 22
+                             }
+                             , pose.alpha));
+        DrawCircleV(lamp, 3.0f, render_with_alpha((Color)
+        {
+            255, 250, 220, 200
+        }
+        , pose.alpha));
         EndBlendMode();
     }
     render_draw_rider_figure(ground, &pose, rider->roster_id, 1.0f, venue->ambient_tint);
@@ -538,10 +750,14 @@ static Color surface_base(const venue_def_t *const venue, const surface_t surfac
 {
     switch (surface)
     {
-        case SURFACE_MUD:   return venue->mud;
-        case SURFACE_WATER: return venue->water;
-        case SURFACE_ROUGH: return render_shade(venue->soil_top, 0.86f);
-        default:            return venue->soil_top;
+    case SURFACE_MUD:
+        return venue->mud;
+    case SURFACE_WATER:
+        return venue->water;
+    case SURFACE_ROUGH:
+        return render_shade(venue->soil_top, 0.86f);
+    default:
+        return venue->soil_top;
     }
 }
 
@@ -557,71 +773,72 @@ static void draw_cell_detail(const game_t *const game, const venue_def_t *const 
 
     switch (surface)
     {
-        case SURFACE_DIRT:
-        case SURFACE_BALE:
+    case SURFACE_DIRT:
+    case SURFACE_BALE:
+    {
+        /* Two tire ruts along the lane. */
+        const Color rut = render_shade(venue->soil_groove, 0.92f);
+        for (int side = -1; side <= 1; side += 2)
         {
-            /* Two tire ruts along the lane. */
-            const Color rut = render_shade(venue->soil_groove, 0.92f);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                const float z = lane_z + (float)side * 7.0f;
-                DrawLineEx(render_project(game, xa, z, ha),
-                           render_project(game, xa + CELL_WIDTH, z, hb), 1.5f,
-                           render_with_alpha(rut, 0.55f));
-            }
-            /* Pebbles. */
-            for (int pebble = 0; pebble < 2; ++pebble)
-            {
-                const float px = xa + background_hash(wrapped * 7 + pebble, band + 3) * CELL_WIDTH;
-                const float pz = z_far + background_hash(wrapped * 5 + pebble, band + 9) *
-                                             (z_near - z_far);
-                const float ph = ha + slope * (px - xa);
-                DrawCircleV(render_project(game, px, pz, ph), 1.3f,
-                            render_shade(venue->soil_top, 0.78f));
-            }
-            break;
+            const float z = lane_z + (float)side * 7.0f;
+            DrawLineEx(render_project(game, xa, z, ha),
+                       render_project(game, xa + CELL_WIDTH, z, hb), 1.5f,
+                       render_with_alpha(rut, 0.55f));
         }
-        case SURFACE_MUD:
+        /* Pebbles. */
+        for (int pebble = 0; pebble < 2; ++pebble)
         {
-            const Color gloss = render_mix(venue->mud, WHITE, 0.25f);
-            const float px = xa + background_hash(wrapped, band + 21) * CELL_WIDTH;
-            const float pz = lane_z + (background_hash(wrapped, band + 23) - 0.5f) * 24.0f;
-            const Vector2 at = render_project(game, px, pz, ha + slope * (px - xa));
-            DrawEllipse((int)at.x, (int)at.y, 8.0f, 2.5f, render_with_alpha(gloss, 0.7f));
-            DrawEllipse((int)(at.x - 6.0f), (int)(at.y + 8.0f), 5.0f, 2.0f,
-                        render_shade(venue->mud, 0.8f));
-            break;
+            const float px = xa + background_hash(wrapped * 7 + pebble, band + 3) * CELL_WIDTH;
+            const float pz =
+                z_far + background_hash(wrapped * 5 + pebble, band + 9) * (z_near - z_far);
+            const float ph = ha + slope * (px - xa);
+            DrawCircleV(render_project(game, px, pz, ph), 1.3f,
+                        render_shade(venue->soil_top, 0.78f));
         }
-        case SURFACE_WATER:
+        break;
+    }
+    case SURFACE_MUD:
+    {
+        const Color gloss = render_mix(venue->mud, WHITE, 0.25f);
+        const float px = xa + background_hash(wrapped, band + 21) * CELL_WIDTH;
+        const float pz = lane_z + (background_hash(wrapped, band + 23) - 0.5f) * 24.0f;
+        const Vector2 at = render_project(game, px, pz, ha + slope * (px - xa));
+        DrawEllipse((int)at.x, (int)at.y, 8.0f, 2.5f, render_with_alpha(gloss, 0.7f));
+        DrawEllipse((int)(at.x - 6.0f), (int)(at.y + 8.0f), 5.0f, 2.0f,
+                    render_shade(venue->mud, 0.8f));
+        break;
+    }
+    case SURFACE_WATER:
+    {
+        const float ripple = sinf(game->background.time * 3.0f + (float)wrapped) * 4.0f;
+        const Color shine = render_mix(venue->water, WHITE, 0.45f);
+        DrawLineEx(render_project(game, xa + 4.0f, lane_z - 8.0f + ripple, ha),
+                   render_project(game, xa + 20.0f, lane_z - 8.0f + ripple, ha), 2.0f,
+                   render_with_alpha(shine, 0.8f));
+        DrawLineEx(render_project(game, xa + 12.0f, lane_z + 8.0f - ripple, ha),
+                   render_project(game, xa + 28.0f, lane_z + 8.0f - ripple, ha), 1.5f,
+                   render_with_alpha(shine, 0.5f));
+        break;
+    }
+    case SURFACE_ROUGH:
+    {
+        for (int rock = 0; rock < 4; ++rock)
         {
-            const float ripple = sinf(game->background.time * 3.0f + (float)wrapped) * 4.0f;
-            const Color shine = render_mix(venue->water, WHITE, 0.45f);
-            DrawLineEx(render_project(game, xa + 4.0f, lane_z - 8.0f + ripple, ha),
-                       render_project(game, xa + 20.0f, lane_z - 8.0f + ripple, ha), 2.0f,
-                       render_with_alpha(shine, 0.8f));
-            DrawLineEx(render_project(game, xa + 12.0f, lane_z + 8.0f - ripple, ha),
-                       render_project(game, xa + 28.0f, lane_z + 8.0f - ripple, ha), 1.5f,
-                       render_with_alpha(shine, 0.5f));
-            break;
+            const float px = xa + background_hash(wrapped * 3 + rock, band + 31) * CELL_WIDTH;
+            const float pz =
+                z_far + 4.0f +
+                background_hash(wrapped * 11 + rock, band + 37) * (z_near - z_far - 8.0f);
+            const float ph = ha + slope * (px - xa);
+            const float size = 3.0f + background_hash(wrapped + rock, band + 41) * 3.0f;
+            const Vector2 at = render_project(game, px, pz, ph);
+            DrawEllipse((int)at.x, (int)at.y, size * 1.4f, size, venue->rocks);
+            DrawEllipse((int)(at.x - size * 0.3f), (int)(at.y - size * 0.4f), size * 0.7f,
+                        size * 0.4f, render_shade(venue->rocks, 1.3f));
         }
-        case SURFACE_ROUGH:
-        {
-            for (int rock = 0; rock < 4; ++rock)
-            {
-                const float px = xa + background_hash(wrapped * 3 + rock, band + 31) * CELL_WIDTH;
-                const float pz = z_far + 4.0f + background_hash(wrapped * 11 + rock, band + 37) *
-                                                    (z_near - z_far - 8.0f);
-                const float ph = ha + slope * (px - xa);
-                const float size = 3.0f + background_hash(wrapped + rock, band + 41) * 3.0f;
-                const Vector2 at = render_project(game, px, pz, ph);
-                DrawEllipse((int)at.x, (int)at.y, size * 1.4f, size, venue->rocks);
-                DrawEllipse((int)(at.x - size * 0.3f), (int)(at.y - size * 0.4f), size * 0.7f,
-                            size * 0.4f, render_shade(venue->rocks, 1.3f));
-            }
-            break;
-        }
-        default:
-            break;
+        break;
+    }
+    default:
+        break;
     }
 }
 
@@ -636,11 +853,18 @@ static void draw_start_line(const game_t *const game, const float xa, const floa
         for (int column = 0; column < 2; ++column)
         {
             const float x0 = xa + (float)column * square;
-            const Color color = (row + column) % 2 == 0 ? (Color){ 245, 245, 240, 255 }
-                                                         : (Color){ 24, 24, 28, 255 };
-            render_fill_quad(render_project(game, x0, z, h), render_project(game, x0 + square, z, h),
-                             render_project(game, x0 + square, z1, h),
-                             render_project(game, x0, z1, h), color);
+            const Color color = (row + column) % 2 == 0 ? (Color)
+            {
+                245, 245, 240, 255
+            }
+                                                        : (Color)
+                                                        {
+                                                            24, 24, 28, 255
+                                                        }
+                                                        ;
+            render_fill_quad(
+                render_project(game, x0, z, h), render_project(game, x0 + square, z, h),
+                render_project(game, x0 + square, z1, h), render_project(game, x0, z1, h), color);
         }
     }
 }
@@ -758,8 +982,8 @@ static void draw_near_face(const game_t *const game)
             DrawLineEx(render_project(game, xa, TRACK_DEPTH, level),
                        render_project(game, xb, TRACK_DEPTH, level), 2.0f, strata);
         }
-        DrawLineEx(render_project(game, xa, TRACK_DEPTH, ha), render_project(game, xb, TRACK_DEPTH, hb),
-                   3.0f, lip);
+        DrawLineEx(render_project(game, xa, TRACK_DEPTH, ha),
+                   render_project(game, xb, TRACK_DEPTH, hb), 3.0f, lip);
     }
 }
 
@@ -779,9 +1003,13 @@ static void draw_crowd(const game_t *const game, const venue_def_t *const venue)
     /* The bank they stand on. */
     const Vector2 bank_top = render_project(game, left, CROWD_Z - 18.0f, 0.0f);
     const Vector2 bank_bottom = render_project(game, left, FAR_FENCE_Z, 0.0f);
-    DrawRectangleRec((Rectangle){ 0.0f, bank_top.y, (float)VIRTUAL_WIDTH,
-                                  bank_bottom.y - bank_top.y + 2.0f },
-                     render_shade(venue->near_hills, 1.1f));
+    DrawRectangleRec(
+        (Rectangle)
+        {
+            0.0f, bank_top.y, (float)VIRTUAL_WIDTH, bank_bottom.y - bank_top.y + 2.0f
+        }
+        ,
+        render_shade(venue->near_hills, 1.1f));
 
     for (int index = first; index <= last; ++index)
     {
@@ -796,42 +1024,115 @@ static void draw_crowd(const game_t *const game, const venue_def_t *const venue)
                                 : 0.0f;
         const Vector2 feet = render_project(game, x, CROWD_Z + row, cheer);
         const float shade = 0.55f + background_hash(index, 409) * 0.45f;
-        Color shirt = render_mix(venue->fence_accent, (Color){ 90, 110, 200, 255 },
+        Color shirt = render_mix(venue->fence_accent, (Color)
+        {
+            90, 110, 200, 255
+        }
+        ,
                                  background_hash(index, 411));
         shirt = render_shade(render_mix(shirt, venue->near_hills, 0.35f), shade);
         if (venue->night)
         {
             shirt = render_shade(shirt, 0.45f);
         }
-        DrawRectangleRounded((Rectangle){ feet.x - 4.0f, feet.y - 18.0f, 8.0f, 14.0f }, 0.5f, 4,
+        DrawRectangleRounded((Rectangle)
+        {
+            feet.x - 4.0f, feet.y - 18.0f, 8.0f, 14.0f
+        }
+        , 0.5f, 4,
                              shirt);
-        DrawCircleV((Vector2){ feet.x, feet.y - 22.0f }, 3.6f,
-                    render_shade((Color){ 210, 170, 140, 255 }, venue->night ? 0.5f : shade));
+        DrawCircleV((Vector2)
+        {
+            feet.x, feet.y - 22.0f
+        }
+        , 3.6f,
+                    render_shade((Color)
+                    {
+                        210, 170, 140, 255
+                    }
+                    , venue->night ? 0.5f : shade));
         if (cheer > 0.0f)
         {
-            DrawLineEx((Vector2){ feet.x - 3.0f, feet.y - 16.0f },
-                       (Vector2){ feet.x - 6.0f, feet.y - 27.0f - cheer }, 2.0f, shirt);
-            DrawLineEx((Vector2){ feet.x + 3.0f, feet.y - 16.0f },
-                       (Vector2){ feet.x + 6.0f, feet.y - 27.0f - cheer }, 2.0f, shirt);
+            DrawLineEx((Vector2)
+            {
+                feet.x - 3.0f, feet.y - 16.0f
+            }
+            ,
+                       (Vector2)
+                       {
+                           feet.x - 6.0f, feet.y - 27.0f - cheer
+                       }
+                       , 2.0f, shirt);
+            DrawLineEx((Vector2)
+            {
+                feet.x + 3.0f, feet.y - 16.0f
+            }
+            ,
+                       (Vector2)
+                       {
+                           feet.x + 6.0f, feet.y - 27.0f - cheer
+                       }
+                       , 2.0f, shirt);
         }
         if (venue_index == 1 && background_hash(index, 413) > 0.7f)
         {
             /* Umbrellas in the rain. */
-            const Color canopy = render_mix((Color){ 200, 60, 60, 255 }, (Color){ 60, 90, 200, 255 },
-                                            background_hash(index, 415));
-            DrawCircleSector((Vector2){ feet.x, feet.y - 26.0f }, 11.0f, 180.0f, 360.0f, 10, canopy);
-            DrawLineEx((Vector2){ feet.x, feet.y - 26.0f }, (Vector2){ feet.x, feet.y - 14.0f },
-                       1.0f, (Color){ 40, 40, 40, 255 });
+            const Color canopy =
+                render_mix((Color)
+                {
+                    200, 60, 60, 255
+                }
+                , (Color)
+                {
+                    60, 90, 200, 255
+                }
+                ,
+                           background_hash(index, 415));
+            DrawCircleSector((Vector2)
+            {
+                feet.x, feet.y - 26.0f
+            }
+            , 11.0f, 180.0f, 360.0f, 10,
+                             canopy);
+            DrawLineEx((Vector2)
+            {
+                feet.x, feet.y - 26.0f
+            }
+            , (Vector2)
+            {
+                feet.x, feet.y - 14.0f
+            }
+            ,
+                       1.0f, (Color)
+                       {
+                           40, 40, 40, 255
+                       }
+                       );
         }
         if (venue->night && background_hash(index, 417) > 0.8f)
         {
             /* Glow sticks. */
             BeginBlendMode(BLEND_ADDITIVE);
-            const Color glow = background_hash(index, 419) > 0.5f ? (Color){ 90, 255, 200, 200 }
-                                                                   : (Color){ 255, 90, 220, 200 };
+            const Color glow = background_hash(index, 419) > 0.5f ? (Color)
+            {
+                90, 255, 200, 200
+            }
+                                                                  : (Color)
+                                                                  {
+                                                                      255, 90, 220, 200
+                                                                  }
+                                                                  ;
             const float wave = sinf(time * 5.0f + (float)index) * 5.0f;
-            DrawLineEx((Vector2){ feet.x + 3.0f, feet.y - 17.0f },
-                       (Vector2){ feet.x + 5.0f + wave, feet.y - 30.0f }, 2.5f, glow);
+            DrawLineEx((Vector2)
+            {
+                feet.x + 3.0f, feet.y - 17.0f
+            }
+            ,
+                       (Vector2)
+                       {
+                           feet.x + 5.0f + wave, feet.y - 30.0f
+                       }
+                       , 2.5f, glow);
             EndBlendMode();
         }
     }
@@ -850,8 +1151,9 @@ static void draw_far_fence(const game_t *const game, const venue_def_t *const ve
         /* Boards hang between every other pair of posts. */
         if (index % 2 == 0)
         {
-            const Color board = index % 4 == 0 ? venue->fence_accent
-                                               : render_mix(venue->fence_accent, venue->fence, 0.6f);
+            const Color board = index % 4 == 0
+                                    ? venue->fence_accent
+                                    : render_mix(venue->fence_accent, venue->fence, 0.6f);
             render_fill_quad(render_project(game, x + 2.0f, FAR_FENCE_Z, 30.0f),
                              render_project(game, x + spacing - 2.0f, FAR_FENCE_Z, 30.0f),
                              render_project(game, x + spacing - 2.0f, FAR_FENCE_Z, 8.0f),
@@ -885,9 +1187,21 @@ static void draw_far_fence(const game_t *const game, const venue_def_t *const ve
         const Vector2 top = render_project(game, x, FAR_FENCE_Z - 4.0f, 78.0f);
         DrawLineEx(base, top, 2.0f, post);
         const float wave = sinf(game->background.time * 5.0f + (float)index) * 4.0f;
-        const Color cloth = index % 2 == 0 ? venue->fence_accent : (Color){ 235, 235, 230, 255 };
-        render_fill_triangle(top, (Vector2){ top.x + 26.0f, top.y + 6.0f + wave },
-                             (Vector2){ top.x, top.y + 14.0f }, cloth);
+        const Color cloth = index % 2 == 0 ? venue->fence_accent : (Color)
+        {
+            235, 235, 230, 255
+        }
+        ;
+        render_fill_triangle(top, (Vector2)
+        {
+            top.x + 26.0f, top.y + 6.0f + wave
+        }
+        ,
+                             (Vector2)
+                             {
+                                 top.x, top.y + 14.0f
+                             }
+                             , cloth);
     }
 }
 
@@ -915,11 +1229,24 @@ static void draw_near_side(const game_t *const game, const venue_def_t *const ve
             const Vector2 base = render_project(game, x, NEAR_BARRIER_Z, FACE_BASE - 4.0f);
             const Vector2 head = render_project(game, x, NEAR_BARRIER_Z, FACE_BASE + 34.0f);
             DrawLineEx(base, head, 6.0f, venue->fence);
-            DrawRectangleRec((Rectangle){ head.x - 4.0f, head.y - 2.0f, 8.0f, 4.0f },
+            DrawRectangleRec((Rectangle)
+            {
+                head.x - 4.0f, head.y - 2.0f, 8.0f, 4.0f
+            }
+            ,
                              render_shade(venue->fence, 1.2f));
-            const Vector2 next = render_project(game, x + spacing, NEAR_BARRIER_Z, FACE_BASE + 30.0f);
-            const Vector2 middle = { (head.x + next.x) * 0.5f, (head.y + next.y) * 0.5f + 8.0f };
-            DrawLineEx((Vector2){ head.x, head.y + 4.0f }, middle, 2.0f, venue->fence_accent);
+            const Vector2 next =
+                render_project(game, x + spacing, NEAR_BARRIER_Z, FACE_BASE + 30.0f);
+            const Vector2 middle =
+            {
+                (head.x + next.x) * 0.5f, (head.y + next.y) * 0.5f + 8.0f
+            }
+            ;
+            DrawLineEx((Vector2)
+            {
+                head.x, head.y + 4.0f
+            }
+            , middle, 2.0f, venue->fence_accent);
             DrawLineEx(middle, next, 2.0f, venue->fence_accent);
         }
         else if (venue_index == 1)
@@ -930,9 +1257,21 @@ static void draw_near_side(const game_t *const game, const venue_def_t *const ve
             for (int log = 0; log < 2; ++log)
             {
                 const float rise = (float)log * 12.0f;
-                DrawLineEx((Vector2){ a.x, a.y - rise }, (Vector2){ b.x - 3.0f, b.y - rise }, 11.0f,
+                DrawLineEx((Vector2)
+                {
+                    a.x, a.y - rise
+                }
+                , (Vector2)
+                {
+                    b.x - 3.0f, b.y - rise
+                }
+                , 11.0f,
                            render_shade(venue->fence, 1.0f - (float)log * 0.12f));
-                DrawCircleV((Vector2){ b.x - 3.0f, b.y - rise }, 5.5f,
+                DrawCircleV((Vector2)
+                {
+                    b.x - 3.0f, b.y - rise
+                }
+                , 5.5f,
                             render_shade(venue->fence_accent, 0.9f));
             }
         }
@@ -943,17 +1282,27 @@ static void draw_near_side(const game_t *const game, const venue_def_t *const ve
             for (int tire = 0; tire < 3; ++tire)
             {
                 DrawEllipse((int)base.x, (int)(base.y - 6.0f - (float)tire * 9.0f), 15.0f, 6.0f,
-                            (Color){ 20, 20, 26, 255 });
+                            (Color)
+                            {
+                                20, 20, 26, 255
+                            }
+                            );
                 DrawEllipseLines((int)base.x, (int)(base.y - 6.0f - (float)tire * 9.0f), 15.0f,
-                                 6.0f, (Color){ 60, 60, 74, 255 });
+                                 6.0f, (Color)
+                                 {
+                                     60, 60, 74, 255
+                                 }
+                                 );
             }
         }
     }
     if (venue_index == 2)
     {
         BeginBlendMode(BLEND_ADDITIVE);
-        const Vector2 a = render_project(game, (float)first * spacing, NEAR_BARRIER_Z, FACE_BASE + 30.0f);
-        const Vector2 b = render_project(game, (float)last * spacing, NEAR_BARRIER_Z, FACE_BASE + 30.0f);
+        const Vector2 a =
+            render_project(game, (float)first * spacing, NEAR_BARRIER_Z, FACE_BASE + 30.0f);
+        const Vector2 b =
+            render_project(game, (float)last * spacing, NEAR_BARRIER_Z, FACE_BASE + 30.0f);
         DrawLineEx(a, b, 6.0f, render_with_alpha(venue->fence_accent, 0.25f));
         DrawLineEx(a, b, 2.0f, venue->fence_accent);
         EndBlendMode();
@@ -974,8 +1323,15 @@ static void draw_checker_board(const game_t *const game, const float x0, const f
             const float bx = x0 + (x1 - x0) * (float)(column + 1) / (float)columns;
             const float ah = h0 + (h1 - h0) * (float)row / (float)rows;
             const float bh = h0 + (h1 - h0) * (float)(row + 1) / (float)rows;
-            const Color color = (column + row) % 2 == 0 ? (Color){ 245, 245, 240, 255 }
-                                                         : (Color){ 24, 24, 28, 255 };
+            const Color color = (column + row) % 2 == 0 ? (Color)
+            {
+                245, 245, 240, 255
+            }
+                                                        : (Color)
+                                                        {
+                                                            24, 24, 28, 255
+                                                        }
+                                                        ;
             render_fill_quad(render_project(game, ax, z, bh), render_project(game, bx, z, bh),
                              render_project(game, bx, z, ah), render_project(game, ax, z, ah),
                              color);
@@ -992,7 +1348,11 @@ static void draw_arch(const game_t *const game, const bool front_part)
     const float right = game->render.camera_x + (float)VIRTUAL_WIDTH + 300.0f;
     const int first_lap = (int)floorf(left / track->length);
     const int last_lap = (int)floorf(right / track->length);
-    const Color post = (Color){ 70, 72, 84, 255 };
+    const Color post = (Color)
+    {
+        70, 72, 84, 255
+    }
+    ;
     for (int lap = first_lap; lap <= last_lap; ++lap)
     {
         const float x = (float)lap * track->length;
@@ -1022,9 +1382,20 @@ static void draw_arch(const game_t *const game, const bool front_part)
             {
                 const float fx0 = top.x + 3.0f + (float)column * 8.0f;
                 const float fy0 = top.y + (float)row * 7.0f + wave * (float)column * 0.3f;
-                const Color color = (column + row) % 2 == 0 ? (Color){ 245, 245, 240, 255 }
-                                                             : (Color){ 24, 24, 28, 255 };
-                DrawRectangleRec((Rectangle){ fx0, fy0, 8.0f, 7.0f }, color);
+                const Color color = (column + row) % 2 == 0 ? (Color)
+                {
+                    245, 245, 240, 255
+                }
+                                                            : (Color)
+                                                            {
+                                                                24, 24, 28, 255
+                                                            }
+                                                            ;
+                DrawRectangleRec((Rectangle)
+                {
+                    fx0, fy0, 8.0f, 7.0f
+                }
+                , color);
             }
         }
     }
@@ -1041,10 +1412,18 @@ static void draw_light_pools(const game_t *const game)
     for (int index = first; index <= last; ++index)
     {
         const float x = (float)index * spacing + 300.0f;
-        const Vector2 at = render_project(game, x, TRACK_DEPTH * 0.5f,
-                                          track_height_at(&game->track, x));
-        DrawEllipse((int)at.x, (int)at.y, 260.0f, 80.0f, (Color){ 40, 52, 96, 34 });
-        DrawEllipse((int)at.x, (int)at.y, 150.0f, 48.0f, (Color){ 50, 64, 110, 30 });
+        const Vector2 at =
+            render_project(game, x, TRACK_DEPTH * 0.5f, track_height_at(&game->track, x));
+        DrawEllipse((int)at.x, (int)at.y, 260.0f, 80.0f, (Color)
+        {
+            40, 52, 96, 34
+        }
+        );
+        DrawEllipse((int)at.x, (int)at.y, 150.0f, 48.0f, (Color)
+        {
+            50, 64, 110, 30
+        }
+        );
     }
     EndBlendMode();
 }
@@ -1062,14 +1441,31 @@ static void draw_markers(const game_t *const game)
     {
         const float bob = sinf(game->time * 6.0f) * 3.0f;
         const Color color = roster_get(player->roster_id)->jersey;
-        render_fill_triangle((Vector2){ head.x - 8.0f, head.y + bob }, (Vector2){ head.x + 8.0f, head.y + bob },
-                             (Vector2){ head.x, head.y + 10.0f + bob }, color);
+        render_fill_triangle((Vector2)
+        {
+            head.x - 8.0f, head.y + bob
+        }
+        ,
+                             (Vector2)
+                             {
+                                 head.x + 8.0f, head.y + bob
+                             }
+                             ,
+                             (Vector2)
+                             {
+                                 head.x, head.y + 10.0f + bob
+                             }
+                             , color);
         pl_draw_text_centered("YOU", (int)head.x, (int)(head.y - 20.0f + bob), 18, color, 2, BLACK);
     }
     if (player->blocked_timer > 0.0f)
     {
         pl_draw_text_centered("BLOCKED", (int)head.x, (int)head.y - 6, 16,
-                              (Color){ 255, 110, 90, 255 }, 2, BLACK);
+                              (Color)
+                              {
+                                  255, 110, 90, 255
+                              }
+                              , 2, BLACK);
     }
 }
 
@@ -1091,22 +1487,44 @@ static void draw_debug(const game_t *const game)
         {
             const Vector2 mark = render_project(game, rider->landing_x, rider->z,
                                                 track_height_at(&game->track, rider->landing_x));
-            DrawLineEx((Vector2){ mark.x - 6.0f, mark.y - 6.0f }, (Vector2){ mark.x + 6.0f, mark.y + 6.0f },
-                       2.0f, YELLOW);
-            DrawLineEx((Vector2){ mark.x - 6.0f, mark.y + 6.0f }, (Vector2){ mark.x + 6.0f, mark.y - 6.0f },
-                       2.0f, YELLOW);
+            DrawLineEx((Vector2)
+            {
+                mark.x - 6.0f, mark.y - 6.0f
+            }
+            ,
+                       (Vector2)
+                       {
+                           mark.x + 6.0f, mark.y + 6.0f
+                       }
+                       , 2.0f, YELLOW);
+            DrawLineEx((Vector2)
+            {
+                mark.x - 6.0f, mark.y + 6.0f
+            }
+            ,
+                       (Vector2)
+                       {
+                           mark.x + 6.0f, mark.y - 6.0f
+                       }
+                       , 2.0f, YELLOW);
         }
     }
     for (int lip = 0; lip < game->track.lip_count; ++lip)
     {
-        const float lap_start = floorf(game->render.camera_x / game->track.length) * game->track.length;
+        const float lap_start =
+            floorf(game->render.camera_x / game->track.length) * game->track.length;
         for (int repeat = 0; repeat < 2; ++repeat)
         {
-            const float x = lap_start + (float)repeat * game->track.length + game->track.lips[lip].x;
+            const float x =
+                lap_start + (float)repeat * game->track.length + game->track.lips[lip].x;
             const Vector2 at = render_project(game, x, 0.0f, game->track.lips[lip].height);
             if (at.x > -20.0f && at.x < (float)VIRTUAL_WIDTH + 20.0f)
             {
-                DrawCircleV(at, 4.0f, (Color){ 255, 60, 60, 255 });
+                DrawCircleV(at, 4.0f, (Color)
+                {
+                    255, 60, 60, 255
+                }
+                );
             }
         }
     }
@@ -1177,18 +1595,30 @@ static Rectangle present_rect(void)
 {
     const float window_width = (float)GetScreenWidth();
     const float window_height = (float)GetScreenHeight();
-    const float scale = fminf(window_width / (float)VIRTUAL_WIDTH,
-                              window_height / (float)VIRTUAL_HEIGHT);
+    const float scale =
+        fminf(window_width / (float)VIRTUAL_WIDTH, window_height / (float)VIRTUAL_HEIGHT);
     const float width = (float)VIRTUAL_WIDTH * scale;
     const float height = (float)VIRTUAL_HEIGHT * scale;
-    return (Rectangle){ floorf((window_width - width) * 0.5f),
-                        floorf((window_height - height) * 0.5f), width, height };
+    return (Rectangle)
+    {
+        floorf((window_width - width) * 0.5f),
+                        floorf((window_height - height) * 0.5f), width, height
+                        }
+                        ;
 }
 
 void render_present(const game_t *const game)
 {
-    const Rectangle source = { 0.0f, 0.0f, (float)VIRTUAL_WIDTH, -(float)VIRTUAL_HEIGHT };
-    DrawTexturePro(game->render.canvas.texture, source, present_rect(), (Vector2){ 0.0f, 0.0f },
+    const Rectangle source =
+    {
+        0.0f, 0.0f, (float)VIRTUAL_WIDTH, -(float)VIRTUAL_HEIGHT
+    }
+    ;
+    DrawTexturePro(game->render.canvas.texture, source, present_rect(), (Vector2)
+    {
+        0.0f, 0.0f
+    }
+    ,
                    0.0f, WHITE);
 }
 
@@ -1199,6 +1629,10 @@ Vector2 render_window_to_canvas(const Vector2 window_point)
     {
         return window_point;
     }
-    return (Vector2){ (window_point.x - dest.x) * (float)VIRTUAL_WIDTH / dest.width,
-                      (window_point.y - dest.y) * (float)VIRTUAL_HEIGHT / dest.height };
+    return (Vector2)
+    {
+        (window_point.x - dest.x) * (float)VIRTUAL_WIDTH / dest.width,
+                      (window_point.y - dest.y) * (float)VIRTUAL_HEIGHT / dest.height
+                      }
+                      ;
 }

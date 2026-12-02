@@ -32,11 +32,11 @@
 #include "vehicle.h"
 #include "world.h"
 
-#define TITLE_HOUR           19.4f
-#define DEATH_CARD_SECONDS   4.0f
-#define REGEN_DELAY          6.0f
-#define REGEN_RATE           3.0f
-#define REGEN_CAP            0.5f
+#define TITLE_HOUR 19.4f
+#define DEATH_CARD_SECONDS 4.0f
+#define REGEN_DELAY 6.0f
+#define REGEN_RATE 3.0f
+#define REGEN_CAP 0.5f
 
 /* ========================================================================== */
 /* Accessors                                                                  */
@@ -86,7 +86,8 @@ int game_slot_of(const game_t *const game, const entity_t *const entity)
     return -1;
 }
 
-const entity_t *game_nearest_player_const(const game_t *const game, const Vector3 point, const bool alive_only)
+const entity_t *game_nearest_player_const(const game_t *const game, const Vector3 point,
+                                          const bool alive_only)
 {
     const entity_t *best = NULL;
     float best_distance = 1.0e30f;
@@ -107,7 +108,8 @@ const entity_t *game_nearest_player_const(const game_t *const game, const Vector
         const float dz = player->position.z - point.z;
         const float distance = dx * dx + dz * dz;
         /* The living always win over the dead. */
-        if (best == NULL || (alive && !best_alive) || (alive == best_alive && distance < best_distance))
+        if (best == NULL || (alive && !best_alive) ||
+            (alive == best_alive && distance < best_distance))
         {
             best = player;
             best_distance = distance;
@@ -168,10 +170,42 @@ bool game_runs_world(const game_t *const game)
 }
 
 /* Shirts for the crew, so you can tell each other apart at a glance. */
-static const Color crew_colors[MAX_PLAYERS] = {
-    { 250, 220, 90, 255 },  { 70, 170, 240, 255 },  { 236, 96, 84, 255 },   { 110, 210, 120, 255 },
-    { 200, 120, 230, 255 }, { 250, 150, 60, 255 },  { 90, 220, 210, 255 },  { 235, 235, 235, 255 },
-};
+static const Color crew_colors[MAX_PLAYERS] =
+{
+    {
+        250, 220, 90, 255
+    }
+    ,
+    {
+        70, 170, 240, 255
+    }
+    ,
+    {
+        236, 96, 84, 255
+    }
+    ,
+    {
+        110, 210, 120, 255
+    }
+    ,
+    {
+        200, 120, 230, 255
+    }
+    ,
+    {
+        250, 150, 60, 255
+    }
+    ,
+    {
+        90, 220, 210, 255
+    }
+    ,
+    {
+        235, 235, 235, 255
+    }
+    ,
+}
+;
 
 /* A walkable spot a couple of meters from `around`, or the safehouse. */
 static Vector3 spot_beside(const game_t *const game, const Vector3 around, const int salt)
@@ -182,7 +216,12 @@ static Vector3 spot_beside(const game_t *const game, const Vector3 around, const
         {
             const float angle = (float)(step + salt) * (PI * 0.25f) + (float)ring * 0.4f;
             const float radius = 1.6f + (float)ring * 1.5f;
-            const Vector3 at = { around.x + sinf(angle) * radius, around.y, around.z + cosf(angle) * radius };
+            const Vector3 at =
+            {
+                around.x + sinf(angle) * radius, around.y,
+                                 around.z + cosf(angle) * radius
+                                 }
+                                 ;
             if (nav_walkable(&game->nav, at.x, at.z))
             {
                 return at;
@@ -207,11 +246,13 @@ int game_add_player(game_t *const game, const char *const name, const bool remot
         seat->client = client;
         seat->entity = ENTITY_HANDLE_NONE;
         seat->color = crew_colors[slot];
-        snprintf(seat->name, sizeof(seat->name), "%s", name != NULL && name[0] != '\0' ? name : "Player");
+        snprintf(seat->name, sizeof(seat->name), "%s",
+                 name != NULL && name[0] != '\0' ? name : "Player");
         player_slot_reset_loadout(game, slot);
         const entity_t *const host = game_slot_player_const(game, 0);
-        const Vector3 at = host != NULL && human_alive(host) ? spot_beside(game, host->position, slot)
-                                                             : game->city.spots[SPOT_SAFEHOUSE];
+        const Vector3 at = host != NULL && human_alive(host)
+                               ? spot_beside(game, host->position, slot)
+                               : game->city.spots[SPOT_SAFEHOUSE];
         entity_t *const player = player_spawn(game, slot, at, host != NULL ? host->yaw : 0.0f);
         if (player == NULL)
         {
@@ -285,7 +326,7 @@ void game_init(game_t *const game, const bool headless)
             seed = CITY_SEED;
         }
     }
-    city_generate_layout(&game->city, seed, (const char (*)[CITY_BLOCKS + 1])layout);
+    city_generate_layout(&game->city, seed, (const char (*)[CITY_BLOCKS + 1]) layout);
     nav_build(&game->nav, &game->city);
     game->relocated_markers = nav_relocate_markers(&game->nav, &game->city);
     ai_init(game);
@@ -342,7 +383,11 @@ void game_set_screen(game_t *const game, const game_screen_t screen)
         const entity_t *const player = game_player_const(game);
         if (player != NULL)
         {
-            game->map_cursor = CLITERAL(Vector2){ player->position.x, player->position.z };
+            game->map_cursor = CLITERAL(Vector2)
+            {
+                player->position.x, player->position.z
+            }
+            ;
         }
     }
 }
@@ -356,8 +401,12 @@ static void spawn_contacts(game_t *const game)
         const spot_t spot = contact_spot((contact_t)contact);
         const float yaw = game->city.spot_yaw[spot];
         const Vector3 forward = yaw_forward(yaw);
-        const Vector3 at = { game->city.spots[spot].x - forward.x * 2.0f, game->city.spots[spot].y,
-                             game->city.spots[spot].z - forward.z * 2.0f };
+        const Vector3 at =
+        {
+            game->city.spots[spot].x - forward.x * 2.0f, game->city.spots[spot].y,
+                             game->city.spots[spot].z - forward.z * 2.0f
+                             }
+                             ;
         entity_t *const person = human_spawn(game, FACTION_NONE, at, yaw);
         if (person == NULL)
         {
@@ -366,18 +415,50 @@ static void spawn_contacts(game_t *const game)
         person->flags |= ENTITY_FLAG_CONTACT | ENTITY_FLAG_MISSION | ENTITY_FLAG_GOD;
         if (contact == CONTACT_INES)
         {
-            person->shirt = CLITERAL(Color){ 52, 120, 112, 255 };   /* diner apron */
-            person->pants = CLITERAL(Color){ 50, 46, 52, 255 };
-            person->skin = CLITERAL(Color){ 190, 132, 92, 255 };
-            person->hair = CLITERAL(Color){ 150, 150, 156, 255 };
+            person->shirt = CLITERAL(Color)
+            {
+                52, 120, 112, 255
+            }
+            ; /* diner apron */
+            person->pants = CLITERAL(Color)
+            {
+                50, 46, 52, 255
+            }
+            ;
+            person->skin = CLITERAL(Color)
+            {
+                190, 132, 92, 255
+            }
+            ;
+            person->hair = CLITERAL(Color)
+            {
+                150, 150, 156, 255
+            }
+            ;
             person->outfit = 0;
         }
         else
         {
-            person->shirt = CLITERAL(Color){ 56, 76, 120, 255 };    /* overalls */
-            person->pants = CLITERAL(Color){ 56, 76, 120, 255 };
-            person->skin = CLITERAL(Color){ 120, 80, 54, 255 };
-            person->hair = CLITERAL(Color){ 190, 50, 40, 255 };      /* red cap */
+            person->shirt = CLITERAL(Color)
+            {
+                56, 76, 120, 255
+            }
+            ; /* overalls */
+            person->pants = CLITERAL(Color)
+            {
+                56, 76, 120, 255
+            }
+            ;
+            person->skin = CLITERAL(Color)
+            {
+                120, 80, 54, 255
+            }
+            ;
+            person->hair = CLITERAL(Color)
+            {
+                190, 50, 40, 255
+            }
+            ; /* red cap */
             person->outfit = 2;
         }
     }
@@ -446,7 +527,9 @@ static void start_world(game_t *const game)
     game_set_screen(game, GAME_SCREEN_PLAYING);
     if (game->progress.missions_done == 0)
     {
-        hud_subtitle(game, "Ines is waiting at the Lantern Diner, just down the street (yellow marker).", 8.0f);
+        hud_subtitle(game,
+                     "Ines is waiting at the Lantern Diner, just down the street (yellow marker).",
+                     8.0f);
     }
 }
 
@@ -504,7 +587,8 @@ void game_respawn_player(game_t *const game, const int slot)
         }
         entity_destroy(old);
     }
-    const int bill = (int)fminf((float)DEATH_COST_MAX, (float)game->progress.money * DEATH_COST_FRACTION);
+    const int bill =
+        (int)fminf((float)DEATH_COST_MAX, (float)game->progress.money * DEATH_COST_FRACTION);
     game_add_money(game, -bill);
     seat->armor = 0.0f;
     if (slot == 0)
@@ -531,7 +615,11 @@ void game_respawn_player(game_t *const game, const int slot)
     }
     char message[64];
     snprintf(message, sizeof(message), "Hospital bill: -$%d", bill);
-    netgame_player_notice(game, player, message, CLITERAL(Color){ 240, 120, 110, 255 });
+    netgame_player_notice(game, player, message, CLITERAL(Color)
+    {
+        240, 120, 110, 255
+    }
+    );
     seat->death_timer = 0.0f;
     if (slot == game->local_slot)
     {
@@ -573,12 +661,14 @@ static void watch_slot(game_t *const game, const int slot, const float dt)
     /* Entering a district (the local player's HUD only). */
     if (slot == game->local_slot)
     {
-        const district_t district = city_district_at(&game->city, player->position.x, player->position.z);
+        const district_t district =
+            city_district_at(&game->city, player->position.x, player->position.z);
         if (district != game->last_district)
         {
             if (game->last_district != DISTRICT_COUNT)
             {
-                snprintf(game->hud.district_text, sizeof(game->hud.district_text), "%s", district_name(district));
+                snprintf(game->hud.district_text, sizeof(game->hud.district_text), "%s",
+                         district_name(district));
                 game->hud.district_timer = 3.0f;
             }
             game->last_district = district;

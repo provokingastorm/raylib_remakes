@@ -10,7 +10,8 @@ typedef enum surf_mode_e
     SURF_MODE_PATROL,
     SURF_MODE_CHASE,
     SURF_MODE_AVOID
-} surf_mode_t;
+}
+surf_mode_t;
 typedef enum surf_phase_e
 {
     SURF_PHASE_STAND,
@@ -19,7 +20,8 @@ typedef enum surf_phase_e
     SURF_PHASE_LAUNCH,
     SURF_PHASE_AIR,
     SURF_PHASE_LAND
-} surf_phase_t;
+}
+surf_phase_t;
 typedef enum surf_region_e
 {
     SURF_REGION_OTHER,
@@ -28,14 +30,16 @@ typedef enum surf_region_e
     SURF_REGION_LIP,
     SURF_REGION_LIP2,
     SURF_REGION_CHIN
-} surf_region_t;
+}
+surf_region_t;
 typedef enum surf_pose_e
 {
     SURF_POSE_PRONE,
     SURF_POSE_RIDING,
     SURF_POSE_WIPEOUT,
     SURF_POSE_FLYBY
-} surf_pose_t;
+}
+surf_pose_t;
 typedef enum surf_button_e
 {
     SURF_BUTTON_POP_UP,
@@ -47,7 +51,8 @@ typedef enum surf_button_e
     SURF_BUTTON_R1,
     SURF_BUTTON_R2,
     SURF_BUTTON_COUNT
-} surf_button_t;
+}
+surf_button_t;
 typedef enum surf_direction_e
 {
     SURF_DIRECTION_NONE,
@@ -59,20 +64,23 @@ typedef enum surf_direction_e
     SURF_DIRECTION_UP_RIGHT,
     SURF_DIRECTION_DOWN_LEFT,
     SURF_DIRECTION_DOWN_RIGHT
-} surf_direction_t;
+}
+surf_direction_t;
 
 typedef struct surf_input_s
 {
     float steer, pitch; /* Left and up are negative. */
     bool buttons[SURF_BUTTON_COUNT];
-} surf_input_t;
+}
+surf_input_t;
 
 typedef struct surf_aerial_s
 {
     surf_direction_t first;
     surf_button_t second, third;
     bool three_inputs;
-} surf_aerial_t;
+}
+surf_aerial_t;
 
 typedef struct surf_board_s
 {
@@ -82,19 +90,22 @@ typedef struct surf_board_s
     surf_pose_t pose;
     surf_region_t region;
     bool airborne;
-} surf_board_t;
+}
+surf_board_t;
 
 typedef struct surf_wave_s
 {
     Vector3 face_start, face_stop, tube_start, tube_stop;
     bool reverse_break;
-} surf_wave_t;
+}
+surf_wave_t;
 
 typedef struct surf_contact_s
 {
     bool wipeout;
     Vector3 board_momentum, other_impulse;
-} surf_contact_t;
+}
+surf_contact_t;
 
 typedef struct surfer_ai_s
 {
@@ -110,7 +121,8 @@ typedef struct surfer_ai_s
     float distance, closing_speed, acceleration, collision_cooldown;
     float turn_sign, launch_height, last_height;
     int sequence_step;
-} surfer_ai_t;
+}
+surfer_ai_t;
 
 surf_board_t surf_board_default(void);
 /* The catalog is borrowed for the controller's lifetime. NULL, 0 disables tricks. */

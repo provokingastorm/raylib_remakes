@@ -6,7 +6,7 @@
  */
 
 #if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
-#define _POSIX_C_SOURCE 200809L   /* clock_gettime, stat */
+#define _POSIX_C_SOURCE 200809L /* clock_gettime, stat */
 #endif
 
 #include <stdio.h>
@@ -25,18 +25,17 @@
 #include <time.h>
 #endif
 
-#define PL_HOT_RELOAD_ERROR_SIZE   256
-#define PL_HOT_RELOAD_COPY_CHUNK   65536
-#define PL_HOT_RELOAD_NO_TIME      (-1LL)
+#define PL_HOT_RELOAD_ERROR_SIZE 256
+#define PL_HOT_RELOAD_COPY_CHUNK 65536
+#define PL_HOT_RELOAD_NO_TIME (-1LL)
 #define PL_MILLISECONDS_PER_SECOND 1000.0
-#define PL_NANOSECONDS_PER_SECOND  1000000000.0
+#define PL_NANOSECONDS_PER_SECOND 1000000000.0
 
 static char last_error[PL_HOT_RELOAD_ERROR_SIZE] = "";
 
 static void set_error(const char *const message, const char *const detail)
 {
-    snprintf(last_error, sizeof(last_error), "%s: %s", message,
-             (detail != NULL) ? detail : "");
+    snprintf(last_error, sizeof(last_error), "%s: %s", message, (detail != NULL) ? detail : "");
 }
 
 /* ========================================================================== */
@@ -80,8 +79,7 @@ static void close_library(void *const handle)
 static const char *get_library_error(void)
 {
     static char message[PL_HOT_RELOAD_ERROR_SIZE];
-    snprintf(message, sizeof(message), "Windows error %lu",
-             (unsigned long)GetLastError());
+    snprintf(message, sizeof(message), "Windows error %lu", (unsigned long)GetLastError());
     return message;
 }
 
@@ -180,29 +178,24 @@ static bool make_copy_path(const char *const source_path, const int copy_number,
 {
     const char *const last_slash = strrchr(source_path, '/');
     const char *const last_backslash = strrchr(source_path, '\\');
-    const char *const file_name_start =
-        (last_backslash > last_slash) ? last_backslash : last_slash;
+    const char *const file_name_start = (last_backslash > last_slash) ? last_backslash : last_slash;
     const char *const extension = strrchr(source_path, '.');
     const bool has_extension =
-        extension != NULL &&
-        (file_name_start == NULL || extension > file_name_start);
+        extension != NULL && (file_name_start == NULL || extension > file_name_start);
     const size_t stem_length =
         has_extension ? (size_t)(extension - source_path) : strlen(source_path);
 
-    const int written = snprintf(out_path, out_size, "%.*s_hot_%d%s",
-                                 (int)stem_length, source_path, copy_number,
-                                 has_extension ? extension : "");
+    const int written = snprintf(out_path, out_size, "%.*s_hot_%d%s", (int)stem_length, source_path,
+                                 copy_number, has_extension ? extension : "");
     return written > 0 && (size_t)written < out_size;
 }
 
 /* Copies, loads and resolves the entry point of the current build.  On
  * success the module switches to it and the previous build is released. */
-static bool load_current_build(pl_hot_module_t *const module,
-                               const long long write_time)
+static bool load_current_build(pl_hot_module_t *const module, const long long write_time)
 {
     char copy_path[PL_HOT_RELOAD_MAX_PATH];
-    if (!make_copy_path(module->source_path, module->load_count, copy_path,
-                        sizeof(copy_path)))
+    if (!make_copy_path(module->source_path, module->load_count, copy_path, sizeof(copy_path)))
     {
         set_error("library path too long", module->source_path);
         return false;
@@ -222,8 +215,7 @@ static bool load_current_build(pl_hot_module_t *const module,
     }
 
     const pl_hot_module_entry_fn entry =
-        (pl_hot_module_entry_fn)(size_t)find_symbol(handle,
-                                                    module->entry_symbol);
+        (pl_hot_module_entry_fn)(size_t)find_symbol(handle, module->entry_symbol);
     const void *const api = (entry != NULL) ? entry() : NULL;
     if (api == NULL)
     {
@@ -255,8 +247,7 @@ static bool load_current_build(pl_hot_module_t *const module,
     module->api = api;
     module->loaded_write_time = write_time;
     module->load_count += 1;
-    snprintf(module->loaded_path, sizeof(module->loaded_path), "%s",
-             copy_path);
+    snprintf(module->loaded_path, sizeof(module->loaded_path), "%s", copy_path);
     return true;
 }
 
@@ -264,22 +255,17 @@ static bool load_current_build(pl_hot_module_t *const module,
 /* Public API                                                                 */
 /* ========================================================================== */
 
-bool pl_hot_module_load(pl_hot_module_t *const module,
-                        const char *const library_path,
+bool pl_hot_module_load(pl_hot_module_t *const module, const char *const library_path,
                         const char *const entry_symbol)
 {
     memset(module, 0, sizeof(*module));
 
-    const int path_length = snprintf(module->source_path,
-                                     sizeof(module->source_path), "%s",
-                                     library_path);
-    const int symbol_length = snprintf(module->entry_symbol,
-                                       sizeof(module->entry_symbol), "%s",
-                                       entry_symbol);
-    if (path_length <= 0 ||
-        (size_t)path_length >= sizeof(module->source_path) ||
-        symbol_length <= 0 ||
-        (size_t)symbol_length >= sizeof(module->entry_symbol))
+    const int path_length =
+        snprintf(module->source_path, sizeof(module->source_path), "%s", library_path);
+    const int symbol_length =
+        snprintf(module->entry_symbol, sizeof(module->entry_symbol), "%s", entry_symbol);
+    if (path_length <= 0 || (size_t)path_length >= sizeof(module->source_path) ||
+        symbol_length <= 0 || (size_t)symbol_length >= sizeof(module->entry_symbol))
     {
         set_error("library path or entry symbol too long", library_path);
         return false;
@@ -294,8 +280,7 @@ bool pl_hot_module_load(pl_hot_module_t *const module,
     return load_current_build(module, write_time);
 }
 
-void pl_hot_module_set_accept(pl_hot_module_t *const module,
-                              const pl_hot_module_accept_fn accept,
+void pl_hot_module_set_accept(pl_hot_module_t *const module, const pl_hot_module_accept_fn accept,
                               void *const user)
 {
     module->accept = accept;
@@ -310,8 +295,7 @@ bool pl_hot_module_poll(pl_hot_module_t *const module)
     }
 
     const long long write_time = get_file_write_time(module->source_path);
-    if (write_time == PL_HOT_RELOAD_NO_TIME ||
-        write_time == module->loaded_write_time)
+    if (write_time == PL_HOT_RELOAD_NO_TIME || write_time == module->loaded_write_time)
     {
         /* Missing while the linker rewrites it, or unchanged. */
         module->is_change_pending = false;

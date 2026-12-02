@@ -36,29 +36,31 @@ typedef enum devtools_mode_e
     DEVTOOLS_MODE_PLAY = 0,
     DEVTOOLS_MODE_VERIFY,
     DEVTOOLS_MODE_CAPTURE,
-    DEVTOOLS_MODE_NET_TEST          /* --net-test: headless co-op bot     */
-} devtools_mode_t;
+    DEVTOOLS_MODE_NET_TEST /* --net-test: headless co-op bot     */
+}
+devtools_mode_t;
 
 typedef struct capture_state_s
 {
     devtools_mode_t mode;
-    char            folder[256];
-    int             verify_mission;   /* -1 = all                          */
-    unsigned int    seed;             /* --seed: RNG seed for verify       */
-    bool            trace;            /* --trace: bot status every 10 s    */
-    int             phase;
-    int             frame;            /* frames in the current phase       */
-    int             shots;
+    char folder[256];
+    int verify_mission; /* -1 = all                          */
+    unsigned int seed;  /* --seed: RNG seed for verify       */
+    bool trace;         /* --trace: bot status every 10 s    */
+    int phase;
+    int frame; /* frames in the current phase       */
+    int shots;
 
     /* Co-op from the command line. */
-    bool            host;             /* --host [port]                     */
-    unsigned short  port;
-    char            join[128];        /* --join address[:port]             */
-    char            name[16];         /* --name                            */
-    float           net_seconds;      /* --seconds: net test length        */
-    int             net_players;      /* --players: crew size to expect    */
-    float           net_loss;         /* --loss: percent of sends dropped  */
-} capture_state_t;
+    bool host; /* --host [port]                     */
+    unsigned short port;
+    char join[128];    /* --join address[:port]             */
+    char name[16];     /* --name                            */
+    float net_seconds; /* --seconds: net test length        */
+    int net_players;   /* --players: crew size to expect    */
+    float net_loss;    /* --loss: percent of sends dropped  */
+}
+capture_state_t;
 
 devtools_mode_t devtools_parse_args(int argc, char **argv, capture_state_t *capture);
 

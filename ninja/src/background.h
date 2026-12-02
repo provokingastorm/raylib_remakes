@@ -32,34 +32,37 @@ typedef struct theme_s
     Color near_roofs;
     Color mist;
     Color petal;
-    Color tile_face;        /* wall plaster                                  */
-    Color tile_inner;       /* deep inside a wall mass                       */
-    Color tile_edge;        /* outlines                                      */
-    Color tile_cap;         /* roof tiles along exposed tops                 */
-    Color accent;           /* HUD and menu highlights                       */
+    Color tile_face;  /* wall plaster                                  */
+    Color tile_inner; /* deep inside a wall mass                       */
+    Color tile_edge;  /* outlines                                      */
+    Color tile_cap;   /* roof tiles along exposed tops                 */
+    Color accent;     /* HUD and menu highlights                       */
     Vector2 moon_position;
-    float   moon_radius;
-} theme_t;
+    float moon_radius;
+}
+theme_t;
 
 typedef struct petal_s
 {
     Vector2 position;
-    float   fall_speed;
-    float   drift;
-    float   phase;
-    float   size;
-    float   angle;
-    float   spin;
-} petal_t;
+    float fall_speed;
+    float drift;
+    float phase;
+    float size;
+    float angle;
+    float spin;
+}
+petal_t;
 
 typedef struct background_state_s
 {
-    bool            built;
-    int             built_district;
-    RenderTexture2D texture;        /* VIRTUAL_WIDTH x VIRTUAL_HEIGHT        */
-    petal_t         petals[BACKGROUND_PETALS];
-    float           time;
-} background_state_t;
+    bool built;
+    int built_district;
+    RenderTexture2D texture; /* VIRTUAL_WIDTH x VIRTUAL_HEIGHT        */
+    petal_t petals[BACKGROUND_PETALS];
+    float time;
+}
+background_state_t;
 
 const theme_t *background_theme(int district);
 

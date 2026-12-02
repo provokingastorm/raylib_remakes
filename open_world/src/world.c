@@ -21,10 +21,10 @@
 #include "particles.h"
 #include "weapon.h"
 
-#define PICKUP_RADIUS        1.4f
-#define GRENADE_FUSE         2.3f
-#define GRENADE_GRAVITY      18.0f
-#define GRENADE_RADIUS       7.0f
+#define PICKUP_RADIUS 1.4f
+#define GRENADE_FUSE 2.3f
+#define GRENADE_GRAVITY 18.0f
+#define GRENADE_RADIUS 7.0f
 
 entity_t *world_spawn_pickup(game_t *const game, const pickup_kind_t kind, const weapon_id_t weapon,
                              const int amount, const Vector3 position, const float lifetime)
@@ -38,8 +38,8 @@ entity_t *world_spawn_pickup(game_t *const game, const pickup_kind_t kind, const
     pickup->pickup_weapon = weapon;
     pickup->pickup_amount = amount;
     pickup->position = position;
-    pickup->position.y = city_ground_height(&game->city, position.x, position.z, 0.2f,
-                                            position.y + 0.5f);
+    pickup->position.y =
+        city_ground_height(&game->city, position.x, position.z, 0.2f, position.y + 0.5f);
     pickup->prev_position = pickup->position;
     pickup->lifetime = lifetime;
     pickup->max_lifetime = lifetime;
@@ -51,10 +51,14 @@ const char *world_pickup_name(const entity_t *const pickup)
 {
     switch (pickup->pickup_kind)
     {
-        case PICKUP_CASH:   return "Cash";
-        case PICKUP_HEALTH: return "First aid";
-        case PICKUP_ARMOR:  return "Body armor";
-        default:            return weapon_def(pickup->pickup_weapon)->name;
+    case PICKUP_CASH:
+        return "Cash";
+    case PICKUP_HEALTH:
+        return "First aid";
+    case PICKUP_ARMOR:
+        return "Body armor";
+    default:
+        return weapon_def(pickup->pickup_weapon)->name;
     }
 }
 
@@ -69,19 +73,31 @@ void world_drop_loot(game_t *const game, const entity_t *const victim)
     {
         const weapon_def_t *const def = weapon_def(victim->weapon);
         world_spawn_pickup(game, PICKUP_WEAPON, victim->weapon, def->mag_size + def->mag_size / 2,
-                           CLITERAL(Vector3){ at.x + 0.5f, at.y, at.z }, 30.0f);
+                           CLITERAL(Vector3)
+                           {
+                               at.x + 0.5f, at.y, at.z
+                           }
+                           , 30.0f);
     }
     const bool rich = (victim->flags & ENTITY_FLAG_BOSS) != 0u;
     if (victim->faction != FACTION_POLICE && (rich || pl_random_chance(0.7f)))
     {
         const int cash = rich ? 500 : GetRandomValue(8, 60);
         world_spawn_pickup(game, PICKUP_CASH, WEAPON_NONE, cash,
-                           CLITERAL(Vector3){ at.x - 0.4f, at.y, at.z + 0.4f }, 30.0f);
+                           CLITERAL(Vector3)
+                           {
+                               at.x - 0.4f, at.y, at.z + 0.4f
+                           }
+                           , 30.0f);
     }
     if (victim->faction != FACTION_NONE && pl_random_chance(0.12f))
     {
         world_spawn_pickup(game, PICKUP_HEALTH, WEAPON_NONE, 35,
-                           CLITERAL(Vector3){ at.x, at.y, at.z - 0.6f }, 30.0f);
+                           CLITERAL(Vector3)
+                           {
+                               at.x, at.y, at.z - 0.6f
+                           }
+                           , 30.0f);
     }
 }
 
@@ -106,59 +122,88 @@ void world_throw_grenade(game_t *const game, entity_t *const thrower, const Vect
 static void collect(game_t *const game, entity_t *const player, entity_t *const pickup)
 {
     char text[PARTICLE_TEXT_LENGTH];
-    Color color = { 255, 255, 255, 255 };
+    Color color =
+    {
+        255, 255, 255, 255
+    }
+    ;
     switch (pickup->pickup_kind)
     {
-        case PICKUP_CASH:
-            game_add_money(game, pickup->pickup_amount);
-            snprintf(text, sizeof(text), "+$%d", pickup->pickup_amount);
-            color = CLITERAL(Color){ 120, 230, 120, 255 };
-            audio_play_at(game, SFX_CASH, pickup->position, 0.6f, 0.05f);
-            break;
-        case PICKUP_HEALTH:
-            if (player->health >= player->max_health)
-            {
-                return;
-            }
-            player->health = fminf(player->max_health, player->health + (float)pickup->pickup_amount);
-            snprintf(text, sizeof(text), "+%d HP", pickup->pickup_amount);
-            color = CLITERAL(Color){ 240, 90, 90, 255 };
-            audio_play_at(game, SFX_PICKUP, pickup->position, 0.6f, 0.05f);
-            break;
-        case PICKUP_ARMOR:
-            if (player->armor >= MAX_ARMOR)
-            {
-                return;
-            }
-            player->armor = fminf(MAX_ARMOR, player->armor + (float)pickup->pickup_amount);
-            snprintf(text, sizeof(text), "+%d ARMOR", pickup->pickup_amount);
-            color = CLITERAL(Color){ 120, 170, 255, 255 };
-            audio_play_at(game, SFX_PICKUP, pickup->position, 0.6f, 0.05f);
-            break;
-        default:
+    case PICKUP_CASH:
+        game_add_money(game, pickup->pickup_amount);
+        snprintf(text, sizeof(text), "+$%d", pickup->pickup_amount);
+        color = CLITERAL(Color)
         {
-            const weapon_id_t weapon = pickup->pickup_weapon;
-            const bool fresh = !player->owned[weapon];
-            if (!fresh && player->reserve[weapon] >= weapon_def(weapon)->max_reserve)
-            {
-                return;
-            }
-            weapon_give(player, weapon, pickup->pickup_amount);
-            snprintf(text, sizeof(text), "%s", weapon_def(weapon)->name);
-            if (fresh)
-            {
-                char message[64];
-                snprintf(message, sizeof(message), "Picked up the %s", weapon_def(weapon)->name);
-                netgame_player_notice(game, player, message, CLITERAL(Color){ 255, 230, 160, 255 });
-            }
-            color = CLITERAL(Color){ 255, 220, 150, 255 };
-            audio_play_at(game, SFX_PICKUP, pickup->position, 0.6f, 0.05f);
-            break;
+            120, 230, 120, 255
         }
+        ;
+        audio_play_at(game, SFX_CASH, pickup->position, 0.6f, 0.05f);
+        break;
+    case PICKUP_HEALTH:
+        if (player->health >= player->max_health)
+        {
+            return;
+        }
+        player->health = fminf(player->max_health, player->health + (float)pickup->pickup_amount);
+        snprintf(text, sizeof(text), "+%d HP", pickup->pickup_amount);
+        color = CLITERAL(Color)
+        {
+            240, 90, 90, 255
+        }
+        ;
+        audio_play_at(game, SFX_PICKUP, pickup->position, 0.6f, 0.05f);
+        break;
+    case PICKUP_ARMOR:
+        if (player->armor >= MAX_ARMOR)
+        {
+            return;
+        }
+        player->armor = fminf(MAX_ARMOR, player->armor + (float)pickup->pickup_amount);
+        snprintf(text, sizeof(text), "+%d ARMOR", pickup->pickup_amount);
+        color = CLITERAL(Color)
+        {
+            120, 170, 255, 255
+        }
+        ;
+        audio_play_at(game, SFX_PICKUP, pickup->position, 0.6f, 0.05f);
+        break;
+    default:
+    {
+        const weapon_id_t weapon = pickup->pickup_weapon;
+        const bool fresh = !player->owned[weapon];
+        if (!fresh && player->reserve[weapon] >= weapon_def(weapon)->max_reserve)
+        {
+            return;
+        }
+        weapon_give(player, weapon, pickup->pickup_amount);
+        snprintf(text, sizeof(text), "%s", weapon_def(weapon)->name);
+        if (fresh)
+        {
+            char message[64];
+            snprintf(message, sizeof(message), "Picked up the %s", weapon_def(weapon)->name);
+            netgame_player_notice(game, player, message, CLITERAL(Color)
+            {
+                255, 230, 160, 255
+            }
+            );
+        }
+        color = CLITERAL(Color)
+        {
+            255, 220, 150, 255
+        }
+        ;
+        audio_play_at(game, SFX_PICKUP, pickup->position, 0.6f, 0.05f);
+        break;
     }
-    particles_text(game, CLITERAL(Vector3){ pickup->position.x, pickup->position.y + 1.2f,
-                                            pickup->position.z },
-                   text, color);
+    }
+    particles_text(
+        game,
+        CLITERAL(Vector3)
+        {
+            pickup->position.x, pickup->position.y + 1.2f, pickup->position.z
+        }
+        ,
+        text, color);
     entity_destroy(pickup);
 }
 
@@ -189,8 +234,8 @@ static void update_pickup(game_t *const game, entity_t *const pickup, const floa
     const float radius = in_car ? 3.0f : PICKUP_RADIUS;
     const float dx = player->position.x - pickup->position.x;
     const float dz = player->position.z - pickup->position.z;
-    if (dx * dx + dz * dz < radius * radius && fabsf(player->position.y - pickup->position.y) < 2.0f &&
-        pickup->age > 0.3f)
+    if (dx * dx + dz * dz < radius * radius &&
+        fabsf(player->position.y - pickup->position.y) < 2.0f && pickup->age > 0.3f)
     {
         collect(game, player, pickup);
     }
@@ -200,12 +245,20 @@ static void update_grenade(game_t *const game, entity_t *const grenade, const fl
 {
     grenade->prev_position = grenade->position;
     grenade->velocity.y -= GRENADE_GRAVITY * dt;
-    const Vector3 step = { grenade->velocity.x * dt, grenade->velocity.y * dt,
-                           grenade->velocity.z * dt };
+    const Vector3 step =
+    {
+        grenade->velocity.x * dt, grenade->velocity.y * dt,
+                           grenade->velocity.z * dt
+                           }
+                           ;
     const float length = sqrtf(step.x * step.x + step.y * step.y + step.z * step.z);
     if (length > 1.0e-5f)
     {
-        const Vector3 dir = { step.x / length, step.y / length, step.z / length };
+        const Vector3 dir =
+        {
+            step.x / length, step.y / length, step.z / length
+        }
+        ;
         const city_hit_t hit = city_raycast(&game->city, grenade->position, dir, length + 0.1f,
                                             BOX_FLAG_SOLID | BOX_FLAG_SHOTS);
         if (hit.hit)
@@ -217,9 +270,13 @@ static void update_grenade(game_t *const game, entity_t *const grenade, const fl
             grenade->velocity.x = (grenade->velocity.x - 2.0f * into * hit.normal.x) * 0.45f;
             grenade->velocity.y = (grenade->velocity.y - 2.0f * into * hit.normal.y) * 0.45f;
             grenade->velocity.z = (grenade->velocity.z - 2.0f * into * hit.normal.z) * 0.45f;
-            grenade->position = CLITERAL(Vector3){ hit.point.x + hit.normal.x * 0.08f,
+            grenade->position = CLITERAL(Vector3)
+            {
+                hit.point.x + hit.normal.x * 0.08f,
                                                    hit.point.y + hit.normal.y * 0.08f,
-                                                   hit.point.z + hit.normal.z * 0.08f };
+                                                   hit.point.z + hit.normal.z * 0.08f
+                                                   }
+                                                   ;
             grenade->spin *= 0.6f;
             if (fabsf(into) > 2.0f)
             {
@@ -237,8 +294,13 @@ static void update_grenade(game_t *const game, entity_t *const grenade, const fl
     grenade->fuse -= dt;
     if (grenade->fuse <= 0.0f)
     {
-        combat_explosion(game, CLITERAL(Vector3){ grenade->position.x, grenade->position.y + 0.3f,
-                                                  grenade->position.z },
+        combat_explosion(game,
+                         CLITERAL(Vector3)
+                         {
+                             grenade->position.x, grenade->position.y + 0.3f,
+                                            grenade->position.z
+                                            }
+                                            ,
                          GRENADE_RADIUS, weapon_def(WEAPON_GRENADE)->damage, grenade->owner);
         entity_destroy(grenade);
     }
@@ -269,7 +331,11 @@ void world_ambient(game_t *const game, const float dt)
             {
                 puff->lifetime = 9.0f;
                 puff->max_lifetime = 9.0f;
-                puff->velocity = CLITERAL(Vector3){ 1.2f, 2.2f, 0.6f };
+                puff->velocity = CLITERAL(Vector3)
+                {
+                    1.2f, 2.2f, 0.6f
+                }
+                ;
                 puff->size_growth = 0.9f;
             }
         }

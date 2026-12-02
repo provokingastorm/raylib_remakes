@@ -37,7 +37,8 @@ typedef enum rival_policy_e
     RIVAL_POLICY_THROTTLE,
     RIVAL_POLICY_TURBO,
     RIVAL_POLICY_COUNT
-} rival_policy_t;
+}
+rival_policy_t;
 
 /* Builds the shared tree and styles (once). */
 void rival_init(void);
@@ -46,16 +47,15 @@ void rival_init(void);
 void rival_attach(game_t *game, entity_t *rider);
 
 /* Runs the brain for one step and writes the controls to apply. */
-void rival_think(game_t *game, entity_t *rider, float delta_seconds,
-                 bike_controls_t *out_controls);
+void rival_think(game_t *game, entity_t *rider, float delta_seconds, bike_controls_t *out_controls);
 
 /* Tells a rival it was just passed (posts the "overtaken" stimulus). */
 void rival_notify_overtaken(game_t *game, entity_t *rider);
 
 /* Scores one speed plan by simulating bike_step until the next rated landing
  * (higher is better).  Exposed for --verify's reports. */
-float rival_score_policy(const track_state_t *track, const entity_t *rider,
-                         rival_policy_t policy, landing_t *out_landing);
+float rival_score_policy(const track_state_t *track, const entity_t *rider, rival_policy_t policy,
+                         landing_t *out_landing);
 
 /* Name of the deepest running behavior (debug overlay). */
 const char *rival_debug_state(const game_t *game, const entity_t *rider);

@@ -38,85 +38,89 @@
 #include "level.h"
 #include "player.h"
 
-#define MAX_NODES          (2 * 1024 * 1024)
-#define HASH_BITS          23
-#define HASH_SIZE          (1u << HASH_BITS)
-#define MAX_LANTERNS       8
-#define FIELD_UNREACHABLE  0xffffu
-#define FIELD_STEP         10u      /* orthogonal tile step                  */
-#define FIELD_DIAGONAL     14u
+#define MAX_NODES (2 * 1024 * 1024)
+#define HASH_BITS 23
+#define HASH_SIZE (1u << HASH_BITS)
+#define MAX_LANTERNS 8
+#define FIELD_UNREACHABLE 0xffffu
+#define FIELD_STEP 10u /* orthogonal tile step                  */
+#define FIELD_DIAGONAL 14u
 #define FIELD_SPIKE_FACTOR 4u
-#define HEURISTIC_SPEED    360.0f   /* px/s assumed along the field          */
-#define HEURISTIC_WEIGHT   4.0f
-#define LANTERN_CHARGE     40.0f    /* macros per unlit lantern              */
-#define ACTION_DOWN_JUMP   12
-#define ACTION_TOTAL       13
+#define HEURISTIC_SPEED 360.0f /* px/s assumed along the field          */
+#define HEURISTIC_WEIGHT 4.0f
+#define LANTERN_CHARGE 40.0f /* macros per unlit lantern              */
+#define ACTION_DOWN_JUMP 12
+#define ACTION_TOTAL 13
 
 /* The movement fields that decide the future (see entity.h).  Floats are
  * kept exact so a bot replaying the route moves identically. */
 typedef struct snapshot_s
 {
-    float       x, y, vx, vy;
-    float       coyote_timer;
-    float       jump_buffer_timer;
-    float       hook_buffer_timer;
-    float       wall_lock_timer;
-    float       wall_grace_timer;
-    float       drop_timer;
-    float       rope_length;
+    float x, y, vx, vy;
+    float coyote_timer;
+    float jump_buffer_timer;
+    float hook_buffer_timer;
+    float wall_lock_timer;
+    float wall_grace_timer;
+    float drop_timer;
+    float rope_length;
     signed char wall_side;
     signed char wall_lock_side;
     signed char wall_grace_side;
     signed char hook_anchor;
     signed char facing;
-    unsigned char bits;             /* SNAP_* flags                          */
-} snapshot_t;
+    unsigned char bits; /* SNAP_* flags                          */
+}
+snapshot_t;
 
-#define SNAP_ON_GROUND       (1u << 0)
-#define SNAP_ON_ONE_WAY      (1u << 1)
-#define SNAP_JUMP_RISING     (1u << 2)
-#define SNAP_JUMP_HELD       (1u << 3)
-#define SNAP_HOOK_HELD       (1u << 4)
+#define SNAP_ON_GROUND (1u << 0)
+#define SNAP_ON_ONE_WAY (1u << 1)
+#define SNAP_JUMP_RISING (1u << 2)
+#define SNAP_JUMP_HELD (1u << 3)
+#define SNAP_HOOK_HELD (1u << 4)
 
 typedef struct node_s
 {
-    snapshot_t     state;
-    int            parent;
+    snapshot_t state;
+    int parent;
     unsigned short depth;
-    unsigned char  action;
-    unsigned char  lit;             /* bit per lantern                       */
-} node_t;
+    unsigned char action;
+    unsigned char lit; /* bit per lantern                       */
+}
+node_t;
 
 typedef struct heap_item_s
 {
     float f;
-    int   node;
-} heap_item_t;
+    int node;
+}
+heap_item_t;
 
 typedef unsigned short field_t[GRID_HEIGHT][GRID_WIDTH];
 
 typedef struct search_s
 {
     const level_state_t *level;
-    node_t              *nodes;
-    int                  node_count;
-    heap_item_t         *heap;
-    int                  heap_count;
-    uint64_t            *keys;
-    entity_t             scratch;
-    int                  lantern_count;
-    Vector2              lanterns[MAX_LANTERNS];
-    float                lantern_radius[MAX_LANTERNS];
-    unsigned char        all_lit;
-    field_t              fields[MAX_LANTERNS + 1];  /* last one: the gate    */
-    unsigned char        actions[ACTION_TOTAL];
-    int                  action_count;
-    long long            generated;
-    int                  best_lit_count;
-    unsigned char        best_lit;
-    float                best_h;
-    snapshot_t           best_state;
-} search_t;
+    node_t *nodes;
+    int node_count;
+    heap_item_t *heap;
+    int heap_count;
+    uint64_t *keys;
+    entity_t scratch;
+    int lantern_count;
+    Vector2 lanterns[MAX_LANTERNS];
+    float lantern_radius[MAX_LANTERNS];
+    unsigned char all_lit;
+    field_t fields[MAX_LANTERNS + 1]; /* last one: the gate    */
+    unsigned char actions[ACTION_TOTAL];
+    int action_count;
+    long long generated;
+    int best_lit_count;
+    unsigned char best_lit;
+    float best_h;
+    snapshot_t best_state;
+}
+search_t;
 
 /* ========================================================================== */
 /* Actions                                                                    */
@@ -233,9 +237,8 @@ static uint64_t state_key(const snapshot_t *const state, const unsigned char lit
     flags |= (uint64_t)(state->jump_buffer_timer > 0.0f) << 16;
     flags |= (uint64_t)(state->wall_grace_timer > 0.0f) << 17;
     flags |= (uint64_t)(state->hook_buffer_timer > 0.0f) << 18;
-    const uint64_t rope = state->hook_anchor >= 0
-                              ? clamp_bits((int)(state->rope_length / 8.0f), 0, 31)
-                              : 0u;
+    const uint64_t rope =
+        state->hook_anchor >= 0 ? clamp_bits((int)(state->rope_length / 8.0f), 0, 31) : 0u;
     return qx | (qy << 9) | (qvx << 17) | (qvy << 23) | (flags << 29) | (rope << 48) |
            ((uint64_t)lit << 53) | (1ull << 62); /* never zero: zero = empty slot */
 }
@@ -269,8 +272,8 @@ static int tile_of(const float pixels, const int limit)
 
 /* Distance to the first blocking tile from (x, y) stepping by dx (0 = none
  * within `limit`). */
-static int wall_distance(const level_state_t *const level, const int x, const int y,
-                         const int dx, const int limit)
+static int wall_distance(const level_state_t *const level, const int x, const int y, const int dx,
+                         const int limit)
 {
     for (int step = 1; step <= limit; ++step)
     {
@@ -321,8 +324,12 @@ static bool tile_supported(const level_state_t *const level, const int x, const 
     {
         return true;
     }
-    const Vector2 center = { (float)(x * TILE_SIZE) + (float)TILE_SIZE * 0.5f,
-                             (float)(y * TILE_SIZE) + (float)TILE_SIZE * 0.5f };
+    const Vector2 center =
+    {
+        (float)(x * TILE_SIZE) + (float)TILE_SIZE * 0.5f,
+                             (float)(y * TILE_SIZE) + (float)TILE_SIZE * 0.5f
+                             }
+                             ;
     for (int anchor = 0; anchor < level->anchor_count; ++anchor)
     {
         const float dx = level->anchors[anchor].x - center.x;
@@ -339,8 +346,7 @@ static bool tile_supported(const level_state_t *const level, const int x, const 
  * from (x, y) to the goal.  Falling is always allowed; rising needs support
  * close below (a jump), and drifting sideways needs support within a jump's
  * width, which stops the field from "walking" across open air. */
-static void build_field(const level_state_t *const level, const Vector2 goal,
-                        field_t field)
+static void build_field(const level_state_t *const level, const Vector2 goal, field_t field)
 {
     static bool done[GRID_HEIGHT][GRID_WIDTH];
     static bool rise[GRID_HEIGHT][GRID_WIDTH];
@@ -531,8 +537,8 @@ static int heap_pop(search_t *const search)
 /* Runs one macro action on the scratch body.  Returns false on death;
  * updates `lit` and sets `reached_gate` (only counts with every lantern
  * already lit). */
-static bool simulate(search_t *const search, const unsigned char action,
-                     unsigned char *const lit, bool *const reached_gate)
+static bool simulate(search_t *const search, const unsigned char action, unsigned char *const lit,
+                     bool *const reached_gate)
 {
     entity_t *const body = &search->scratch;
     move_input_t input;
@@ -645,8 +651,8 @@ static int search_route(search_t *const search, const snapshot_t *const start)
     return -1;
 }
 
-bool solver_solve_stage(game_t *const game, solver_bot_t *const bot,
-                        solver_result_t *const result, const bool include_charms)
+bool solver_solve_stage(game_t *const game, solver_bot_t *const bot, solver_result_t *const result,
+                        const bool include_charms)
 {
     memset(result, 0, sizeof(*result));
     memset(bot, 0, sizeof(*bot));
@@ -679,7 +685,11 @@ bool solver_solve_stage(game_t *const game, solver_bot_t *const bot,
                      MAX_LANTERNS);
             return false;
         }
-        search.lanterns[search.lantern_count] = (Vector2){ entity->x, entity->y };
+        search.lanterns[search.lantern_count] = (Vector2)
+        {
+            entity->x, entity->y
+        }
+        ;
         search.lantern_radius[search.lantern_count] = entity->radius;
         build_field(search.level, search.lanterns[search.lantern_count],
                     search.fields[search.lantern_count]);
@@ -687,7 +697,11 @@ bool solver_solve_stage(game_t *const game, solver_bot_t *const bot,
     }
     search.all_lit = (unsigned char)((1u << search.lantern_count) - 1u);
     const Rectangle gate = game->level.gate_rect;
-    build_field(search.level, (Vector2){ gate.x + gate.width * 0.5f, gate.y + gate.height * 0.5f },
+    build_field(search.level, (Vector2)
+    {
+        gate.x + gate.width * 0.5f, gate.y + gate.height * 0.5f
+    }
+    ,
                 search.fields[MAX_LANTERNS]);
 
     /* Rope actions only matter when the stage has rings. */
@@ -734,9 +748,8 @@ bool solver_solve_stage(game_t *const game, solver_bot_t *const bot,
             }
             snprintf(result->failure, sizeof(result->failure),
                      "%s; best %d/%d lit, unlit:%s; closest at tile (%d,%d)",
-                     goal_node == -2 ? "budget exhausted" : "no route",
-                     result->segments_done, search.lantern_count,
-                     unlit[0] != '\0' ? unlit : " none (gate)",
+                     goal_node == -2 ? "budget exhausted" : "no route", result->segments_done,
+                     search.lantern_count, unlit[0] != '\0' ? unlit : " none (gate)",
                      tile_of(search.best_state.x, GRID_WIDTH),
                      tile_of(search.best_state.y, GRID_HEIGHT));
         }

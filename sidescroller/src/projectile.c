@@ -16,14 +16,14 @@
 #include "game.h"
 #include "particles.h"
 
-#define BOTTLE_FLIGHT_SECONDS   0.62f   /* lobs are aimed to land in this time */
-#define BOTTLE_RELEASE_HEIGHT   40.0f
-#define BOTTLE_MIN_SPEED        80.0f
-#define BOTTLE_MAX_SPEED        420.0f
-#define BOTTLE_SPIN             14.0f
-#define SHOCKWAVE_OFFSET        22.0f
-#define SHOCKWAVE_DUST_CHANCE   0.35f
-#define OFFSCREEN_KILL_MARGIN   120.0f
+#define BOTTLE_FLIGHT_SECONDS 0.62f /* lobs are aimed to land in this time */
+#define BOTTLE_RELEASE_HEIGHT 40.0f
+#define BOTTLE_MIN_SPEED 80.0f
+#define BOTTLE_MAX_SPEED 420.0f
+#define BOTTLE_SPIN 14.0f
+#define SHOCKWAVE_OFFSET 22.0f
+#define SHOCKWAVE_DUST_CHANCE 0.35f
+#define OFFSCREEN_KILL_MARGIN 120.0f
 
 static void spawn_bottle(game_t *const game, entity_t *const owner)
 {
@@ -63,8 +63,7 @@ static void spawn_bottle(game_t *const game, entity_t *const owner)
     bottle->vx = (float)owner->facing * speed;
 }
 
-static void spawn_shockwave(game_t *const game, entity_t *const owner,
-                            const int direction)
+static void spawn_shockwave(game_t *const game, entity_t *const owner, const int direction)
 {
     entity_t *const wave = entity_spawn(game, ENTITY_KIND_PROJECTILE);
     if (wave == NULL)
@@ -85,20 +84,19 @@ static void spawn_shockwave(game_t *const game, entity_t *const owner,
     wave->max_lifetime = SHOCKWAVE_LIFETIME;
 }
 
-void projectile_spawn_from(game_t *const game, entity_t *const owner,
-                           const projectile_type_t type)
+void projectile_spawn_from(game_t *const game, entity_t *const owner, const projectile_type_t type)
 {
     switch (type)
     {
-        case PROJECTILE_BOTTLE:
-            spawn_bottle(game, owner);
-            break;
-        case PROJECTILE_SHOCKWAVE:
-            spawn_shockwave(game, owner, -1);
-            spawn_shockwave(game, owner, 1);
-            break;
-        default:
-            break;
+    case PROJECTILE_BOTTLE:
+        spawn_bottle(game, owner);
+        break;
+    case PROJECTILE_SHOCKWAVE:
+        spawn_shockwave(game, owner, -1);
+        spawn_shockwave(game, owner, 1);
+        break;
+    default:
+        break;
     }
 }
 
@@ -137,16 +135,13 @@ static bool collide(game_t *const game, entity_t *const projectile)
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
         entity_t *const target = &game->entities[index];
-        if (!entity_has_flag(target, ENTITY_FLAG_FIGHTER) ||
-            target->team == projectile->team ||
-            !combat_is_hittable(target) ||
-            already_hit(game, projectile, target))
+        if (!entity_has_flag(target, ENTITY_FLAG_FIGHTER) || target->team == projectile->team ||
+            !combat_is_hittable(target) || already_hit(game, projectile, target))
         {
             continue;
         }
         const float reach = projectile->radius + target->radius * target->scale;
-        if (fabsf(target->x - projectile->x) > reach ||
-            fabsf(target->y - projectile->y) > depth)
+        if (fabsf(target->x - projectile->x) > reach || fabsf(target->y - projectile->y) > depth)
         {
             continue;
         }
@@ -187,8 +182,7 @@ void projectile_update(game_t *const game, const float delta_seconds)
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
         entity_t *const projectile = &game->entities[index];
-        if (!entity_is_live(projectile) ||
-            projectile->kind != ENTITY_KIND_PROJECTILE)
+        if (!entity_is_live(projectile) || projectile->kind != ENTITY_KIND_PROJECTILE)
         {
             continue;
         }
@@ -217,8 +211,7 @@ void projectile_update(game_t *const game, const float delta_seconds)
             continue;
         }
 
-        if (projectile->projectile_type == PROJECTILE_BOTTLE &&
-            projectile->just_landed)
+        if (projectile->projectile_type == PROJECTILE_BOTTLE && projectile->just_landed)
         {
             shatter(game, projectile);
         }
@@ -237,21 +230,49 @@ void projectile_update(game_t *const game, const float delta_seconds)
 static void draw_bottle(const entity_t *const bottle, const Vector2 screen)
 {
     const float degrees = bottle->angle * RAD2DEG;
-    const Rectangle outline = { screen.x, screen.y, 6.0f, 12.0f };
-    const Rectangle glass = { screen.x, screen.y, 4.0f, 10.0f };
-    const Rectangle label = { screen.x, screen.y + 1.0f, 4.0f, 3.0f };
-    DrawRectanglePro(outline, (Vector2){ 3.0f, 6.0f }, degrees, COLOR_INK);
-    DrawRectanglePro(glass, (Vector2){ 2.0f, 5.0f }, degrees,
-                     (Color){ 70, 170, 90, 255 });
-    DrawRectanglePro(label, (Vector2){ 2.0f, 0.0f }, degrees,
-                     (Color){ 230, 220, 190, 255 });
+    const Rectangle outline =
+    {
+        screen.x, screen.y, 6.0f, 12.0f
+    }
+    ;
+    const Rectangle glass =
+    {
+        screen.x, screen.y, 4.0f, 10.0f
+    }
+    ;
+    const Rectangle label =
+    {
+        screen.x, screen.y + 1.0f, 4.0f, 3.0f
+    }
+    ;
+    DrawRectanglePro(outline, (Vector2)
+    {
+        3.0f, 6.0f
+    }
+    , degrees, COLOR_INK);
+    DrawRectanglePro(glass, (Vector2)
+    {
+        2.0f, 5.0f
+    }
+    , degrees, (Color)
+    {
+        70, 170, 90, 255
+    }
+    );
+    DrawRectanglePro(label, (Vector2)
+    {
+        2.0f, 0.0f
+    }
+    , degrees, (Color)
+    {
+        230, 220, 190, 255
+    }
+    );
 }
 
 static void draw_shockwave(const entity_t *const wave, const Vector2 screen)
 {
-    const float life = wave->max_lifetime > 0.0f
-                           ? wave->lifetime / wave->max_lifetime
-                           : 1.0f;
+    const float life = wave->max_lifetime > 0.0f ? wave->lifetime / wave->max_lifetime : 1.0f;
     const float height = 10.0f + 18.0f * life;
     const float flicker = sinf(wave->lifetime * 60.0f) * 3.0f;
     const float back = -(float)wave->facing * 14.0f;
@@ -259,13 +280,27 @@ static void draw_shockwave(const entity_t *const wave, const Vector2 screen)
     for (int layer = 0; layer < 3; ++layer)
     {
         const float shrink = (float)layer * 4.0f;
-        const Color color = layer == 0   ? COLOR_INK
-                            : layer == 1 ? COLOR_HOT
-                                         : COLOR_SPARK;
-        const Vector2 tip = { screen.x, screen.y - height - flicker + shrink };
-        const Vector2 left = { screen.x - 9.0f + shrink * 0.5f, screen.y };
-        const Vector2 right = { screen.x + 9.0f - shrink * 0.5f, screen.y };
-        const Vector2 tail = { screen.x + back, screen.y - height * 0.4f + shrink };
+        const Color color = layer == 0 ? COLOR_INK : layer == 1 ? COLOR_HOT : COLOR_SPARK;
+        const Vector2 tip =
+        {
+            screen.x, screen.y - height - flicker + shrink
+        }
+        ;
+        const Vector2 left =
+        {
+            screen.x - 9.0f + shrink * 0.5f, screen.y
+        }
+        ;
+        const Vector2 right =
+        {
+            screen.x + 9.0f - shrink * 0.5f, screen.y
+        }
+        ;
+        const Vector2 tail =
+        {
+            screen.x + back, screen.y - height * 0.4f + shrink
+        }
+        ;
         DrawTriangle(tip, left, right, color);
         DrawTriangle(tail, left, right, color);
         DrawTriangle(tip, right, left, color);

@@ -20,12 +20,13 @@
 
 typedef struct save_state_s
 {
-    float best_lap[TRACK_COUNT];        /* seconds, 0 = none                */
-    float best_time[TRACK_COUNT];       /* time trial total, 0 = none       */
-    int   cup_best_place[VENUE_COUNT];  /* 1..6, 0 = never finished         */
-    bool  unlock_all;                   /* dev toggle (F2 on the menus)     */
-    bool  disabled;                     /* verify / capture runs never write */
-} save_state_t;
+    float best_lap[TRACK_COUNT];     /* seconds, 0 = none                */
+    float best_time[TRACK_COUNT];    /* time trial total, 0 = none       */
+    int cup_best_place[VENUE_COUNT]; /* 1..6, 0 = never finished         */
+    bool unlock_all;                 /* dev toggle (F2 on the menus)     */
+    bool disabled;                   /* verify / capture runs never write */
+}
+save_state_t;
 
 void save_load(save_state_t *save);
 void save_write(const save_state_t *save);

@@ -26,8 +26,8 @@
 #include "shaders.h"
 #include "vehicle.h"
 
-#define ENTITY_DRAW_DISTANCE   230.0f
-#define LAMP_LIGHT_DISTANCE    120.0f
+#define ENTITY_DRAW_DISTANCE 230.0f
+#define LAMP_LIGHT_DISTANCE 120.0f
 
 /* ========================================================================== */
 /* Setup                                                                      */
@@ -37,8 +37,16 @@ static Mesh build_unit_cube(const float mode)
 {
     mesh_builder_t builder;
     mb_init(&builder);
-    mb_box(&builder, CLITERAL(Vector3){ 0.0f, 0.0f, 0.0f }, CLITERAL(Vector3){ 1.0f, 1.0f, 1.0f }, 0.0f,
-           mode, WHITE, true, true);
+    mb_box(&builder, CLITERAL(Vector3)
+    {
+        0.0f, 0.0f, 0.0f
+    }
+    , CLITERAL(Vector3)
+    {
+        1.0f, 1.0f, 1.0f
+    }
+    ,
+           0.0f, mode, WHITE, true, true);
     const Mesh mesh = mb_upload(&builder);
     mb_free(&builder);
     return mesh;
@@ -49,16 +57,36 @@ static Mesh build_unit_cylinder(void)
     mesh_builder_t builder;
     mb_init(&builder);
     const int sides = 12;
-    mb_cylinder(&builder, CLITERAL(Vector3){ 0.0f, 0.0f, 0.0f }, 0.5f, 1.0f, sides, MODE_LIT,
-                WHITE, true);
+    mb_cylinder(&builder, CLITERAL(Vector3)
+    {
+        0.0f, 0.0f, 0.0f
+    }
+    , 0.5f, 1.0f, sides, MODE_LIT, WHITE,
+                true);
     for (int side = 0; side < sides; ++side)
     {
         const float a0 = (float)side / (float)sides * 2.0f * PI;
         const float a1 = (float)(side + 1) / (float)sides * 2.0f * PI;
-        mb_triangle(&builder, CLITERAL(Vector3){ 0.0f, 0.0f, 0.0f },
-                    CLITERAL(Vector3){ cosf(a0) * 0.5f, 0.0f, sinf(a0) * 0.5f },
-                    CLITERAL(Vector3){ cosf(a1) * 0.5f, 0.0f, sinf(a1) * 0.5f },
-                    CLITERAL(Vector3){ 0.0f, -1.0f, 0.0f }, MODE_LIT, WHITE);
+        mb_triangle(&builder, CLITERAL(Vector3)
+        {
+            0.0f, 0.0f, 0.0f
+        }
+        ,
+                    CLITERAL(Vector3)
+                    {
+                        cosf(a0) * 0.5f, 0.0f, sinf(a0) * 0.5f
+                    }
+                    ,
+                    CLITERAL(Vector3)
+                    {
+                        cosf(a1) * 0.5f, 0.0f, sinf(a1) * 0.5f
+                    }
+                    ,
+                    CLITERAL(Vector3)
+                    {
+                        0.0f, -1.0f, 0.0f
+                    }
+                    , MODE_LIT, WHITE);
     }
     const Mesh mesh = mb_upload(&builder);
     mb_free(&builder);
@@ -69,11 +97,47 @@ static Mesh build_unit_quad(const float mode)
 {
     mesh_builder_t builder;
     mb_init(&builder);
-    mb_quad(&builder, CLITERAL(Vector3){ -0.5f, 0.0f, -0.5f }, CLITERAL(Vector3){ 0.5f, 0.0f, -0.5f },
-            CLITERAL(Vector3){ 0.5f, 0.0f, 0.5f }, CLITERAL(Vector3){ -0.5f, 0.0f, 0.5f },
-            CLITERAL(Vector3){ 0.0f, 1.0f, 0.0f }, CLITERAL(Vector2){ 0.0f, 0.0f },
-            CLITERAL(Vector2){ 1.0f, 0.0f }, CLITERAL(Vector2){ 1.0f, 1.0f },
-            CLITERAL(Vector2){ 0.0f, 1.0f }, mode, WHITE);
+    mb_quad(&builder, CLITERAL(Vector3)
+    {
+        -0.5f, 0.0f, -0.5f
+    }
+    ,
+            CLITERAL(Vector3)
+            {
+                0.5f, 0.0f, -0.5f
+            }
+            , CLITERAL(Vector3)
+            {
+                0.5f, 0.0f, 0.5f
+            }
+            ,
+            CLITERAL(Vector3)
+            {
+                -0.5f, 0.0f, 0.5f
+            }
+            , CLITERAL(Vector3)
+            {
+                0.0f, 1.0f, 0.0f
+            }
+            ,
+            CLITERAL(Vector2)
+            {
+                0.0f, 0.0f
+            }
+            , CLITERAL(Vector2)
+            {
+                1.0f, 0.0f
+            }
+            ,
+            CLITERAL(Vector2)
+            {
+                1.0f, 1.0f
+            }
+            , CLITERAL(Vector2)
+            {
+                0.0f, 1.0f
+            }
+            , mode, WHITE);
     const Mesh mesh = mb_upload(&builder);
     mb_free(&builder);
     return mesh;
@@ -120,7 +184,8 @@ void render_init(game_t *const game)
         render->materials[material].shader = render->world;
         if (material != RENDER_MATERIAL_PLAIN)
         {
-            render->materials[material].maps[MATERIAL_MAP_DIFFUSE].texture = render->facades[material];
+            render->materials[material].maps[MATERIAL_MAP_DIFFUSE].texture =
+                render->facades[material];
         }
     }
     render->decal_material = LoadMaterialDefault();
@@ -179,8 +244,12 @@ float render_ui_width(void)
 bool render_world_to_ui(const game_t *const game, const Vector3 point, Vector2 *const out_ui)
 {
     const camera_state_t *const camera = &game->camera;
-    const Vector3 to = { point.x - camera->view.position.x, point.y - camera->view.position.y,
-                         point.z - camera->view.position.z };
+    const Vector3 to =
+    {
+        point.x - camera->view.position.x, point.y - camera->view.position.y,
+                         point.z - camera->view.position.z
+                         }
+                         ;
     if (to.x * camera->forward.x + to.y * camera->forward.y + to.z * camera->forward.z < 0.3f)
     {
         return false;
@@ -202,7 +271,11 @@ void render_draw_mesh(const game_t *const game, const Mesh mesh, const Matrix tr
 
 static Vector3 mix3(const Vector3 a, const Vector3 b, const float t)
 {
-    return CLITERAL(Vector3){ a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t };
+    return CLITERAL(Vector3)
+    {
+        a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t
+    }
+    ;
 }
 
 static float smooth(const float edge0, const float edge1, const float x)
@@ -221,51 +294,125 @@ static void compute_lighting(game_t *const game)
     render_state_t *const render = &game->render;
     const float angle = (game->clock_hours - 6.0f) / 24.0f * 2.0f * PI;
     const float elevation = sinf(angle);
-    const Vector3 sun = Vector3Normalize(CLITERAL(Vector3){ cosf(angle) * 0.75f, elevation, 0.45f });
+    const Vector3 sun =
+        Vector3Normalize(CLITERAL(Vector3)
+        {
+            cosf(angle) * 0.75f, elevation, 0.45f
+        }
+        );
     const float night = smooth(0.12f, -0.14f, elevation);
     const float dusk = expf(-(elevation - 0.04f) * (elevation - 0.04f) / 0.018f) * (1.0f - night);
 
-    const Vector3 day_top = { 0.28f, 0.52f, 0.84f };
-    const Vector3 day_horizon = { 0.70f, 0.80f, 0.90f };
-    const Vector3 dusk_top = { 0.26f, 0.28f, 0.52f };
-    const Vector3 dusk_horizon = { 0.96f, 0.58f, 0.36f };
-    const Vector3 night_top = { 0.02f, 0.03f, 0.08f };
-    const Vector3 night_horizon = { 0.09f, 0.11f, 0.19f };
+    const Vector3 day_top =
+    {
+        0.28f, 0.52f, 0.84f
+    }
+    ;
+    const Vector3 day_horizon =
+    {
+        0.70f, 0.80f, 0.90f
+    }
+    ;
+    const Vector3 dusk_top =
+    {
+        0.26f, 0.28f, 0.52f
+    }
+    ;
+    const Vector3 dusk_horizon =
+    {
+        0.96f, 0.58f, 0.36f
+    }
+    ;
+    const Vector3 night_top =
+    {
+        0.02f, 0.03f, 0.08f
+    }
+    ;
+    const Vector3 night_horizon =
+    {
+        0.09f, 0.11f, 0.19f
+    }
+    ;
 
     Vector3 top = mix3(day_top, night_top, night);
     Vector3 horizon = mix3(day_horizon, night_horizon, night);
     top = mix3(top, dusk_top, dusk);
     horizon = mix3(horizon, dusk_horizon, dusk);
 
-    Vector3 sun_color = mix3(CLITERAL(Vector3){ 1.0f, 0.95f, 0.86f },
-                             CLITERAL(Vector3){ 0.22f, 0.27f, 0.42f }, night);
-    sun_color = mix3(sun_color, CLITERAL(Vector3){ 1.0f, 0.62f, 0.38f }, dusk * 0.8f);
+    Vector3 sun_color = mix3(CLITERAL(Vector3)
+    {
+        1.0f, 0.95f, 0.86f
+    }
+    ,
+                             CLITERAL(Vector3)
+                             {
+                                 0.22f, 0.27f, 0.42f
+                             }
+                             , night);
+    sun_color = mix3(sun_color, CLITERAL(Vector3)
+    {
+        1.0f, 0.62f, 0.38f
+    }
+    , dusk * 0.8f);
     /* At night the light comes from the moon, opposite the sun. */
-    const Vector3 light_dir = night > 0.5f
-                                  ? Vector3Normalize(CLITERAL(Vector3){ -sun.x, fmaxf(0.35f, -sun.y), -0.3f })
-                                  : CLITERAL(Vector3){ sun.x, fmaxf(0.06f, sun.y), sun.z };
+    const Vector3 light_dir =
+        night > 0.5f ? Vector3Normalize(CLITERAL(Vector3)
+        {
+            -sun.x, fmaxf(0.35f, -sun.y), -0.3f
+        }
+        )
+                     : CLITERAL(Vector3)
+                     {
+                         sun.x, fmaxf(0.06f, sun.y), sun.z
+                     }
+                     ;
 
     render->sun_dir = light_dir;
     render->sun_color = sun_color;
     render->sky_top = top;
     render->sky_horizon = horizon;
-    render->ambient_sky = mix3(mix3(CLITERAL(Vector3){ 0.46f, 0.52f, 0.62f },
-                                    CLITERAL(Vector3){ 0.16f, 0.18f, 0.29f }, night),
-                               CLITERAL(Vector3){ 0.46f, 0.38f, 0.44f }, dusk * 0.6f);
-    render->ambient_ground = mix3(CLITERAL(Vector3){ 0.30f, 0.28f, 0.26f },
-                                  CLITERAL(Vector3){ 0.09f, 0.09f, 0.13f }, night);
+    render->ambient_sky = mix3(mix3(CLITERAL(Vector3)
+    {
+        0.46f, 0.52f, 0.62f
+    }
+    ,
+                                    CLITERAL(Vector3)
+                                    {
+                                        0.16f, 0.18f, 0.29f
+                                    }
+                                    , night),
+                               CLITERAL(Vector3)
+                               {
+                                   0.46f, 0.38f, 0.44f
+                               }
+                               , dusk * 0.6f);
+    render->ambient_ground = mix3(CLITERAL(Vector3)
+    {
+        0.30f, 0.28f, 0.26f
+    }
+    ,
+                                  CLITERAL(Vector3)
+                                  {
+                                      0.09f, 0.09f, 0.13f
+                                  }
+                                  , night);
     render->night = night;
     render->fog_near = 70.0f + (1.0f - night) * 40.0f;
     render->fog_far = 360.0f + (1.0f - night) * 220.0f;
 
     const Shader shader = render->world;
     const Vector3 eye = game->camera.view.position;
-    const float fog_range[2] = { render->fog_near, render->fog_far };
+    const float fog_range[2] =
+    {
+        render->fog_near, render->fog_far
+    }
+    ;
     const float time = (float)game->time;
     SetShaderValue(shader, render->loc_sun_dir, &render->sun_dir, SHADER_UNIFORM_VEC3);
     SetShaderValue(shader, render->loc_sun_color, &render->sun_color, SHADER_UNIFORM_VEC3);
     SetShaderValue(shader, render->loc_ambient_sky, &render->ambient_sky, SHADER_UNIFORM_VEC3);
-    SetShaderValue(shader, render->loc_ambient_ground, &render->ambient_ground, SHADER_UNIFORM_VEC3);
+    SetShaderValue(shader, render->loc_ambient_ground, &render->ambient_ground,
+                   SHADER_UNIFORM_VEC3);
     SetShaderValue(shader, render->loc_fog_color, &render->sky_horizon, SHADER_UNIFORM_VEC3);
     SetShaderValue(shader, render->loc_fog_range, fog_range, SHADER_UNIFORM_VEC2);
     SetShaderValue(shader, render->loc_view_pos, &eye, SHADER_UNIFORM_VEC3);
@@ -283,18 +430,35 @@ static void draw_sky(game_t *const game)
     render_state_t *const render = &game->render;
     const camera_state_t *const camera = &game->camera;
     const Vector3 forward = camera->forward;
-    Vector3 right = Vector3CrossProduct(forward, CLITERAL(Vector3){ 0.0f, 1.0f, 0.0f });
+    Vector3 right = Vector3CrossProduct(forward, CLITERAL(Vector3)
+    {
+        0.0f, 1.0f, 0.0f
+    }
+    );
     right = Vector3Normalize(right);
     const Vector3 up = Vector3CrossProduct(right, forward);
     const float width = (float)GetScreenWidth();
     const float height = (float)GetScreenHeight();
     const float tan_y = tanf(camera->view.fovy * 0.5f * DEG2RAD);
-    const float tan_half[2] = { tan_y * width / height, tan_y };
-    const float resolution[2] = { width, height };
+    const float tan_half[2] =
+    {
+        tan_y * width / height, tan_y
+    }
+    ;
+    const float resolution[2] =
+    {
+        width, height
+    }
+    ;
     /* The sun disc follows the real sun even at night (it is below the
      * horizon then); the moon is placed opposite it in the shader. */
     const float angle = (game->clock_hours - 6.0f) / 24.0f * 2.0f * PI;
-    const Vector3 sun = Vector3Normalize(CLITERAL(Vector3){ cosf(angle) * 0.75f, sinf(angle), 0.45f });
+    const Vector3 sun =
+        Vector3Normalize(CLITERAL(Vector3)
+        {
+            cosf(angle) * 0.75f, sinf(angle), 0.45f
+        }
+        );
     const float time = (float)game->time;
     SetShaderValue(render->sky, render->loc_sky_resolution, resolution, SHADER_UNIFORM_VEC2);
     SetShaderValue(render->sky, render->loc_sky_forward, &forward, SHADER_UNIFORM_VEC3);
@@ -320,7 +484,11 @@ static bool sphere_visible(const game_t *const game, const Vector3 center, const
                            const float max_distance)
 {
     const Vector3 eye = game->camera.view.position;
-    const Vector3 to = { center.x - eye.x, center.y - eye.y, center.z - eye.z };
+    const Vector3 to =
+    {
+        center.x - eye.x, center.y - eye.y, center.z - eye.z
+    }
+    ;
     const float distance = sqrtf(to.x * to.x + to.y * to.y + to.z * to.z);
     if (distance - radius > max_distance)
     {
@@ -387,27 +555,27 @@ static void draw_entities(game_t *const game)
         }
         switch (entity->kind)
         {
-            case ENTITY_KIND_HUMAN:
-                if (entity->state != HUMAN_STATE_IN_VEHICLE &&
-                    sphere_visible(game, entity->position, 2.0f, ENTITY_DRAW_DISTANCE))
-                {
-                    models_draw_human(game, entity);
-                }
-                break;
-            case ENTITY_KIND_VEHICLE:
-                if (sphere_visible(game, entity->position, 5.0f, ENTITY_DRAW_DISTANCE))
-                {
-                    models_draw_vehicle(game, entity);
-                }
-                break;
-            case ENTITY_KIND_PICKUP:
-                models_draw_pickup(game, entity);
-                break;
-            case ENTITY_KIND_PROJECTILE:
-                models_draw_grenade(game, entity);
-                break;
-            default:
-                break;
+        case ENTITY_KIND_HUMAN:
+            if (entity->state != HUMAN_STATE_IN_VEHICLE &&
+                sphere_visible(game, entity->position, 2.0f, ENTITY_DRAW_DISTANCE))
+            {
+                models_draw_human(game, entity);
+            }
+            break;
+        case ENTITY_KIND_VEHICLE:
+            if (sphere_visible(game, entity->position, 5.0f, ENTITY_DRAW_DISTANCE))
+            {
+                models_draw_vehicle(game, entity);
+            }
+            break;
+        case ENTITY_KIND_PICKUP:
+            models_draw_pickup(game, entity);
+            break;
+        case ENTITY_KIND_PROJECTILE:
+            models_draw_grenade(game, entity);
+            break;
+        default:
+            break;
         }
     }
 }
@@ -426,7 +594,11 @@ static void draw_decal(game_t *const game, const Mesh mesh, const Vector3 at, co
 static void draw_shadows(game_t *const game)
 {
     rlDisableDepthMask();
-    const Color shade = { 0, 0, 0, 150 };
+    const Color shade =
+    {
+        0, 0, 0, 150
+    }
+    ;
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
         const entity_t *const entity = &game->entities[index];
@@ -438,19 +610,32 @@ static void draw_shadows(game_t *const game)
         const float ground = city_base_height(at.x, at.z) + 0.04f;
         if (entity->kind == ENTITY_KIND_HUMAN && entity->state != HUMAN_STATE_IN_VEHICLE)
         {
-            const bool lying = entity->state == HUMAN_STATE_DEAD || entity->state == HUMAN_STATE_KNOCKED;
+            const bool lying =
+                entity->state == HUMAN_STATE_DEAD || entity->state == HUMAN_STATE_KNOCKED;
             const float lift = fmaxf(0.0f, at.y - ground);
             const float size = (lying ? 1.8f : 1.1f) / (1.0f + lift * 0.4f);
             draw_decal(game, game->render.unit_quad,
-                       CLITERAL(Vector3){ at.x, fmaxf(ground, at.y - 0.02f) + 0.02f, at.z }, size,
+                       CLITERAL(Vector3)
+                       {
+                           at.x, fmaxf(ground, at.y - 0.02f) + 0.02f, at.z
+                       }
+                       , size,
                        lying ? size * 0.6f : size, entity->fall_yaw, shade);
         }
         else if (entity->kind == ENTITY_KIND_VEHICLE)
         {
             const vehicle_def_t *const def = vehicle_def(entity->model);
-            draw_decal(game, game->render.unit_quad, CLITERAL(Vector3){ at.x, ground, at.z },
-                       def->size.x * 1.5f, def->size.z * 1.25f, entity_lerp_yaw(entity, game->alpha),
-                       CLITERAL(Color){ 0, 0, 0, 175 });
+            draw_decal(game, game->render.unit_quad, CLITERAL(Vector3)
+            {
+                at.x, ground, at.z
+            }
+            ,
+                       def->size.x * 1.5f, def->size.z * 1.25f,
+                       entity_lerp_yaw(entity, game->alpha), CLITERAL(Color)
+                       {
+                           0, 0, 0, 175
+                       }
+                       );
         }
     }
     rlEnableDepthMask();
@@ -466,7 +651,11 @@ static void draw_night_lights(game_t *const game)
     const float strength = render->night;
     rlDisableDepthMask();
     BeginBlendMode(BLEND_ADDITIVE);
-    const Color pool = { 255, 196, 130, (unsigned char)(170.0f * strength) };
+    const Color pool =
+    {
+        255, 196, 130, (unsigned char)(170.0f * strength)
+    }
+    ;
     for (int index = 0; index < game->city.lamp_count; ++index)
     {
         const Vector3 lamp = game->city.lamps[index];
@@ -475,8 +664,12 @@ static void draw_night_lights(game_t *const game)
             continue;
         }
         const float ground = city_base_height(lamp.x, lamp.z) + 0.06f;
-        draw_decal(game, render->unit_quad_additive, CLITERAL(Vector3){ lamp.x, ground, lamp.z }, 13.0f,
-                   13.0f, 0.0f, pool);
+        draw_decal(game, render->unit_quad_additive, CLITERAL(Vector3)
+        {
+            lamp.x, ground, lamp.z
+        }
+        ,
+                   13.0f, 13.0f, 0.0f, pool);
     }
     /* Headlight beams. */
     for (int index = 0; index < MAX_ENTITIES; ++index)
@@ -487,7 +680,8 @@ static void draw_night_lights(game_t *const game)
         {
             continue;
         }
-        if ((car->flags & ENTITY_FLAG_PARKED) != 0u && entity_from_handle_const(game, car->occupants[0]) == NULL)
+        if ((car->flags & ENTITY_FLAG_PARKED) != 0u &&
+            entity_from_handle_const(game, car->occupants[0]) == NULL)
         {
             continue;
         }
@@ -496,16 +690,38 @@ static void draw_night_lights(game_t *const game)
         const float yaw = entity_lerp_yaw(car, game->alpha);
         const Vector3 forward = yaw_forward(yaw);
         const float reach = def->size.z * 0.5f + 6.0f;
-        draw_decal(game, render->unit_quad_additive,
-                   CLITERAL(Vector3){ at.x + forward.x * reach, city_base_height(at.x, at.z) + 0.07f,
-                                      at.z + forward.z * reach },
-                   5.0f, 11.0f, yaw, CLITERAL(Color){ 255, 240, 200, (unsigned char)(150.0f * strength) });
+        draw_decal(
+            game, render->unit_quad_additive,
+            CLITERAL(Vector3)
+            {
+                at.x + forward.x * reach, city_base_height(at.x, at.z) + 0.07f,
+                               at.z + forward.z * reach
+                               }
+                               ,
+            5.0f, 11.0f, yaw, CLITERAL(Color)
+            {
+                255, 240, 200, (unsigned char)(150.0f * strength)
+            }
+            );
         if ((car->flags & ENTITY_FLAG_SIREN) != 0u)
         {
             const bool phase = fmodf(car->siren_phase, 0.5f) < 0.25f;
             draw_decal(game, render->unit_quad_additive,
-                       CLITERAL(Vector3){ at.x, city_base_height(at.x, at.z) + 0.08f, at.z }, 9.0f, 9.0f,
-                       0.0f, phase ? CLITERAL(Color){ 255, 40, 40, 110 } : CLITERAL(Color){ 40, 80, 255, 110 });
+                       CLITERAL(Vector3)
+                       {
+                           at.x, city_base_height(at.x, at.z) + 0.08f, at.z
+                       }
+                       , 9.0f,
+                       9.0f, 0.0f,
+                       phase ? CLITERAL(Color)
+                       {
+                           255, 40, 40, 110
+                       }
+                             : CLITERAL(Color)
+                             {
+                                 40, 80, 255, 110
+                             }
+                             );
         }
     }
     EndBlendMode();
@@ -520,7 +736,11 @@ static void draw_night_lights(game_t *const game)
             continue;
         }
         DrawBillboard(game->camera.view, render->glow, lamp, 2.6f,
-                      CLITERAL(Color){ 255, 220, 170, (unsigned char)(150.0f * strength) });
+                      CLITERAL(Color)
+                      {
+                          255, 220, 170, (unsigned char)(150.0f * strength)
+                      }
+                      );
     }
     EndBlendMode();
     rlEnableDepthMask();
@@ -542,10 +762,16 @@ static void draw_tracer(const game_t *const game, const entity_t *const tracer)
     side = Vector3Scale(side, 0.035f / length);
     /* Only the far part of the streak: the bullet has moved on. */
     const Vector3 start = Vector3Lerp(a, b, 0.15f * (1.0f - fade));
-    const Color color = { tracer->color.r, tracer->color.g, tracer->color.b,
-                          (unsigned char)(200.0f * fade) };
-    DrawTriangle3D(Vector3Add(start, side), Vector3Subtract(start, side), Vector3Add(b, side), color);
-    DrawTriangle3D(Vector3Subtract(start, side), Vector3Subtract(b, side), Vector3Add(b, side), color);
+    const Color color =
+    {
+        tracer->color.r, tracer->color.g, tracer->color.b,
+                          (unsigned char)(200.0f * fade)
+                          }
+                          ;
+    DrawTriangle3D(Vector3Add(start, side), Vector3Subtract(start, side), Vector3Add(b, side),
+                   color);
+    DrawTriangle3D(Vector3Subtract(start, side), Vector3Subtract(b, side), Vector3Add(b, side),
+                   color);
 }
 
 static void draw_particles(game_t *const game)
@@ -559,7 +785,8 @@ static void draw_particles(game_t *const game)
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
         const entity_t *const p = &game->entities[index];
-        if (!entity_is_live(p) || p->kind != ENTITY_KIND_PARTICLE || (p->flags & ENTITY_FLAG_GLOW) != 0u)
+        if (!entity_is_live(p) || p->kind != ENTITY_KIND_PARTICLE ||
+            (p->flags & ENTITY_FLAG_GLOW) != 0u)
         {
             continue;
         }
@@ -567,22 +794,38 @@ static void draw_particles(game_t *const game)
         Color color = p->color;
         switch (p->particle_type)
         {
-            case PARTICLE_SMOKE:
-            case PARTICLE_DUST:
-            case PARTICLE_HIT:
-                color.a = (unsigned char)((float)p->color.a * fminf(1.0f, life * 1.5f));
-                DrawBillboardPro(view, render->smoke, CLITERAL(Rectangle){ 0, 0, 64, 64 }, p->position,
-                                 CLITERAL(Vector3){ 0.0f, 1.0f, 0.0f },
-                                 CLITERAL(Vector2){ p->size * 2.0f, p->size * 2.0f },
-                                 CLITERAL(Vector2){ p->size, p->size }, p->angle * RAD2DEG, color);
-                break;
-            case PARTICLE_DEBRIS:
-            case PARTICLE_SHELL:
-            case PARTICLE_GLASS:
-                DrawCube(p->position, p->size, p->size, p->size, color);
-                break;
-            default:
-                break;
+        case PARTICLE_SMOKE:
+        case PARTICLE_DUST:
+        case PARTICLE_HIT:
+            color.a = (unsigned char)((float)p->color.a * fminf(1.0f, life * 1.5f));
+            DrawBillboardPro(view, render->smoke, CLITERAL(Rectangle)
+            {
+                0, 0, 64, 64
+            }
+            , p->position,
+                             CLITERAL(Vector3)
+                             {
+                                 0.0f, 1.0f, 0.0f
+                             }
+                             ,
+                             CLITERAL(Vector2)
+                             {
+                                 p->size * 2.0f, p->size * 2.0f
+                             }
+                             ,
+                             CLITERAL(Vector2)
+                             {
+                                 p->size, p->size
+                             }
+                             , p->angle * RAD2DEG, color);
+            break;
+        case PARTICLE_DEBRIS:
+        case PARTICLE_SHELL:
+        case PARTICLE_GLASS:
+            DrawCube(p->position, p->size, p->size, p->size, color);
+            break;
+        default:
+            break;
         }
     }
 
@@ -590,7 +833,8 @@ static void draw_particles(game_t *const game)
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
         const entity_t *const p = &game->entities[index];
-        if (!entity_is_live(p) || p->kind != ENTITY_KIND_PARTICLE || (p->flags & ENTITY_FLAG_GLOW) == 0u)
+        if (!entity_is_live(p) || p->kind != ENTITY_KIND_PARTICLE ||
+            (p->flags & ENTITY_FLAG_GLOW) == 0u)
         {
             continue;
         }
@@ -599,43 +843,82 @@ static void draw_particles(game_t *const game)
         color.a = (unsigned char)(255.0f * fminf(1.0f, life * 2.0f));
         switch (p->particle_type)
         {
-            case PARTICLE_TRACER:
-                draw_tracer(game, p);
-                break;
-            case PARTICLE_RING:
-                draw_decal(game, render->unit_quad_additive, p->position, p->size * 2.0f, p->size * 2.0f,
-                           0.0f, color);
-                break;
-            case PARTICLE_SPARK:
+        case PARTICLE_TRACER:
+            draw_tracer(game, p);
+            break;
+        case PARTICLE_RING:
+            draw_decal(game, render->unit_quad_additive, p->position, p->size * 2.0f,
+                       p->size * 2.0f, 0.0f, color);
+            break;
+        case PARTICLE_SPARK:
+        {
+            const Vector3 tail =
             {
-                const Vector3 tail = { p->position.x - p->velocity.x * 0.03f,
-                                       p->position.y - p->velocity.y * 0.03f,
-                                       p->position.z - p->velocity.z * 0.03f };
-                DrawLine3D(tail, p->position, color);
-                DrawBillboard(view, render->glow, p->position, 0.12f, color);
-                break;
+                p->position.x - p->velocity.x * 0.03f,
+                                   p->position.y - p->velocity.y * 0.03f,
+                                   p->position.z - p->velocity.z * 0.03f
+                                   }
+                                   ;
+            DrawLine3D(tail, p->position, color);
+            DrawBillboard(view, render->glow, p->position, 0.12f, color);
+            break;
+        }
+        default:
+            DrawBillboardPro(view, render->glow, CLITERAL(Rectangle)
+            {
+                0, 0, 64, 64
             }
-            default:
-                DrawBillboardPro(view, render->glow, CLITERAL(Rectangle){ 0, 0, 64, 64 }, p->position,
-                                 CLITERAL(Vector3){ 0.0f, 1.0f, 0.0f },
-                                 CLITERAL(Vector2){ p->size * 2.0f, p->size * 2.0f },
-                                 CLITERAL(Vector2){ p->size, p->size }, p->angle * RAD2DEG, color);
-                break;
+            , p->position,
+                             CLITERAL(Vector3)
+                             {
+                                 0.0f, 1.0f, 0.0f
+                             }
+                             ,
+                             CLITERAL(Vector2)
+                             {
+                                 p->size * 2.0f, p->size * 2.0f
+                             }
+                             ,
+                             CLITERAL(Vector2)
+                             {
+                                 p->size, p->size
+                             }
+                             , p->angle * RAD2DEG, color);
+            break;
         }
     }
     /* Glow halos on pickups so they read at a distance. */
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
         const entity_t *const p = &game->entities[index];
-        if (!entity_is_live(p) || p->kind != ENTITY_KIND_PICKUP || !near_camera(game, p->position, 60.0f))
+        if (!entity_is_live(p) || p->kind != ENTITY_KIND_PICKUP ||
+            !near_camera(game, p->position, 60.0f))
         {
             continue;
         }
-        const Color halo = p->pickup_kind == PICKUP_CASH     ? CLITERAL(Color){ 80, 255, 100, 90 }
-                           : p->pickup_kind == PICKUP_HEALTH ? CLITERAL(Color){ 255, 70, 70, 90 }
-                           : p->pickup_kind == PICKUP_ARMOR  ? CLITERAL(Color){ 80, 140, 255, 90 }
-                                                             : CLITERAL(Color){ 255, 200, 100, 90 };
-        DrawBillboard(view, render->glow, CLITERAL(Vector3){ p->position.x, p->position.y + 0.45f, p->position.z },
+        const Color halo = p->pickup_kind == PICKUP_CASH     ? CLITERAL(Color)
+        {
+            80, 255, 100, 90
+        }
+                           : p->pickup_kind == PICKUP_HEALTH ? CLITERAL(Color)
+                           {
+                               255, 70, 70, 90
+                           }
+                           : p->pickup_kind == PICKUP_ARMOR  ? CLITERAL(Color)
+                           {
+                               80, 140, 255, 90
+                           }
+                                                             : CLITERAL(Color)
+                                                             {
+                                                                 255, 200, 100, 90
+                                                             }
+                                                             ;
+        DrawBillboard(view, render->glow,
+                      CLITERAL(Vector3)
+                      {
+                          p->position.x, p->position.y + 0.45f, p->position.z
+                      }
+                      ,
                       1.2f, halo);
     }
     EndBlendMode();
@@ -644,18 +927,35 @@ static void draw_particles(game_t *const game)
 }
 
 /* Glowing columns where something can be done. */
-static void draw_marker(const game_t *const game, const Vector3 at, const Color color, const float radius)
+static void draw_marker(const game_t *const game, const Vector3 at, const Color color,
+                        const float radius)
 {
     if (!near_camera(game, at, 260.0f))
     {
         return;
     }
     const float pulse = 0.75f + 0.25f * sinf((float)game->time * 4.0f);
-    const Color ring = { color.r, color.g, color.b, (unsigned char)(90.0f * pulse) };
-    const Color beam = { color.r, color.g, color.b, 26 };
+    const Color ring =
+    {
+        color.r, color.g, color.b, (unsigned char)(90.0f * pulse)
+    }
+    ;
+    const Color beam =
+    {
+        color.r, color.g, color.b, 26
+    }
+    ;
     const float ground = city_base_height(at.x, at.z);
-    DrawCylinder(CLITERAL(Vector3){ at.x, ground + 0.05f, at.z }, radius, radius, 1.2f, 24, ring);
-    DrawCylinder(CLITERAL(Vector3){ at.x, ground + 0.05f, at.z }, 0.25f, 0.25f, 40.0f, 8, beam);
+    DrawCylinder(CLITERAL(Vector3)
+    {
+        at.x, ground + 0.05f, at.z
+    }
+    , radius, radius, 1.2f, 24, ring);
+    DrawCylinder(CLITERAL(Vector3)
+    {
+        at.x, ground + 0.05f, at.z
+    }
+    , 0.25f, 0.25f, 40.0f, 8, beam);
 }
 
 static void draw_markers(game_t *const game)
@@ -668,22 +968,43 @@ static void draw_markers(game_t *const game)
         if (mission_offered_by(game, (contact_t)contact) >= 0)
         {
             draw_marker(game, city->spots[contact_spot((contact_t)contact)],
-                        CLITERAL(Color){ 255, 200, 60, 255 }, 1.4f);
+                        CLITERAL(Color)
+                        {
+                            255, 200, 60, 255
+                        }
+                        , 1.4f);
         }
     }
     if (game->mission.phase == MISSION_PHASE_IDLE || game->mission.phase == MISSION_PHASE_PASSED)
     {
-        draw_marker(game, city->spots[SPOT_SHOP_ELM], CLITERAL(Color){ 80, 230, 110, 255 }, 1.2f);
-        draw_marker(game, city->spots[SPOT_SHOP_FOUNDRY], CLITERAL(Color){ 80, 230, 110, 255 }, 1.2f);
+        draw_marker(game, city->spots[SPOT_SHOP_ELM], CLITERAL(Color)
+        {
+            80, 230, 110, 255
+        }
+        , 1.2f);
+        draw_marker(game, city->spots[SPOT_SHOP_FOUNDRY], CLITERAL(Color)
+        {
+            80, 230, 110, 255
+        }
+        ,
+                    1.2f);
     }
     Vector3 objective;
     if (mission_objective_position(game, &objective))
     {
-        draw_marker(game, objective, CLITERAL(Color){ 255, 220, 80, 255 }, 2.0f);
+        draw_marker(game, objective, CLITERAL(Color)
+        {
+            255, 220, 80, 255
+        }
+        , 2.0f);
     }
     if (game->has_waypoint)
     {
-        draw_marker(game, game->waypoint, CLITERAL(Color){ 200, 120, 255, 255 }, 1.5f);
+        draw_marker(game, game->waypoint, CLITERAL(Color)
+        {
+            200, 120, 255, 255
+        }
+        , 1.5f);
     }
     EndBlendMode();
     rlEnableDepthMask();
@@ -694,17 +1015,26 @@ static void draw_debug(game_t *const game)
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
         const entity_t *const person = &game->entities[index];
-        if (!entity_is_live(person) || person->kind != ENTITY_KIND_HUMAN || person->brain_index < 0 ||
-            !near_camera(game, person->position, 80.0f))
+        if (!entity_is_live(person) || person->kind != ENTITY_KIND_HUMAN ||
+            person->brain_index < 0 || !near_camera(game, person->position, 80.0f))
         {
             continue;
         }
         for (int point = person->path_index; point < person->path_count; ++point)
         {
-            const Vector3 from = point == person->path_index ? person->position : person->path[point - 1];
-            DrawLine3D(CLITERAL(Vector3){ from.x, from.y + 0.3f, from.z },
-                       CLITERAL(Vector3){ person->path[point].x, person->path[point].y + 0.3f,
-                                          person->path[point].z },
+            const Vector3 from =
+                point == person->path_index ? person->position : person->path[point - 1];
+            DrawLine3D(CLITERAL(Vector3)
+            {
+                from.x, from.y + 0.3f, from.z
+            }
+            ,
+                       CLITERAL(Vector3)
+                       {
+                           person->path[point].x, person->path[point].y + 0.3f,
+                                          person->path[point].z
+                                          }
+                                          ,
                        YELLOW);
         }
         if (person->cover_box >= 0)
@@ -714,7 +1044,8 @@ static void draw_debug(game_t *const game)
         const entity_t *const target = entity_from_handle_const(game, person->target);
         if (target != NULL)
         {
-            DrawLine3D(human_eye(person), human_chest(target), person->target_visible ? RED : ORANGE);
+            DrawLine3D(human_eye(person), human_chest(target),
+                       person->target_visible ? RED : ORANGE);
         }
     }
 }

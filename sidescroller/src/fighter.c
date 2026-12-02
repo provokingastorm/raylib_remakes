@@ -26,9 +26,9 @@
 #include "projectile.h"
 #include "roster.h"
 
-#define MOVE_INPUT_THRESHOLD   0.15f
-#define RUN_DUST_INTERVAL      0.14f
-#define ENEMY_RUN_SPEED_SCALE  1.7f
+#define MOVE_INPUT_THRESHOLD 0.15f
+#define RUN_DUST_INTERVAL 0.14f
+#define ENEMY_RUN_SPEED_SCALE 1.7f
 #define ENEMY_GETUP_INVULNERABLE_SECONDS 0.20f
 
 /* ========================================================================== */
@@ -40,9 +40,8 @@ void fighter_setup_player(entity_t *const entity, const fighter_id_t fighter)
     const fighter_def_t *const def = roster_get_fighter(fighter);
 
     entity->team = TEAM_PLAYERS;
-    entity->flags |= ENTITY_FLAG_FIGHTER | ENTITY_FLAG_HURTABLE |
-                     ENTITY_FLAG_GRAVITY | ENTITY_FLAG_SHADOW |
-                     ENTITY_FLAG_CLAMP_TO_FLOOR | ENTITY_FLAG_CLAMP_TO_SCREEN |
+    entity->flags |= ENTITY_FLAG_FIGHTER | ENTITY_FLAG_HURTABLE | ENTITY_FLAG_GRAVITY |
+                     ENTITY_FLAG_SHADOW | ENTITY_FLAG_CLAMP_TO_FLOOR | ENTITY_FLAG_CLAMP_TO_SCREEN |
                      ENTITY_FLAG_FRICTION;
     entity->fighter_id = fighter;
     entity->health = def->max_health;
@@ -60,15 +59,13 @@ void fighter_setup_player(entity_t *const entity, const fighter_id_t fighter)
     fighter_set_state(entity, FIGHTER_STATE_IDLE);
 }
 
-void fighter_setup_enemy(entity_t *const entity, const enemy_type_t type,
-                         const float health_scale)
+void fighter_setup_enemy(entity_t *const entity, const enemy_type_t type, const float health_scale)
 {
     const enemy_def_t *const def = roster_get_enemy(type);
 
     entity->team = TEAM_ENEMIES;
-    entity->flags |= ENTITY_FLAG_FIGHTER | ENTITY_FLAG_HURTABLE |
-                     ENTITY_FLAG_GRAVITY | ENTITY_FLAG_SHADOW |
-                     ENTITY_FLAG_CLAMP_TO_FLOOR | ENTITY_FLAG_FRICTION |
+    entity->flags |= ENTITY_FLAG_FIGHTER | ENTITY_FLAG_HURTABLE | ENTITY_FLAG_GRAVITY |
+                     ENTITY_FLAG_SHADOW | ENTITY_FLAG_CLAMP_TO_FLOOR | ENTITY_FLAG_FRICTION |
                      ENTITY_FLAG_SEPARATE;
     if (def->is_boss)
     {
@@ -99,15 +96,13 @@ void fighter_set_state(entity_t *const entity, const fighter_state_t state)
 
 bool fighter_is_actionable(const entity_t *const entity)
 {
-    return entity->state == FIGHTER_STATE_IDLE ||
-           entity->state == FIGHTER_STATE_WALK ||
+    return entity->state == FIGHTER_STATE_IDLE || entity->state == FIGHTER_STATE_WALK ||
            entity->state == FIGHTER_STATE_RUN;
 }
 
 bool fighter_is_targetable(const entity_t *const entity)
 {
-    return entity_is_live(entity) && entity->health > 0 &&
-           entity->state != FIGHTER_STATE_DEAD &&
+    return entity_is_live(entity) && entity->health > 0 && entity->state != FIGHTER_STATE_DEAD &&
            entity->state != FIGHTER_STATE_DROP_IN;
 }
 
@@ -128,8 +123,7 @@ static float decay_timer(const float value, const float delta_seconds)
 static float speed_multiplier(const entity_t *const entity)
 {
     if (entity_has_flag(entity, ENTITY_FLAG_BOSS) &&
-        (float)entity->health <
-            (float)entity->max_health * BOSS_ENRAGE_HEALTH_FRACTION)
+        (float)entity->health < (float)entity->max_health * BOSS_ENRAGE_HEALTH_FRACTION)
     {
         return BOSS_ENRAGE_SPEED_SCALE;
     }
@@ -140,8 +134,7 @@ static float speed_multiplier(const entity_t *const entity)
 /* Starting actions                                                           */
 /* ========================================================================== */
 
-void fighter_start_attack(game_t *const game, entity_t *const entity,
-                          const attack_id_t attack_id)
+void fighter_start_attack(game_t *const game, entity_t *const entity, const attack_id_t attack_id)
 {
     const attack_def_t *const attack = combat_get_attack(attack_id);
     const bool was_running = entity->state == FIGHTER_STATE_RUN;
@@ -177,10 +170,8 @@ void fighter_start_attack(game_t *const game, entity_t *const entity,
             entity->health -= SPECIAL_HEALTH_COST;
         }
         audio_play(game, SFX_SPECIAL, 0.05f);
-        particles_spawn_ring(game, entity->x, entity->y,
-                             entity->z + 26.0f * entity->scale,
-                             roster_get_fighter(entity->fighter_id)->hud_color,
-                             30.0f);
+        particles_spawn_ring(game, entity->x, entity->y, entity->z + 26.0f * entity->scale,
+                             roster_get_fighter(entity->fighter_id)->hud_color, 30.0f);
     }
     else if (attack->reach_max > 0.0f)
     {
@@ -190,8 +181,7 @@ void fighter_start_attack(game_t *const game, entity_t *const entity,
 
 static void start_jump(game_t *const game, entity_t *const entity)
 {
-    const float speed = entity->state == FIGHTER_STATE_RUN ? entity->run_speed
-                                                           : entity->walk_speed;
+    const float speed = entity->state == FIGHTER_STATE_RUN ? entity->run_speed : entity->walk_speed;
     fighter_set_state(entity, FIGHTER_STATE_JUMP);
     entity->vz = entity->jump_speed;
     entity->vx = entity->intent_move_x * speed;
@@ -206,8 +196,7 @@ static void start_dodge(game_t *const game, entity_t *const entity)
 {
     float direction_x = entity->intent_move_x;
     float direction_y = entity->intent_move_y;
-    const float length = sqrtf(direction_x * direction_x +
-                               direction_y * direction_y);
+    const float length = sqrtf(direction_x * direction_x + direction_y * direction_y);
     if (length < MOVE_INPUT_THRESHOLD)
     {
         direction_x = (float)-entity->facing; /* back step */
@@ -233,8 +222,7 @@ static attack_id_t choose_player_attack(const entity_t *const entity)
 {
     if (!entity->on_ground)
     {
-        return entity->intent_move_y > 0.5f ? ATTACK_DIVE_KICK
-                                            : ATTACK_JUMP_KICK;
+        return entity->intent_move_y > 0.5f ? ATTACK_DIVE_KICK : ATTACK_JUMP_KICK;
     }
     if (entity->state == FIGHTER_STATE_RUN)
     {
@@ -245,8 +233,7 @@ static attack_id_t choose_player_attack(const entity_t *const entity)
 
 static void start_special(game_t *const game, entity_t *const entity)
 {
-    fighter_start_attack(game, entity,
-                         roster_get_fighter(entity->fighter_id)->special_attack);
+    fighter_start_attack(game, entity, roster_get_fighter(entity->fighter_id)->special_attack);
 }
 
 /* ========================================================================== */
@@ -300,8 +287,7 @@ static void update_grounded(game_t *const game, entity_t *const entity)
     const bool moving = moving_x || fabsf(move_y) > MOVE_INPUT_THRESHOLD;
     const bool running = entity->intent_run && moving_x;
     const float multiplier = speed_multiplier(entity);
-    const float speed =
-        (running ? entity->run_speed : entity->walk_speed) * multiplier;
+    const float speed = (running ? entity->run_speed : entity->walk_speed) * multiplier;
 
     if (moving_x && entity->intent_face == 0)
     {
@@ -310,7 +296,7 @@ static void update_grounded(game_t *const game, entity_t *const entity)
     entity->vx = move_x * speed;
     entity->vy = move_y * entity->depth_speed * multiplier;
 
-    const fighter_state_t wanted = !moving  ? FIGHTER_STATE_IDLE
+    const fighter_state_t wanted = !moving   ? FIGHTER_STATE_IDLE
                                    : running ? FIGHTER_STATE_RUN
                                              : FIGHTER_STATE_WALK;
     if (wanted != entity->state)
@@ -321,8 +307,7 @@ static void update_grounded(game_t *const game, entity_t *const entity)
     if (entity->state == FIGHTER_STATE_RUN &&
         fmodf(entity->state_time, RUN_DUST_INTERVAL) < FIXED_TIMESTEP)
     {
-        particles_spawn_dust(game, entity->x - (float)entity->facing * 6.0f,
-                             entity->y, 1, 4.0f);
+        particles_spawn_dust(game, entity->x - (float)entity->facing * 6.0f, entity->y, 1, 4.0f);
     }
 }
 
@@ -336,8 +321,7 @@ static void land(game_t *const game, entity_t *const entity)
 }
 
 /* Voluntary jump: a little air steering, air attacks, land. */
-static void update_jump(game_t *const game, entity_t *const entity,
-                        const float delta_seconds)
+static void update_jump(game_t *const game, entity_t *const entity, const float delta_seconds)
 {
     if (entity->just_landed || entity->on_ground)
     {
@@ -381,8 +365,7 @@ static void update_attack(game_t *const game, entity_t *const entity)
     const bool is_air = (attack->flags & ATTACK_FLAG_AIR) != 0u;
     const attack_phase_t phase = combat_get_phase(entity, NULL);
 
-    if (is_air && (entity->just_landed || entity->on_ground) &&
-        entity->state_time > FIXED_TIMESTEP)
+    if (is_air && (entity->just_landed || entity->on_ground) && entity->state_time > FIXED_TIMESTEP)
     {
         entity->attack_id = ATTACK_NONE;
         land(game, entity);
@@ -411,8 +394,7 @@ static void update_attack(game_t *const game, entity_t *const entity)
                 (attack->flags & ATTACK_FLAG_HEAVY) != 0u)
             {
                 camera_shake(game, SHAKE_HEAVY);
-                particles_spawn_ring(game, entity->x, entity->y, 0.0f,
-                                     COLOR_SPARK,
+                particles_spawn_ring(game, entity->x, entity->y, 0.0f, COLOR_SPARK,
                                      attack->reach_max * entity->scale);
                 particles_spawn_dust(game, entity->x, entity->y, 8, 30.0f);
                 audio_play(game, SFX_SHOCKWAVE, 0.05f);
@@ -420,12 +402,10 @@ static void update_attack(game_t *const game, entity_t *const entity)
         }
 
         const bool lunge_stopped =
-            (attack->flags & ATTACK_FLAG_STOP_ON_HIT) != 0u &&
-            entity->attack_connected;
+            (attack->flags & ATTACK_FLAG_STOP_ON_HIT) != 0u && entity->attack_connected;
         if (attack->lunge > 0.0f && !lunge_stopped)
         {
-            entity->vx = (float)entity->facing * attack->lunge *
-                         speed_multiplier(entity);
+            entity->vx = (float)entity->facing * attack->lunge * speed_multiplier(entity);
         }
         else if (lunge_stopped && entity->on_ground)
         {
@@ -435,8 +415,7 @@ static void update_attack(game_t *const game, entity_t *const entity)
 
     /* Combo strings: buffered attack during recovery continues the chain. */
     const bool can_chain = phase >= ATTACK_PHASE_RECOVERY && entity->on_ground;
-    if (can_chain && attack->chain_next != ATTACK_NONE &&
-        entity->intent_attack_buffer > 0.0f)
+    if (can_chain && attack->chain_next != ATTACK_NONE && entity->intent_attack_buffer > 0.0f)
     {
         fighter_start_attack(game, entity, attack->chain_next);
         return;
@@ -444,8 +423,7 @@ static void update_attack(game_t *const game, entity_t *const entity)
 
     /* Players may cancel a connected normal into their special. */
     if (entity->kind == ENTITY_KIND_PLAYER && entity->attack_connected &&
-        phase >= ATTACK_PHASE_ACTIVE &&
-        (attack->flags & ATTACK_FLAG_SPECIAL) == 0u &&
+        phase >= ATTACK_PHASE_ACTIVE && (attack->flags & ATTACK_FLAG_SPECIAL) == 0u &&
         entity->intent_special_buffer > 0.0f)
     {
         start_special(game, entity);
@@ -491,13 +469,11 @@ static void update_knocked(game_t *const game, entity_t *const entity)
     entity->flags &= ~ENTITY_FLAG_FLYING_BODY;
     entity->vx *= 0.5f;
     particles_spawn_dust(game, entity->x, entity->y, 4, 14.0f);
-    fighter_set_state(entity, entity->health <= 0 ? FIGHTER_STATE_DEAD
-                                                  : FIGHTER_STATE_DOWN);
+    fighter_set_state(entity, entity->health <= 0 ? FIGHTER_STATE_DEAD : FIGHTER_STATE_DOWN);
 }
 
 /* A defeated enemy blinks out, maybe leaving loot behind. */
-static void update_dead_enemy(game_t *const game, entity_t *const entity,
-                              const float delta_seconds)
+static void update_dead_enemy(game_t *const game, entity_t *const entity, const float delta_seconds)
 {
     entity->death_timer += delta_seconds;
     if (entity_has_flag(entity, ENTITY_FLAG_BOSS))
@@ -512,14 +488,12 @@ static void update_dead_enemy(game_t *const game, entity_t *const entity,
     const enemy_def_t *const def = roster_get_enemy(entity->enemy_type);
     if (def->drop != PICKUP_NONE && pl_random_chance(def->drop_chance))
     {
-        items_spawn_pickup(game, def->drop, entity->x, entity->y,
-                           ENEMY_DROP_HEIGHT * 0.5f);
+        items_spawn_pickup(game, def->drop, entity->x, entity->y, ENEMY_DROP_HEIGHT * 0.5f);
     }
     entity_destroy(entity);
 }
 
-static void update_one(game_t *const game, entity_t *const entity,
-                       const float delta_seconds)
+static void update_one(game_t *const game, entity_t *const entity, const float delta_seconds)
 {
     entity->anim_time += delta_seconds;
 
@@ -530,99 +504,92 @@ static void update_one(game_t *const game, entity_t *const entity,
         return;
     }
 
-    entity->invulnerable_time = decay_timer(entity->invulnerable_time,
-                                            delta_seconds);
+    entity->invulnerable_time = decay_timer(entity->invulnerable_time, delta_seconds);
     entity->hit_flash_time = decay_timer(entity->hit_flash_time, delta_seconds);
     entity->dodge_cooldown = decay_timer(entity->dodge_cooldown, delta_seconds);
-    entity->intent_attack_buffer = decay_timer(entity->intent_attack_buffer,
-                                               delta_seconds);
-    entity->intent_jump_buffer = decay_timer(entity->intent_jump_buffer,
-                                             delta_seconds);
-    entity->intent_special_buffer = decay_timer(entity->intent_special_buffer,
-                                                delta_seconds);
-    entity->intent_dodge_buffer = decay_timer(entity->intent_dodge_buffer,
-                                              delta_seconds);
+    entity->intent_attack_buffer = decay_timer(entity->intent_attack_buffer, delta_seconds);
+    entity->intent_jump_buffer = decay_timer(entity->intent_jump_buffer, delta_seconds);
+    entity->intent_special_buffer = decay_timer(entity->intent_special_buffer, delta_seconds);
+    entity->intent_dodge_buffer = decay_timer(entity->intent_dodge_buffer, delta_seconds);
     entity->state_time += delta_seconds;
 
     switch (entity->state)
     {
-        case FIGHTER_STATE_IDLE:
-        case FIGHTER_STATE_WALK:
-        case FIGHTER_STATE_RUN:
-            if (!entity->on_ground)
-            {
-                fighter_set_state(entity, FIGHTER_STATE_JUMP); /* walked off */
-                break;
-            }
-            update_grounded(game, entity);
+    case FIGHTER_STATE_IDLE:
+    case FIGHTER_STATE_WALK:
+    case FIGHTER_STATE_RUN:
+        if (!entity->on_ground)
+        {
+            fighter_set_state(entity, FIGHTER_STATE_JUMP); /* walked off */
             break;
+        }
+        update_grounded(game, entity);
+        break;
 
-        case FIGHTER_STATE_JUMP:
-            update_jump(game, entity, delta_seconds);
-            break;
+    case FIGHTER_STATE_JUMP:
+        update_jump(game, entity, delta_seconds);
+        break;
 
-        case FIGHTER_STATE_ATTACK:
-            update_attack(game, entity);
-            break;
+    case FIGHTER_STATE_ATTACK:
+        update_attack(game, entity);
+        break;
 
-        case FIGHTER_STATE_HURT:
-            entity->hitstun_time = decay_timer(entity->hitstun_time,
-                                               delta_seconds);
-            if (entity->hitstun_time <= 0.0f)
-            {
-                fighter_set_state(entity, FIGHTER_STATE_IDLE);
-            }
-            break;
+    case FIGHTER_STATE_HURT:
+        entity->hitstun_time = decay_timer(entity->hitstun_time, delta_seconds);
+        if (entity->hitstun_time <= 0.0f)
+        {
+            fighter_set_state(entity, FIGHTER_STATE_IDLE);
+        }
+        break;
 
-        case FIGHTER_STATE_KNOCKED:
-            update_knocked(game, entity);
-            break;
+    case FIGHTER_STATE_KNOCKED:
+        update_knocked(game, entity);
+        break;
 
-        case FIGHTER_STATE_DOWN:
-            if (entity->state_time >= DOWN_SECONDS)
-            {
-                fighter_set_state(entity, FIGHTER_STATE_GETUP);
-            }
-            break;
+    case FIGHTER_STATE_DOWN:
+        if (entity->state_time >= DOWN_SECONDS)
+        {
+            fighter_set_state(entity, FIGHTER_STATE_GETUP);
+        }
+        break;
 
-        case FIGHTER_STATE_GETUP:
-            if (entity->state_time >= GETUP_SECONDS)
-            {
-                fighter_set_state(entity, FIGHTER_STATE_IDLE);
-                entity->invulnerable_time =
-                    entity->kind == ENTITY_KIND_PLAYER
-                        ? GETUP_INVULNERABLE_SECONDS
-                        : ENEMY_GETUP_INVULNERABLE_SECONDS;
-            }
-            break;
+    case FIGHTER_STATE_GETUP:
+        if (entity->state_time >= GETUP_SECONDS)
+        {
+            fighter_set_state(entity, FIGHTER_STATE_IDLE);
+            entity->invulnerable_time = entity->kind == ENTITY_KIND_PLAYER
+                                            ? GETUP_INVULNERABLE_SECONDS
+                                            : ENEMY_GETUP_INVULNERABLE_SECONDS;
+        }
+        break;
 
-        case FIGHTER_STATE_DODGE:
-            if (entity->state_time >= DODGE_SECONDS)
-            {
-                fighter_set_state(entity, FIGHTER_STATE_IDLE);
-                entity->vx = 0.0f;
-                entity->vy = 0.0f;
-            }
-            break;
+    case FIGHTER_STATE_DODGE:
+        if (entity->state_time >= DODGE_SECONDS)
+        {
+            fighter_set_state(entity, FIGHTER_STATE_IDLE);
+            entity->vx = 0.0f;
+            entity->vy = 0.0f;
+        }
+        break;
 
-        case FIGHTER_STATE_DEAD:
-            if (entity->kind == ENTITY_KIND_ENEMY)
-            {
-                update_dead_enemy(game, entity, delta_seconds);
-            }
-            /* Players: player.c decides about lives and respawns. */
-            break;
+    case FIGHTER_STATE_DEAD:
+        if (entity->kind == ENTITY_KIND_ENEMY)
+        {
+            update_dead_enemy(game, entity, delta_seconds);
+        }
+        /* Players: player.c decides about lives and respawns. */
+        break;
 
-        case FIGHTER_STATE_DROP_IN:
-            if (entity->just_landed || (entity->on_ground && entity->z <= 0.0f))
-            {
-                land(game, entity);
-                camera_shake(game, SHAKE_LIGHT);
-            }
-            break;
+    case FIGHTER_STATE_DROP_IN:
+        if (entity->just_landed || (entity->on_ground && entity->z <= 0.0f))
+        {
+            land(game, entity);
+            camera_shake(game, SHAKE_LIGHT);
+        }
+        break;
 
-        default:
-            break;
+    default:
+        break;
     }
 }
 
@@ -631,8 +598,7 @@ void fighter_update(game_t *const game, const float delta_seconds)
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
         entity_t *const entity = &game->entities[index];
-        if (entity_is_live(entity) &&
-            entity_has_flag(entity, ENTITY_FLAG_FIGHTER))
+        if (entity_is_live(entity) && entity_has_flag(entity, ENTITY_FLAG_FIGHTER))
         {
             update_one(game, entity, delta_seconds);
         }

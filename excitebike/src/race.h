@@ -30,44 +30,47 @@ typedef enum race_phase_e
     RACE_PHASE_RUNNING,
     RACE_PHASE_FINISHED,
     RACE_PHASE_OVER
-} race_phase_t;
+}
+race_phase_t;
 
 typedef struct race_result_s
 {
-    int   roster_id;
-    int   place;
-    float time;            /* finish time, or an estimate when not finished  */
+    int roster_id;
+    int place;
+    float time; /* finish time, or an estimate when not finished  */
     float best_lap;
-    bool  finished;
-    int   crashes;
-    int   perfects;
-    int   points;          /* championship points earned (cup races)        */
-} race_result_t;
+    bool finished;
+    int crashes;
+    int perfects;
+    int points; /* championship points earned (cup races)        */
+}
+race_result_t;
 
 typedef struct race_state_s
 {
-    race_phase_t    phase;
-    float           phase_time;
-    float           clock;                     /* seconds since the start    */
-    bool            time_trial;
-    bool            practice;                  /* editor test ride: starts at
-                                                  practice_x, ends at the line */
-    float           practice_x;
-    int             practice_lane;
-    int             track_index;
-    int             rider_count;
+    race_phase_t phase;
+    float phase_time;
+    float clock; /* seconds since the start    */
+    bool time_trial;
+    bool practice; /* editor test ride: starts at
+                      practice_x, ends at the line */
+    float practice_x;
+    int practice_lane;
+    int track_index;
+    int rider_count;
     entity_handle_t riders[RIDER_COUNT];
     entity_handle_t player;
-    int             order[RIDER_COUNT];         /* grid slots by position     */
-    int             finished_count;
-    int             player_place;
-    int             countdown_step;            /* last light shown (3, 2, 1) */
-    bool            final_lap_called;
-    bool            autopilot;                 /* the AI rides for the player */
-    race_result_t   results[RIDER_COUNT];      /* filled when the race ends  */
-    bool            new_best_lap;
-    bool            new_best_time;
-} race_state_t;
+    int order[RIDER_COUNT]; /* grid slots by position     */
+    int finished_count;
+    int player_place;
+    int countdown_step; /* last light shown (3, 2, 1) */
+    bool final_lap_called;
+    bool autopilot;                     /* the AI rides for the player */
+    race_result_t results[RIDER_COUNT]; /* filled when the race ends  */
+    bool new_best_lap;
+    bool new_best_time;
+}
+race_state_t;
 
 /* Loads the track and puts the riders on the grid.  `grid` lists roster ids
  * front row first (the player must be in it); NULL = default grid.  A time

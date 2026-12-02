@@ -32,9 +32,9 @@
 #include "raylib.h"
 #include "entity.h"
 
-#define RENDER_CHUNKS        6
-#define RENDER_CHUNK_SIZE    128.0f
-#define RENDER_CHUNK_ORIGIN  (-64.0f)
+#define RENDER_CHUNKS 6
+#define RENDER_CHUNK_SIZE 128.0f
+#define RENDER_CHUNK_ORIGIN (-64.0f)
 
 typedef enum render_material_e
 {
@@ -43,72 +43,75 @@ typedef enum render_material_e
     RENDER_MATERIAL_APARTMENT,
     RENDER_MATERIAL_INDUSTRIAL,
     RENDER_MATERIAL_COUNT
-} render_material_t;
+}
+render_material_t;
 
 typedef struct render_chunk_s
 {
-    Mesh    meshes[RENDER_MATERIAL_COUNT];
-    bool    has[RENDER_MATERIAL_COUNT];
+    Mesh meshes[RENDER_MATERIAL_COUNT];
+    bool has[RENDER_MATERIAL_COUNT];
     Vector3 center;
-    float   radius;
-} render_chunk_t;
+    float radius;
+}
+render_chunk_t;
 
 typedef struct render_state_s
 {
-    bool           ready;
+    bool ready;
 
     /* Shaders and their uniform locations. */
-    Shader         world;
-    int            loc_sun_dir;
-    int            loc_sun_color;
-    int            loc_ambient_sky;
-    int            loc_ambient_ground;
-    int            loc_fog_color;
-    int            loc_fog_range;
-    int            loc_view_pos;
-    int            loc_night;
-    int            loc_time;
-    Shader         sky;
-    int            loc_sky_resolution;
-    int            loc_sky_forward;
-    int            loc_sky_right;
-    int            loc_sky_up;
-    int            loc_sky_tan;
-    int            loc_sky_sun;
-    int            loc_sky_top;
-    int            loc_sky_horizon;
-    int            loc_sky_sun_color;
-    int            loc_sky_night;
-    int            loc_sky_time;
+    Shader world;
+    int loc_sun_dir;
+    int loc_sun_color;
+    int loc_ambient_sky;
+    int loc_ambient_ground;
+    int loc_fog_color;
+    int loc_fog_range;
+    int loc_view_pos;
+    int loc_night;
+    int loc_time;
+    Shader sky;
+    int loc_sky_resolution;
+    int loc_sky_forward;
+    int loc_sky_right;
+    int loc_sky_up;
+    int loc_sky_tan;
+    int loc_sky_sun;
+    int loc_sky_top;
+    int loc_sky_horizon;
+    int loc_sky_sun_color;
+    int loc_sky_night;
+    int loc_sky_time;
 
     /* Textures and materials. */
-    Texture2D      facades[RENDER_MATERIAL_COUNT];
-    Texture2D      glow;               /* soft round falloff                */
-    Texture2D      smoke;              /* puffy round blob                  */
-    Material       materials[RENDER_MATERIAL_COUNT];
-    Material       decal_material;     /* world shader + glow texture       */
+    Texture2D facades[RENDER_MATERIAL_COUNT];
+    Texture2D glow;  /* soft round falloff                */
+    Texture2D smoke; /* puffy round blob                  */
+    Material materials[RENDER_MATERIAL_COUNT];
+    Material decal_material; /* world shader + glow texture       */
 
     /* Geometry. */
     render_chunk_t chunks[RENDER_CHUNKS * RENDER_CHUNKS];
-    Mesh           water;
-    Mesh           unit_cube;          /* 1 m cube, base at y = 0           */
-    Mesh           unit_cube_glow;
-    Mesh           unit_cylinder;      /* radius 0.5, height 1, base at 0   */
-    Mesh           unit_quad;          /* flat 1 x 1 on y = 0, centered     */
-    Mesh           unit_quad_additive;
+    Mesh water;
+    Mesh unit_cube; /* 1 m cube, base at y = 0           */
+    Mesh unit_cube_glow;
+    Mesh unit_cylinder; /* radius 0.5, height 1, base at 0   */
+    Mesh unit_quad;     /* flat 1 x 1 on y = 0, centered     */
+    Mesh unit_quad_additive;
 
     /* This frame's lighting. */
-    Vector3        sun_dir;
-    Vector3        sun_color;
-    Vector3        sky_top;
-    Vector3        sky_horizon;
-    Vector3        ambient_sky;
-    Vector3        ambient_ground;
-    float          night;
-    float          fog_near;
-    float          fog_far;
-    int            chunks_drawn;
-} render_state_t;
+    Vector3 sun_dir;
+    Vector3 sun_color;
+    Vector3 sky_top;
+    Vector3 sky_horizon;
+    Vector3 ambient_sky;
+    Vector3 ambient_ground;
+    float night;
+    float fog_near;
+    float fog_far;
+    int chunks_drawn;
+}
+render_state_t;
 
 void render_init(game_t *game);
 void render_shutdown(game_t *game);

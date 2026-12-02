@@ -5,24 +5,21 @@
 
 #include "config.h"
 
-static const char *const default_layout[CITY_BLOCKS] = {
-    "HHAOPPOFWF",
-    "HDRTOTOFKF",
-    "RHEOTTKWFF",
-    "$HRLTVTGFK",
-    "HRHOTKOFFW",
-    "RHROLOTKF$",
-    "HRHOOOKWFF",
-    "WLCWCWKCWL",
-    "CKWCYCWLCW",
-    "WCLQWCWCKC",
-};
+static const char *const default_layout[CITY_BLOCKS] =
+{
+    "HHAOPPOFWF", "HDRTOTOFKF", "RHEOTTKWFF", "$HRLTVTGFK", "HRHOTKOFFW",
+    "RHROLOTKF$", "HRHOOOKWFF", "WLCWCWKCWL", "CKWCYCWLCW", "WCLQWCWCKC",
+}
+;
 
 static district_t layout_district(const int x, const int z)
 {
-    if (z >= 7) return DISTRICT_DOCKS;
-    if (x <= 2) return DISTRICT_ELM;
-    if (x >= 7) return DISTRICT_FOUNDRY;
+    if (z >= 7)
+        return DISTRICT_DOCKS;
+    if (x <= 2)
+        return DISTRICT_ELM;
+    if (x >= 7)
+        return DISTRICT_FOUNDRY;
     return DISTRICT_SPIRE;
 }
 
@@ -43,21 +40,33 @@ void city_layout_default(char layout[CITY_BLOCKS][CITY_BLOCKS + 1])
 void city_layout_app_path(char *const path, const size_t capacity)
 {
     const char *const directory = GetApplicationDirectory();
-    snprintf(path, capacity, "%s%s", directory != NULL ? directory : "",
-             CITY_LEVEL_FILE_NAME);
+    snprintf(path, capacity, "%s%s", directory != NULL ? directory : "", CITY_LEVEL_FILE_NAME);
 }
 
 static void layout_error(char *const error, const size_t capacity, const char *const message)
 {
-    if (error != NULL && capacity > 0) snprintf(error, capacity, "%s", message);
+    if (error != NULL && capacity > 0)
+        snprintf(error, capacity, "%s", message);
 }
 
-bool city_layout_validate(const char layout[CITY_BLOCKS][CITY_BLOCKS + 1],
-                          char *const error, const size_t error_capacity)
+bool city_layout_validate(const char layout[CITY_BLOCKS][CITY_BLOCKS + 1], char *const error,
+                          const size_t error_capacity)
 {
-    int counts[256] = {0};
-    int hideouts[DISTRICT_COUNT] = {0};
-    int shops[DISTRICT_COUNT] = {0};
+    int counts[256] =
+    {
+        0
+    }
+    ;
+    int hideouts[DISTRICT_COUNT] =
+    {
+        0
+    }
+    ;
+    int shops[DISTRICT_COUNT] =
+    {
+        0
+    }
+    ;
     for (int z = 0; z < CITY_BLOCKS; ++z)
     {
         for (int x = 0; x < CITY_BLOCKS; ++x)
@@ -72,8 +81,10 @@ bool city_layout_validate(const char layout[CITY_BLOCKS][CITY_BLOCKS + 1],
             }
             counts[glyph]++;
             const district_t district = layout_district(x, z);
-            if (glyph == 'K') hideouts[district]++;
-            if (glyph == '$') shops[district]++;
+            if (glyph == 'K')
+                hideouts[district]++;
+            if (glyph == '$')
+                shops[district]++;
         }
     }
 
@@ -89,17 +100,22 @@ bool city_layout_validate(const char layout[CITY_BLOCKS][CITY_BLOCKS + 1],
             return false;
         }
     }
-    if (shops[DISTRICT_ELM] != 1 || shops[DISTRICT_FOUNDRY] != 1 ||
-        shops[DISTRICT_SPIRE] != 0 || shops[DISTRICT_DOCKS] != 0)
+    if (shops[DISTRICT_ELM] != 1 || shops[DISTRICT_FOUNDRY] != 1 || shops[DISTRICT_SPIRE] != 0 ||
+        shops[DISTRICT_DOCKS] != 0)
     {
-        layout_error(error, error_capacity, "Keep one Calder Hardware in Elm and one in Foundry Row.");
+        layout_error(error, error_capacity,
+                     "Keep one Calder Hardware in Elm and one in Foundry Row.");
         return false;
     }
     for (int district = DISTRICT_SPIRE; district < DISTRICT_COUNT; ++district)
     {
         if (hideouts[district] != 3)
         {
-            static const char *const names[DISTRICT_COUNT] = {"Elm", "Spire", "Foundry", "Docks"};
+            static const char *const names[DISTRICT_COUNT] =
+            {
+                "Elm", "Spire", "Foundry", "Docks"
+            }
+            ;
             if (error != NULL && error_capacity > 0)
                 snprintf(error, error_capacity, "%s needs exactly three hideouts (currently %d).",
                          names[district], hideouts[district]);
@@ -107,7 +123,8 @@ bool city_layout_validate(const char layout[CITY_BLOCKS][CITY_BLOCKS + 1],
         }
     }
 
-    if (error != NULL && error_capacity > 0) error[0] = '\0';
+    if (error != NULL && error_capacity > 0)
+        error[0] = '\0';
     return true;
 }
 
@@ -130,7 +147,8 @@ bool city_layout_load(char layout[CITY_BLOCKS][CITY_BLOCKS + 1], unsigned int *c
     {
         size_t length = strcspn(line, "\r\n");
         line[length] = '\0';
-        if (length == 0 || line[0] == '#') continue;
+        if (length == 0 || line[0] == '#')
+            continue;
         if (strncmp(line, "seed ", 5) == 0)
         {
             unsigned int parsed = 0;
@@ -163,17 +181,19 @@ bool city_layout_load(char layout[CITY_BLOCKS][CITY_BLOCKS + 1], unsigned int *c
             snprintf(error, error_capacity, "Expected %d rows; found %d.", CITY_BLOCKS, rows);
         return false;
     }
-    if (!city_layout_validate((const char (*)[CITY_BLOCKS + 1])candidate, error, error_capacity))
+    if (!city_layout_validate((const char (*)[CITY_BLOCKS + 1]) candidate, error, error_capacity))
         return false;
     memcpy(layout, candidate, sizeof(candidate));
-    if (seed != NULL) *seed = candidate_seed;
+    if (seed != NULL)
+        *seed = candidate_seed;
     return true;
 }
 
 bool city_layout_save(const char layout[CITY_BLOCKS][CITY_BLOCKS + 1], const unsigned int seed,
                       const char *const path, char *const error, const size_t error_capacity)
 {
-    if (!city_layout_validate(layout, error, error_capacity)) return false;
+    if (!city_layout_validate(layout, error, error_capacity))
+        return false;
     char temporary[512];
     snprintf(temporary, sizeof(temporary), "%s.tmp", path);
     FILE *const file = fopen(temporary, "w");
@@ -202,6 +222,7 @@ bool city_layout_save(const char layout[CITY_BLOCKS][CITY_BLOCKS + 1], const uns
             snprintf(error, error_capacity, "Could not replace %s.", path);
         return false;
     }
-    if (error != NULL && error_capacity > 0) error[0] = '\0';
+    if (error != NULL && error_capacity > 0)
+        error[0] = '\0';
     return true;
 }

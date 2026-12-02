@@ -24,9 +24,10 @@ typedef struct capture_state_s
 {
     bool enabled;
     char folder[260];
-    int  frame;
-    int  next_event;
-} capture_state_t;
+    int frame;
+    int next_event;
+}
+capture_state_t;
 
 /* Reads command line flags.  Returns true when capture mode was asked for. */
 bool devtools_parse_args(int argc, char **argv, capture_state_t *capture);

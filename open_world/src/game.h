@@ -69,7 +69,8 @@ typedef enum game_screen_e
     GAME_SCREEN_PLAYING,
     GAME_SCREEN_MAP,
     GAME_SCREEN_SHOP
-} game_screen_t;
+}
+game_screen_t;
 
 typedef enum pause_item_e
 {
@@ -78,67 +79,69 @@ typedef enum pause_item_e
     PAUSE_CONTROLS,
     PAUSE_SAVE_QUIT,
     PAUSE_ITEM_COUNT
-} pause_item_t;
+}
+pause_item_t;
 
 struct game_s
 {
     /* ---- Flow ----------------------------------------------------------- */
     game_screen_t screen;
-    float         screen_time;           /* seconds on the current screen    */
-    bool          paused;
-    int           pause_selection;
-    int           title_selection;
-    int           shop_selection;
-    bool          join_open;             /* title: the "join co-op" form     */
-    int           join_field;            /* 0 address, 1 name, 2 join, 3 back */
-    char          join_address[64];
-    char          join_name[PLAYER_NAME_LENGTH];
-    bool          show_controls;
-    bool          quit_requested;
-    bool          debug_draw;            /* F1: AI state, nav paths          */
-    bool          headless;              /* --verify: no window, audio, GPU  */
-    bool          scripted_input;        /* --capture: devtools writes input */
-    float         time;                  /* total simulated seconds          */
-    float         accumulator;           /* fixed timestep leftover          */
-    float         alpha;                 /* render interpolation 0..1        */
-    float         death_timer;           /* > 0 while the death card is up   */
-    float         ending_timer;          /* > 0 while the credits roll       */
-    Vector2       map_cursor;            /* map screen, world XZ             */
-    float         map_zoom;
-    bool          has_waypoint;
-    Vector3       waypoint;
-    int           next_entity_slot;
-    int           relocated_markers;     /* guard posts nav had to move      */
+    float screen_time; /* seconds on the current screen    */
+    bool paused;
+    int pause_selection;
+    int title_selection;
+    int shop_selection;
+    bool join_open; /* title: the "join co-op" form     */
+    int join_field; /* 0 address, 1 name, 2 join, 3 back */
+    char join_address[64];
+    char join_name[PLAYER_NAME_LENGTH];
+    bool show_controls;
+    bool quit_requested;
+    bool debug_draw;     /* F1: AI state, nav paths          */
+    bool headless;       /* --verify: no window, audio, GPU  */
+    bool scripted_input; /* --capture: devtools writes input */
+    float time;          /* total simulated seconds          */
+    float accumulator;   /* fixed timestep leftover          */
+    float alpha;         /* render interpolation 0..1        */
+    float death_timer;   /* > 0 while the death card is up   */
+    float ending_timer;  /* > 0 while the credits roll       */
+    Vector2 map_cursor;  /* map screen, world XZ             */
+    float map_zoom;
+    bool has_waypoint;
+    Vector3 waypoint;
+    int next_entity_slot;
+    int relocated_markers; /* guard posts nav had to move      */
 
     /* ---- World ---------------------------------------------------------- */
-    entity_t            entities[MAX_ENTITIES];
+    entity_t entities[MAX_ENTITIES];
     pl_behavior_actor_t brains[MAX_BRAINS];
-    bool                brain_used[MAX_BRAINS];
-    city_t              city;
-    nav_t               nav;
-    entity_handle_t     player;          /* the local player's character     */
-    player_slot_t       players[MAX_PLAYERS];
-    int                 local_slot;      /* 0 unless a co-op client          */
-    float               clock_hours;     /* 0..24 time of day                */
-    int                 day;
-    float               faction_anger[FACTION_COUNT]; /* > 0: hunting the player */
-    district_t          last_district;   /* for "entering ..." notices       */
+    bool brain_used[MAX_BRAINS];
+    city_t city;
+    nav_t nav;
+    entity_handle_t player; /* the local player's character     */
+    player_slot_t players[MAX_PLAYERS];
+    int local_slot;    /* 0 unless a co-op client          */
+    float clock_hours; /* 0..24 time of day                */
+    int day;
+    float faction_anger[FACTION_COUNT]; /* > 0: hunting the player */
+    district_t last_district;           /* for "entering ..." notices       */
 
     /* ---- Systems -------------------------------------------------------- */
-    progress_t      progress;
-    ai_state_t      ai;
-    camera_state_t  camera;
-    crowd_state_t   crowd;
+    progress_t progress;
+    ai_state_t ai;
+    camera_state_t camera;
+    crowd_state_t crowd;
     traffic_state_t traffic;
-    heat_state_t    heat;
-    turf_state_t    turf;
+    heat_state_t heat;
+    turf_state_t turf;
     mission_state_t mission;
-    hud_state_t     hud;
-    input_state_t   input;
-    audio_state_t   audio;
-    render_state_t  render;
-    net_state_t     net;
-};
+    hud_state_t hud;
+    input_state_t input;
+    audio_state_t audio;
+    render_state_t render;
+    net_state_t net;
+}
+;
 
 /* Sets up state, the city and (unless headless) audio and rendering.  The
  * window must already exist unless `headless` is true. */

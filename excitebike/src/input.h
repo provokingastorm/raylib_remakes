@@ -39,12 +39,13 @@ typedef enum input_button_e
     INPUT_BUTTON_PAUSE,
     INPUT_BUTTON_CONFIRM,
     INPUT_BUTTON_BACK,
-    INPUT_BUTTON_LEFT,      /* digital directions, used by menus            */
+    INPUT_BUTTON_LEFT, /* digital directions, used by menus            */
     INPUT_BUTTON_RIGHT,
     INPUT_BUTTON_UP,
     INPUT_BUTTON_DOWN,
     INPUT_BUTTON_COUNT
-} input_button_t;
+}
+input_button_t;
 
 /* move (-1 .. 1), held[], pressed[] (latched until input_end_step) and
  * using_gamepad (last device touched, for prompts), indexed by

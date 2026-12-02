@@ -76,8 +76,7 @@ void entity_flush_destroyed(game_t *const game)
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
         entity_t *const entity = &game->entities[index];
-        if (entity->kind != ENTITY_KIND_NONE &&
-            (entity->flags & ENTITY_FLAG_PENDING_DESTROY) != 0u)
+        if (entity->kind != ENTITY_KIND_NONE && (entity->flags & ENTITY_FLAG_PENDING_DESTROY) != 0u)
         {
             free_slot(game, entity);
         }
@@ -100,11 +99,9 @@ void entity_clear_all(game_t *const game)
     }
 }
 
-entity_handle_t entity_get_handle(const game_t *const game,
-                                  const entity_t *const entity)
+entity_handle_t entity_get_handle(const game_t *const game, const entity_t *const entity)
 {
-    if (entity == NULL || entity < game->entities ||
-        entity >= game->entities + MAX_ENTITIES)
+    if (entity == NULL || entity < game->entities || entity >= game->entities + MAX_ENTITIES)
     {
         return ENTITY_HANDLE_NONE;
     }
@@ -147,8 +144,7 @@ int entity_count_wave_enemies(const game_t *const game)
         const entity_t *const entity = &game->entities[index];
         /* Corpses still lying on the floor no longer hold the wave. */
         if (entity_is_live(entity) && entity->kind == ENTITY_KIND_ENEMY &&
-            entity_has_flag(entity, ENTITY_FLAG_WAVE_MEMBER) &&
-            entity->state != FIGHTER_STATE_DEAD)
+            entity_has_flag(entity, ENTITY_FLAG_WAVE_MEMBER) && entity->state != FIGHTER_STATE_DEAD)
         {
             ++count;
         }

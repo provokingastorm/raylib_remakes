@@ -26,20 +26,23 @@
 #include "vehicle.h"
 #include "weapon.h"
 
-#define MISSION_TIME_LIMIT   (60.0f * 7.0f)
-#define HIDEOUT_TIME_LIMIT   (60.0f * 4.0f)
+#define MISSION_TIME_LIMIT (60.0f * 7.0f)
+#define HIDEOUT_TIME_LIMIT (60.0f * 4.0f)
 #define TRAFFIC_SOAK_SECONDS 120.0f
 
-static const char *const spot_names[SPOT_COUNT] = {
-    "safehouse", "diner", "hospital", "shop (elm)", "shop (foundry)", "garage", "garage drop",
-    "commons", "truck yard", "truck", "tide hq", "vane plaza",
-};
+static const char *const spot_names[SPOT_COUNT] =
+{
+    "safehouse",   "diner",   "hospital",   "shop (elm)", "shop (foundry)", "garage",
+    "garage drop", "commons", "truck yard", "truck",      "tide hq",        "vane plaza",
+}
+;
 
 /* ========================================================================== */
 /* Arguments                                                                  */
 /* ========================================================================== */
 
-devtools_mode_t devtools_parse_args(const int argc, char **const argv, capture_state_t *const capture)
+devtools_mode_t devtools_parse_args(const int argc, char **const argv,
+                                    capture_state_t *const capture)
 {
     memset(capture, 0, sizeof(*capture));
     capture->verify_mission = -1;
@@ -151,11 +154,12 @@ static int verify_city(game_t *const game)
             putchar(city->blocks[row][column].glyph);
         putchar('\n');
     }
-    printf("  boxes %d/%d  pieces %d/%d  props %d/%d  lamps %d  markers %d  refs %d/%d\n", city->box_count,
-           MAX_CITY_BOXES, city->piece_count, MAX_CITY_PIECES, city->prop_count, MAX_CITY_PROPS,
-           city->lamp_count, city->marker_count, city->ref_count, MAX_COLLISION_REFS);
-    printf("  nav components %d, guard posts moved out of pockets %d\n", nav_component_count(&game->nav),
-           game->relocated_markers);
+    printf("  boxes %d/%d  pieces %d/%d  props %d/%d  lamps %d  markers %d  refs %d/%d\n",
+           city->box_count, MAX_CITY_BOXES, city->piece_count, MAX_CITY_PIECES, city->prop_count,
+           MAX_CITY_PROPS, city->lamp_count, city->marker_count, city->ref_count,
+           MAX_COLLISION_REFS);
+    printf("  nav components %d, guard posts moved out of pockets %d\n",
+           nav_component_count(&game->nav), game->relocated_markers);
     if (city->box_count >= MAX_CITY_BOXES || city->prop_count >= MAX_CITY_PROPS ||
         city->piece_count >= MAX_CITY_PIECES || city->marker_count >= MAX_CITY_MARKERS ||
         city->ref_count >= MAX_COLLISION_REFS)
@@ -182,7 +186,7 @@ static int verify_city(game_t *const game)
         }
         if (spot == SPOT_TRUCK)
         {
-            continue;   /* a vehicle stands here, not a person */
+            continue; /* a vehicle stands here, not a person */
         }
         const int component = nav_component_at(&game->nav, at.x, at.z);
         if (component != main_component)
@@ -200,10 +204,11 @@ static int verify_city(game_t *const game)
         if (marker->kind == MARKER_GUARD)
         {
             ++guards;
-            if (nav_component_at(&game->nav, marker->position.x, marker->position.z) != main_component)
+            if (nav_component_at(&game->nav, marker->position.x, marker->position.z) !=
+                main_component)
             {
-                printf("  FAIL: guard post %d (group %d) at (%.1f, %.1f) unreachable\n", index, marker->data,
-                       marker->position.x, marker->position.z);
+                printf("  FAIL: guard post %d (group %d) at (%.1f, %.1f) unreachable\n", index,
+                       marker->data, marker->position.x, marker->position.z);
                 ++failures;
             }
         }
@@ -218,7 +223,8 @@ static int verify_city(game_t *const game)
             }
         }
     }
-    printf("  guard posts %d  parking spots %d  hideouts %d\n", guards, parking, city->hideout_count);
+    printf("  guard posts %d  parking spots %d  hideouts %d\n", guards, parking,
+           city->hideout_count);
     if (city->hideout_count != MAX_HIDEOUTS)
     {
         printf("  FAIL: expected %d hideouts\n", MAX_HIDEOUTS);
@@ -243,14 +249,18 @@ static int verify_city(game_t *const game)
         }
         const Vector3 at = city->spots[spot];
         const Vector3 node = road_node_position(road_nearest_node(at));
-        const Vector3 corner = { node.x + 2.0f, 0.0f, node.z + 2.0f };
+        const Vector3 corner =
+        {
+            node.x + 2.0f, 0.0f, node.z + 2.0f
+        }
+        ;
         Vector3 path[MAX_PATH_POINTS];
         bool complete = false;
         const int count = nav_find_path(&game->nav, corner, at, path, MAX_PATH_POINTS, &complete);
         if (count == 0 || !complete)
         {
-            printf("  FAIL: no walking path to %s (%d points, %d expansions)\n", spot_names[spot], count,
-                   nav_last_expansions(&game->nav));
+            printf("  FAIL: no walking path to %s (%d points, %d expansions)\n", spot_names[spot],
+                   count, nav_last_expansions(&game->nav));
             ++failures;
         }
     }
@@ -270,7 +280,11 @@ static entity_t *prepare_bot(game_t *const game, const Vector3 at)
         return NULL;
     }
     const Vector3 spot = nav_nearest_walkable(&game->nav, at, 8.0f);
-    player->position = CLITERAL(Vector3){ spot.x, city_base_height(spot.x, spot.z), spot.z };
+    player->position = CLITERAL(Vector3)
+    {
+        spot.x, city_base_height(spot.x, spot.z), spot.z
+    }
+    ;
     player->prev_position = player->position;
     player->flags |= ENTITY_FLAG_GOD | ENTITY_FLAG_AUTOPILOT;
     player->infinite_ammo = true;
@@ -293,7 +307,11 @@ static int verify_traffic(game_t *const game)
     game_new(game);
     entity_t *const player = game_player(game);
     player->flags |= ENTITY_FLAG_GOD;
-    const Vector3 center = { CITY_SIZE * 0.5f + 4.0f, 0.0f, CITY_SIZE * 0.5f + 20.0f };
+    const Vector3 center =
+    {
+        CITY_SIZE * 0.5f + 4.0f, 0.0f, CITY_SIZE * 0.5f + 20.0f
+    }
+    ;
     player->position = nav_nearest_walkable(&game->nav, center, 10.0f);
     int failures = 0;
     int samples = 0;
@@ -356,9 +374,10 @@ static int verify_traffic(game_t *const game)
     {
         brains += game->brain_used[brain] ? 1 : 0;
     }
-    printf("  traffic: %.1f cars and %.1f people on average, worst stuck %.1f s, %d/%d brains in use\n",
-           (float)car_total / (float)samples, (float)people_total / (float)samples, worst_stuck, brains,
-           MAX_BRAINS);
+    printf("  traffic: %.1f cars and %.1f people on average, worst stuck %.1f s, %d/%d brains in "
+           "use\n",
+           (float)car_total / (float)samples, (float)people_total / (float)samples, worst_stuck,
+           brains, MAX_BRAINS);
     if ((float)car_total / (float)samples < 8.0f)
     {
         printf("  FAIL: too little traffic\n");
@@ -375,16 +394,25 @@ static void trace_bot(game_t *const game, const int frame)
     {
         return;
     }
-    Vector3 objective = { 0.0f, 0.0f, 0.0f };
+    Vector3 objective =
+    {
+        0.0f, 0.0f, 0.0f
+    }
+    ;
     const bool has = mission_objective_position(game, &objective);
     const entity_t *const car = entity_from_handle_const(game, bot->vehicle);
-    printf("      t=%3.0f bot (%.0f, %.0f) %s%s objective %s(%.0f, %.0f) heat %d | state %d move (%.2f, %.2f) "
+    printf("      t=%3.0f bot (%.0f, %.0f) %s%s objective %s(%.0f, %.0f) heat %d | state %d move "
+           "(%.2f, %.2f) "
            "speed %.1f path %d/%d goal (%.0f, %.0f) y %.2f ground %d\n",
-           (float)frame * FIXED_TIMESTEP, bot->position.x, bot->position.z, car != NULL ? "driving" : "on foot",
-           car != NULL ? (car->drive_mode == DRIVE_CHASE ? " (chase)" : (car->drive_mode == DRIVE_ROUTE ? " (route)" : " (stopped)")) : "",
-           has ? "" : "none ", objective.x, objective.z, game->heat.level, bot->state, bot->ctl_move.x,
-           bot->ctl_move.y, bot->move_speed, bot->path_index, bot->path_count, bot->path_goal.x, bot->path_goal.z,
-           bot->position.y, bot->on_ground ? 1 : 0);
+           (float)frame * FIXED_TIMESTEP, bot->position.x, bot->position.z,
+           car != NULL ? "driving" : "on foot",
+           car != NULL ? (car->drive_mode == DRIVE_CHASE
+                              ? " (chase)"
+                              : (car->drive_mode == DRIVE_ROUTE ? " (route)" : " (stopped)"))
+                       : "",
+           has ? "" : "none ", objective.x, objective.z, game->heat.level, bot->state,
+           bot->ctl_move.x, bot->ctl_move.y, bot->move_speed, bot->path_index, bot->path_count,
+           bot->path_goal.x, bot->path_goal.z, bot->position.y, bot->on_ground ? 1 : 0);
 }
 
 static bool trace_enabled = false;
@@ -396,7 +424,12 @@ static int verify_mission(game_t *const game, const int index)
     game->progress.missions_done = index;
     game->progress.money = 5000;
     const Vector3 contact = game->city.spots[contact_spot(def->contact)];
-    entity_t *const player = prepare_bot(game, CLITERAL(Vector3){ contact.x + 3.0f, 0.0f, contact.z - 3.0f });
+    entity_t *const player =
+        prepare_bot(game, CLITERAL(Vector3)
+        {
+            contact.x + 3.0f, 0.0f, contact.z - 3.0f
+        }
+        );
     if (player == NULL)
     {
         printf("  FAIL: mission %d: no player\n", index + 1);
@@ -437,17 +470,19 @@ static int verify_mission(game_t *const game, const int index)
             game->mission.step_time - FIXED_TIMESTEP <= limit - 5.0f)
         {
             const entity_t *const bot_now = game_player_const(game);
-            printf("    about to time out; bot at (%.0f, %.0f)\n", bot_now->position.x, bot_now->position.z);
+            printf("    about to time out; bot at (%.0f, %.0f)\n", bot_now->position.x,
+                   bot_now->position.z);
             for (int other = 0; other < MAX_ENTITIES; ++other)
             {
                 const entity_t *const entity = &game->entities[other];
                 if (entity_is_live(entity) && entity->group == game->mission.group &&
                     (entity->kind == ENTITY_KIND_VEHICLE || human_alive(entity)))
                 {
-                    printf("      %s at (%.0f, %.0f) state %d drive %d hp %.0f burn %.1f stuck %.1f\n",
-                           entity->kind == ENTITY_KIND_VEHICLE ? "vehicle" : "person", entity->position.x,
-                           entity->position.z, entity->state, entity->drive_mode, entity->health,
-                           entity->burn_timer, entity->stuck_timer);
+                    printf(
+                        "      %s at (%.0f, %.0f) state %d drive %d hp %.0f burn %.1f stuck %.1f\n",
+                        entity->kind == ENTITY_KIND_VEHICLE ? "vehicle" : "person",
+                        entity->position.x, entity->position.z, entity->state, entity->drive_mode,
+                        entity->health, entity->burn_timer, entity->stuck_timer);
                 }
             }
         }
@@ -470,13 +505,14 @@ static int verify_mission(game_t *const game, const int index)
         snprintf(where, sizeof(where), "bot at (%.0f, %.0f) %s", bot->position.x, bot->position.z,
                  bot->state == HUMAN_STATE_IN_VEHICLE ? "driving" : "on foot");
     }
-    printf("  mission %d \"%s\": %s in %.0f s, %d kills, %d attempt(s)%s%s%s\n", index + 1, def->title,
-           passed ? "passed" : "FAILED", (float)frame * FIXED_TIMESTEP, game->progress.kills - kills_before,
-           attempts, passed ? "" : " (", passed ? "" : last_reason, passed ? "" : ")");
+    printf("  mission %d \"%s\": %s in %.0f s, %d kills, %d attempt(s)%s%s%s\n", index + 1,
+           def->title, passed ? "passed" : "FAILED", (float)frame * FIXED_TIMESTEP,
+           game->progress.kills - kills_before, attempts, passed ? "" : " (",
+           passed ? "" : last_reason, passed ? "" : ")");
     if (!passed)
     {
-        printf("    %s, phase %d, step %d, cars %d/%d\n", where, game->mission.phase, game->mission.step + 1,
-               game->mission.cars_destroyed, game->mission.cars_total);
+        printf("    %s, phase %d, step %d, cars %d/%d\n", where, game->mission.phase,
+               game->mission.step + 1, game->mission.cars_destroyed, game->mission.cars_total);
         for (int other = 0; other < MAX_ENTITIES; ++other)
         {
             const entity_t *const entity = &game->entities[other];
@@ -484,8 +520,9 @@ static int verify_mission(game_t *const game, const int index)
                 (entity->kind == ENTITY_KIND_VEHICLE || human_alive(entity)))
             {
                 printf("      %s at (%.0f, %.0f) state %d drive %d hp %.0f\n",
-                       entity->kind == ENTITY_KIND_VEHICLE ? "vehicle" : "person", entity->position.x,
-                       entity->position.z, entity->state, entity->drive_mode, entity->health);
+                       entity->kind == ENTITY_KIND_VEHICLE ? "vehicle" : "person",
+                       entity->position.x, entity->position.z, entity->state, entity->drive_mode,
+                       entity->health);
             }
         }
     }
@@ -497,7 +534,12 @@ static int verify_hideout(game_t *const game, const int hideout)
     game_new(game);
     const city_hideout_t *const target = &game->city.hideouts[hideout];
     const Vector3 node = road_node_position(road_nearest_node(target->center));
-    entity_t *const player = prepare_bot(game, CLITERAL(Vector3){ node.x + 3.0f, 0.0f, node.z + 3.0f });
+    entity_t *const player =
+        prepare_bot(game, CLITERAL(Vector3)
+        {
+            node.x + 3.0f, 0.0f, node.z + 3.0f
+        }
+        );
     if (player == NULL)
     {
         return 1;
@@ -515,9 +557,9 @@ static int verify_hideout(game_t *const game, const int hideout)
         }
     }
     const bool cleared = game->progress.hideout_cleared[hideout];
-    printf("  hideout %d (%s): %s in %.0f s, %d kills, %d left\n", hideout, district_name(target->district),
-           cleared ? "cleared" : "FAILED", (float)frame * FIXED_TIMESTEP, game->progress.kills,
-           game->turf.alive[hideout]);
+    printf("  hideout %d (%s): %s in %.0f s, %d kills, %d left\n", hideout,
+           district_name(target->district), cleared ? "cleared" : "FAILED",
+           (float)frame * FIXED_TIMESTEP, game->progress.kills, game->turf.alive[hideout]);
     return cleared ? 0 : 1;
 }
 
@@ -551,7 +593,8 @@ static const city_box_t *find_plaza_barrier(const game_t *const game, int skip)
                 const float cx = (box->min.x + box->max.x) * 0.5f;
                 const float cz = (box->min.z + box->max.z) * 0.5f;
                 if ((box->flags & BOX_FLAG_COVER) != 0u && box->max.x - box->min.x > 2.0f &&
-                    box->max.y - box->min.y < 1.3f && fabsf(cx - (lot.x + lot.width * 0.5f)) < 8.0f &&
+                    box->max.y - box->min.y < 1.3f &&
+                    fabsf(cx - (lot.x + lot.width * 0.5f)) < 8.0f &&
                     fabsf(cz - (lot.y + lot.height * 0.5f)) < 1.0f &&
                     city_point_free(&game->city, cx, box->max.z + 1.2f, HUMAN_RADIUS))
                 {
@@ -582,9 +625,13 @@ static int verify_cover(game_t *const game)
     int failures = 0;
     player->flags |= ENTITY_FLAG_GOD;
     const float cx = (barrier->min.x + barrier->max.x) * 0.5f;
-    player->position = CLITERAL(Vector3){ cx, CURB_HEIGHT, barrier->max.z + 1.2f };
+    player->position = CLITERAL(Vector3)
+    {
+        cx, CURB_HEIGHT, barrier->max.z + 1.2f
+    }
+    ;
     player->prev_position = player->position;
-    player->yaw = PI;                       /* facing the barrier (-z)      */
+    player->yaw = PI; /* facing the barrier (-z)      */
     game->camera.yaw = PI;
     game->camera.pitch = -0.1f;
     camera_snap(game);
@@ -598,17 +645,30 @@ static int verify_cover(game_t *const game)
     const float gap = player->position.z - barrier->max.z;
     if (!player->in_cover || !player->crouching || fabsf(gap - target) > 0.15f)
     {
-        printf("  FAIL: taking cover (in %d crouched %d gap %.2f)\n", player->in_cover, player->crouching, gap);
+        printf("  FAIL: taking cover (in %d crouched %d gap %.2f)\n", player->in_cover,
+               player->crouching, gap);
         ++failures;
     }
     /* A shot from across the barrier at the crouched player's chest. */
     const Vector3 chest = human_chest(player);
-    const Vector3 gunman = { player->position.x, 1.6f, barrier->min.z - 12.0f };
-    const Vector3 delta = { chest.x - gunman.x, chest.y - gunman.y, chest.z - gunman.z };
+    const Vector3 gunman =
+    {
+        player->position.x, 1.6f, barrier->min.z - 12.0f
+    }
+    ;
+    const Vector3 delta =
+    {
+        chest.x - gunman.x, chest.y - gunman.y, chest.z - gunman.z
+    }
+    ;
     const float length = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
-    const combat_hit_t shot = combat_raycast(game, gunman, CLITERAL(Vector3){ delta.x / length, delta.y / length,
-                                                                             delta.z / length },
-                                             length + 1.0f, NULL);
+    const combat_hit_t shot = combat_raycast(
+        game, gunman, CLITERAL(Vector3)
+        {
+            delta.x / length, delta.y / length, delta.z / length
+        }
+        ,
+        length + 1.0f, NULL);
     if (shot.entity == player)
     {
         printf("  FAIL: a bullet reached the player behind cover\n");
@@ -616,14 +676,23 @@ static int verify_cover(game_t *const game)
     }
 
     /* Slide right (the camera faces -z, so right is -x) to the end. */
-    game->input.move = CLITERAL(Vector2){ 1.0f, 0.0f };
-    run_seconds(game, 4.0f);
-    game->input.move = CLITERAL(Vector2){ 0.0f, 0.0f };
-    const float end_gap = player->position.z - barrier->max.z;
-    if (!player->in_cover || fabsf(end_gap - target) > 0.2f || player->position.x < barrier->min.x - 0.4f)
+    game->input.move = CLITERAL(Vector2)
     {
-        printf("  FAIL: sliding (in %d x %.2f vs end %.2f gap %.2f)\n", player->in_cover, player->position.x,
-               barrier->min.x, end_gap);
+        1.0f, 0.0f
+    }
+    ;
+    run_seconds(game, 4.0f);
+    game->input.move = CLITERAL(Vector2)
+    {
+        0.0f, 0.0f
+    }
+    ;
+    const float end_gap = player->position.z - barrier->max.z;
+    if (!player->in_cover || fabsf(end_gap - target) > 0.2f ||
+        player->position.x < barrier->min.x - 0.4f)
+    {
+        printf("  FAIL: sliding (in %d x %.2f vs end %.2f gap %.2f)\n", player->in_cover,
+               player->position.x, barrier->min.x, end_gap);
         ++failures;
     }
 
@@ -631,19 +700,33 @@ static int verify_cover(game_t *const game)
     game->input.held[INPUT_BUTTON_AIM] = true;
     run_seconds(game, 0.5f);
     const Vector3 eye = human_eye(player);
-    const bool clear = city_line_clear(&game->city, eye, CLITERAL(Vector3){ eye.x, eye.y, barrier->min.z - 12.0f },
-                                       BOX_FLAG_SHOTS);
+    const bool clear =
+        city_line_clear(&game->city, eye, CLITERAL(Vector3)
+        {
+            eye.x, eye.y, barrier->min.z - 12.0f
+        }
+        ,
+                        BOX_FLAG_SHOTS);
     if (!player->in_cover || player->crouching || !clear)
     {
-        printf("  FAIL: popping up (in %d crouched %d clear %d)\n", player->in_cover, player->crouching, clear);
+        printf("  FAIL: popping up (in %d crouched %d clear %d)\n", player->in_cover,
+               player->crouching, clear);
         ++failures;
     }
     game->input.held[INPUT_BUTTON_AIM] = false;
 
     /* Walk away from it. */
-    game->input.move = CLITERAL(Vector2){ 0.0f, -1.0f };
+    game->input.move = CLITERAL(Vector2)
+    {
+        0.0f, -1.0f
+    }
+    ;
     run_seconds(game, 1.0f);
-    game->input.move = CLITERAL(Vector2){ 0.0f, 0.0f };
+    game->input.move = CLITERAL(Vector2)
+    {
+        0.0f, 0.0f
+    }
+    ;
     if (player->in_cover || player->crouching)
     {
         printf("  FAIL: leaving cover (in %d crouched %d)\n", player->in_cover, player->crouching);
@@ -690,7 +773,8 @@ int devtools_run_verify(game_t *const game, const capture_state_t *const capture
             }
         }
     }
-    printf("== %s (%d failure%s) ==\n", failures == 0 ? "ALL OK" : "FAILED", failures, failures == 1 ? "" : "s");
+    printf("== %s (%d failure%s) ==\n", failures == 0 ? "ALL OK" : "FAILED", failures,
+           failures == 1 ? "" : "s");
     return failures == 0 ? 0 : 1;
 }
 
@@ -715,7 +799,8 @@ typedef enum capture_phase_e
     CAPTURE_DIALOGUE,
     CAPTURE_DEATH,
     CAPTURE_DONE
-} capture_phase_t;
+}
+capture_phase_t;
 
 static void shoot(game_t *const game, capture_state_t *const capture, const char *const name)
 {
@@ -739,12 +824,12 @@ static void shoot(game_t *const game, capture_state_t *const capture, const char
             people += entity_is_live(entity) && entity->kind == ENTITY_KIND_HUMAN ? 1 : 0;
             cars += entity_is_live(entity) && entity->kind == ENTITY_KIND_VEHICLE ? 1 : 0;
         }
-        fprintf(log, "%s: time %.1f clock %.2f people %d cars %d heat %d mission phase %d",
-                name, game->time, game->clock_hours, people, cars, game->heat.level, game->mission.phase);
+        fprintf(log, "%s: time %.1f clock %.2f people %d cars %d heat %d mission phase %d", name,
+                game->time, game->clock_hours, people, cars, game->heat.level, game->mission.phase);
         if (player != NULL)
         {
-            fprintf(log, " player (%.1f, %.1f, %.1f) hp %.0f state %d", player->position.x, player->position.y,
-                    player->position.z, player->health, player->state);
+            fprintf(log, " player (%.1f, %.1f, %.1f) hp %.0f state %d", player->position.x,
+                    player->position.y, player->position.z, player->health, player->state);
         }
         fprintf(log, "\n");
         fclose(log);
@@ -769,7 +854,11 @@ static void place_player(game_t *const game, const Vector3 at, const float yaw)
         vehicle_exit(game, player);
     }
     const Vector3 spot = nav_nearest_walkable(&game->nav, at, 8.0f);
-    player->position = CLITERAL(Vector3){ spot.x, city_base_height(spot.x, spot.z), spot.z };
+    player->position = CLITERAL(Vector3)
+    {
+        spot.x, city_base_height(spot.x, spot.z), spot.z
+    }
+    ;
     player->prev_position = player->position;
     player->yaw = yaw;
     player->prev_yaw = yaw;
@@ -796,282 +885,348 @@ bool devtools_capture_after_frame(game_t *const game, capture_state_t *const cap
 
     switch ((capture_phase_t)capture->phase)
     {
-        case CAPTURE_TITLE:
-            if (frame == 100)
-            {
-                shoot(game, capture, "title");
-                game_new(game);
-                next_phase(capture);
-            }
-            break;
-        case CAPTURE_SAFEHOUSE:
-            if (frame == 0 && player != NULL)
-            {
-                game->clock_hours = 17.2f;
-                place_player(game, game->city.spots[SPOT_SAFEHOUSE], PI * 0.75f);
-            }
-            if (frame == 150)
-            {
-                shoot(game, capture, "elm_heights_evening");
-                next_phase(capture);
-            }
-            break;
-        case CAPTURE_DOWNTOWN:
-            if (frame == 0)
-            {
-                game->clock_hours = 11.5f;
-                game->has_waypoint = false;
-                place_player(game, CLITERAL(Vector3){ 4.0f * BLOCK_PITCH + 3.0f, 0.0f, 4.0f * BLOCK_PITCH + 30.0f },
-                             PI);
-                game->camera.pitch = 0.18f;
-            }
-            if (frame == 240)
-            {
-                shoot(game, capture, "spire_noon");
-                next_phase(capture);
-            }
-            break;
-        case CAPTURE_AIMING:
-            if (player != NULL)
-            {
-                game->input.held[INPUT_BUTTON_AIM] = true;
-                game->camera.pitch = 0.05f;
-            }
-            if (frame == 60)
-            {
-                shoot(game, capture, "aiming");
-                next_phase(capture);
-            }
-            break;
-        case CAPTURE_FIREFIGHT:
-            if (frame == 0 && player != NULL)
-            {
-                game->clock_hours = 15.0f;
-                int target = 0;
-                for (int index = 0; index < game->city.hideout_count; ++index)
-                {
-                    if (game->city.hideouts[index].district == DISTRICT_FOUNDRY)
-                    {
-                        target = index;
-                        break;
-                    }
-                }
-                const Vector3 center = game->city.hideouts[target].center;
-                place_player(game, CLITERAL(Vector3){ center.x, 0.0f, center.z - 40.0f }, 0.0f);
-                player->flags |= ENTITY_FLAG_GOD | ENTITY_FLAG_AUTOPILOT;
-                player->infinite_ammo = true;
-                weapon_give(player, WEAPON_RIFLE, 200);
-                player->mag[WEAPON_RIFLE] = 25;
-                weapon_select(game, player, WEAPON_RIFLE);
-                game->has_waypoint = true;
-                game->waypoint = center;
-            }
-            if (player != NULL && (player->flags & ENTITY_FLAG_AUTOPILOT) != 0u)
-            {
-                /* Keep the camera behind the bot. */
-                game->camera.yaw += wrap_angle(player->yaw - game->camera.yaw) * 0.08f;
-                game->camera.pitch = -0.1f;
-            }
-            if (frame == 60 * 14)
-            {
-                shoot(game, capture, "firefight");
-                next_phase(capture);
-            }
-            break;
-        case CAPTURE_COVER:
+    case CAPTURE_TITLE:
+        if (frame == 100)
         {
-            /* Into cover behind a plaza barrier, then up over it to aim. */
-            const city_box_t *const barrier = find_plaza_barrier(game, 0);
-            if (player == NULL || barrier == NULL)
+            shoot(game, capture, "title");
+            game_new(game);
+            next_phase(capture);
+        }
+        break;
+    case CAPTURE_SAFEHOUSE:
+        if (frame == 0 && player != NULL)
+        {
+            game->clock_hours = 17.2f;
+            place_player(game, game->city.spots[SPOT_SAFEHOUSE], PI * 0.75f);
+        }
+        if (frame == 150)
+        {
+            shoot(game, capture, "elm_heights_evening");
+            next_phase(capture);
+        }
+        break;
+    case CAPTURE_DOWNTOWN:
+        if (frame == 0)
+        {
+            game->clock_hours = 11.5f;
+            game->has_waypoint = false;
+            place_player(
+                game,
+                CLITERAL(Vector3)
+                {
+                    4.0f * BLOCK_PITCH + 3.0f, 0.0f, 4.0f * BLOCK_PITCH + 30.0f
+                }
+                ,
+                PI);
+            game->camera.pitch = 0.18f;
+        }
+        if (frame == 240)
+        {
+            shoot(game, capture, "spire_noon");
+            next_phase(capture);
+        }
+        break;
+    case CAPTURE_AIMING:
+        if (player != NULL)
+        {
+            game->input.held[INPUT_BUTTON_AIM] = true;
+            game->camera.pitch = 0.05f;
+        }
+        if (frame == 60)
+        {
+            shoot(game, capture, "aiming");
+            next_phase(capture);
+        }
+        break;
+    case CAPTURE_FIREFIGHT:
+        if (frame == 0 && player != NULL)
+        {
+            game->clock_hours = 15.0f;
+            int target = 0;
+            for (int index = 0; index < game->city.hideout_count; ++index)
             {
-                next_phase(capture);
-                break;
+                if (game->city.hideouts[index].district == DISTRICT_FOUNDRY)
+                {
+                    target = index;
+                    break;
+                }
             }
-            if (frame == 0)
+            const Vector3 center = game->city.hideouts[target].center;
+            place_player(game, CLITERAL(Vector3)
             {
-                game->has_waypoint = false;
-                game->clock_hours = 16.0f;
-                player->flags &= ~ENTITY_FLAG_AUTOPILOT;
-                place_player(game, CLITERAL(Vector3){ (barrier->min.x + barrier->max.x) * 0.5f, 0.0f,
-                                                      barrier->max.z + 1.2f },
-                             PI);
-                game->camera.pitch = -0.22f;
+                center.x, 0.0f, center.z - 40.0f
             }
-            game->camera.yaw = PI + 0.35f;
-            if (frame == 10)
-            {
-                game->input.pressed[INPUT_BUTTON_CROUCH] = true;
-            }
-            if (frame >= 130)
-            {
-                game->input.held[INPUT_BUTTON_AIM] = true;
-                game->camera.pitch = -0.05f;
-            }
-            if (frame == 100)
-            {
-                shoot(game, capture, "cover");
-            }
-            if (frame == 170)
-            {
-                shoot(game, capture, "cover_aim");
-                player->flags |= ENTITY_FLAG_AUTOPILOT;
-                next_phase(capture);
-            }
+            , 0.0f);
+            player->flags |= ENTITY_FLAG_GOD | ENTITY_FLAG_AUTOPILOT;
+            player->infinite_ammo = true;
+            weapon_give(player, WEAPON_RIFLE, 200);
+            player->mag[WEAPON_RIFLE] = 25;
+            weapon_select(game, player, WEAPON_RIFLE);
+            game->has_waypoint = true;
+            game->waypoint = center;
+        }
+        if (player != NULL && (player->flags & ENTITY_FLAG_AUTOPILOT) != 0u)
+        {
+            /* Keep the camera behind the bot. */
+            game->camera.yaw += wrap_angle(player->yaw - game->camera.yaw) * 0.08f;
+            game->camera.pitch = -0.1f;
+        }
+        if (frame == 60 * 14)
+        {
+            shoot(game, capture, "firefight");
+            next_phase(capture);
+        }
+        break;
+    case CAPTURE_COVER:
+    {
+        /* Into cover behind a plaza barrier, then up over it to aim. */
+        const city_box_t *const barrier = find_plaza_barrier(game, 0);
+        if (player == NULL || barrier == NULL)
+        {
+            next_phase(capture);
             break;
         }
-        case CAPTURE_DRIVING:
-            if (frame == 0 && player != NULL)
+        if (frame == 0)
+        {
+            game->has_waypoint = false;
+            game->clock_hours = 16.0f;
+            player->flags &= ~ENTITY_FLAG_AUTOPILOT;
+            place_player(game,
+                         CLITERAL(Vector3)
+                         {
+                             (barrier->min.x + barrier->max.x) * 0.5f, 0.0f,
+                                            barrier->max.z + 1.2f
+                                            }
+                                            ,
+                         PI);
+            game->camera.pitch = -0.22f;
+        }
+        game->camera.yaw = PI + 0.35f;
+        if (frame == 10)
+        {
+            game->input.pressed[INPUT_BUTTON_CROUCH] = true;
+        }
+        if (frame >= 130)
+        {
+            game->input.held[INPUT_BUTTON_AIM] = true;
+            game->camera.pitch = -0.05f;
+        }
+        if (frame == 100)
+        {
+            shoot(game, capture, "cover");
+        }
+        if (frame == 170)
+        {
+            shoot(game, capture, "cover_aim");
+            player->flags |= ENTITY_FLAG_AUTOPILOT;
+            next_phase(capture);
+        }
+        break;
+    }
+    case CAPTURE_DRIVING:
+        if (frame == 0 && player != NULL)
+        {
+            game->has_waypoint = false;
+            const Vector3 lane = road_lane_point(road_node(2, 4), road_node(3, 4), 20.0f);
+            place_player(game, CLITERAL(Vector3)
             {
-                game->has_waypoint = false;
-                const Vector3 lane = road_lane_point(road_node(2, 4), road_node(3, 4), 20.0f);
-                place_player(game, CLITERAL(Vector3){ lane.x, 0.0f, lane.z + 4.0f }, PI * 0.5f);
-                entity_t *const car = vehicle_spawn(game, VEHICLE_SPORTS, lane, PI * 0.5f,
-                                                    CLITERAL(Color){ 220, 40, 40, 255 });
-                if (car != NULL)
+                lane.x, 0.0f, lane.z + 4.0f
+            }
+            , PI * 0.5f);
+            entity_t *const car = vehicle_spawn(game, VEHICLE_SPORTS, lane, PI * 0.5f,
+                                                CLITERAL(Color)
+                                                {
+                                                    220, 40, 40, 255
+                                                }
+                                                );
+            if (car != NULL)
+            {
+                vehicle_enter(game, car, player, 0);
+                car->velocity = CLITERAL(Vector3)
                 {
-                    vehicle_enter(game, car, player, 0);
-                    car->velocity = CLITERAL(Vector3){ 12.0f, 0.0f, 0.0f };
-                    traffic_set_destination(game, car, road_node_position(road_node(9, 4)), DRIVE_ROUTE);
-                    car->cruise_speed = 16.0f;
+                    12.0f, 0.0f, 0.0f
                 }
-                game->camera.yaw = PI * 0.5f;
+                ;
+                traffic_set_destination(game, car, road_node_position(road_node(9, 4)),
+                                        DRIVE_ROUTE);
+                car->cruise_speed = 16.0f;
             }
-            if (frame == 60 * 5)
-            {
-                shoot(game, capture, "driving");
-                next_phase(capture);
-            }
-            break;
-        case CAPTURE_NIGHT:
-            if (frame == 0 && player != NULL)
-            {
-                player->flags &= ~ENTITY_FLAG_AUTOPILOT;
-                game->clock_hours = 22.6f;
-                place_player(game, CLITERAL(Vector3){ 5.0f * BLOCK_PITCH - 3.0f, 0.0f, 3.0f * BLOCK_PITCH + 40.0f },
-                             PI);
-                game->camera.pitch = 0.12f;
-            }
-            if (frame == 200)
-            {
-                shoot(game, capture, "spire_night");
-                next_phase(capture);
-            }
-            break;
-        case CAPTURE_POLICE:
-            if (frame == 0 && player != NULL)
-            {
-                game->clock_hours = 20.5f;
-                place_player(game, CLITERAL(Vector3){ 1.0f * BLOCK_PITCH + 3.0f, 0.0f, 4.0f * BLOCK_PITCH + 30.0f },
-                             0.0f);
-                heat_raise_to(game, 2);
-            }
-            if (frame > 0 && player != NULL)
-            {
-                /* Look toward the nearest cruiser. */
-                float best = 1.0e9f;
-                for (int index = 0; index < MAX_ENTITIES; ++index)
+            game->camera.yaw = PI * 0.5f;
+        }
+        if (frame == 60 * 5)
+        {
+            shoot(game, capture, "driving");
+            next_phase(capture);
+        }
+        break;
+    case CAPTURE_NIGHT:
+        if (frame == 0 && player != NULL)
+        {
+            player->flags &= ~ENTITY_FLAG_AUTOPILOT;
+            game->clock_hours = 22.6f;
+            place_player(
+                game,
+                CLITERAL(Vector3)
                 {
-                    const entity_t *const car = &game->entities[index];
-                    if (entity_is_live(car) && car->kind == ENTITY_KIND_VEHICLE && car->model == VEHICLE_POLICE)
+                    5.0f * BLOCK_PITCH - 3.0f, 0.0f, 3.0f * BLOCK_PITCH + 40.0f
+                }
+                ,
+                PI);
+            game->camera.pitch = 0.12f;
+        }
+        if (frame == 200)
+        {
+            shoot(game, capture, "spire_night");
+            next_phase(capture);
+        }
+        break;
+    case CAPTURE_POLICE:
+        if (frame == 0 && player != NULL)
+        {
+            game->clock_hours = 20.5f;
+            place_player(
+                game,
+                CLITERAL(Vector3)
+                {
+                    1.0f * BLOCK_PITCH + 3.0f, 0.0f, 4.0f * BLOCK_PITCH + 30.0f
+                }
+                ,
+                0.0f);
+            heat_raise_to(game, 2);
+        }
+        if (frame > 0 && player != NULL)
+        {
+            /* Look toward the nearest cruiser. */
+            float best = 1.0e9f;
+            for (int index = 0; index < MAX_ENTITIES; ++index)
+            {
+                const entity_t *const car = &game->entities[index];
+                if (entity_is_live(car) && car->kind == ENTITY_KIND_VEHICLE &&
+                    car->model == VEHICLE_POLICE)
+                {
+                    const float dx = car->position.x - player->position.x;
+                    const float dz = car->position.z - player->position.z;
+                    if (dx * dx + dz * dz < best)
                     {
-                        const float dx = car->position.x - player->position.x;
-                        const float dz = car->position.z - player->position.z;
-                        if (dx * dx + dz * dz < best)
-                        {
-                            best = dx * dx + dz * dz;
-                            game->camera.yaw += wrap_angle(yaw_from_direction(dx, dz) - game->camera.yaw) * 0.1f;
-                        }
+                        best = dx * dx + dz * dz;
+                        game->camera.yaw +=
+                            wrap_angle(yaw_from_direction(dx, dz) - game->camera.yaw) * 0.1f;
                     }
                 }
             }
-            if (frame == 60 * 9)
-            {
-                shoot(game, capture, "police");
-                heat_reset(game);
-                next_phase(capture);
-            }
-            break;
-        case CAPTURE_EXPLOSION:
-            if (frame == 0 && player != NULL)
-            {
-                game->clock_hours = 18.6f;
-                place_player(game, CLITERAL(Vector3){ 3.0f * BLOCK_PITCH + 3.0f, 0.0f, 7.0f * BLOCK_PITCH + 20.0f }, 0.0f);
-                const Vector3 forward = yaw_forward(0.0f);
-                entity_t *const car = vehicle_spawn(game, VEHICLE_SEDAN,
-                                                    CLITERAL(Vector3){ player->position.x + forward.x * 12.0f, 0.0f,
-                                                                       player->position.z + forward.z * 12.0f },
-                                                    PI * 0.5f, CLITERAL(Color){ 0, 0, 0, 0 });
-                if (car != NULL)
+        }
+        if (frame == 60 * 9)
+        {
+            shoot(game, capture, "police");
+            heat_reset(game);
+            next_phase(capture);
+        }
+        break;
+    case CAPTURE_EXPLOSION:
+        if (frame == 0 && player != NULL)
+        {
+            game->clock_hours = 18.6f;
+            place_player(
+                game,
+                CLITERAL(Vector3)
                 {
-                    vehicle_ignite(game, car);
-                    car->burn_timer = 1.0f;
+                    3.0f * BLOCK_PITCH + 3.0f, 0.0f, 7.0f * BLOCK_PITCH + 20.0f
                 }
-            }
-            if (frame == 66)
+                ,
+                0.0f);
+            const Vector3 forward = yaw_forward(0.0f);
+            entity_t *const car =
+                vehicle_spawn(game, VEHICLE_SEDAN,
+                              CLITERAL(Vector3)
+                              {
+                                  player->position.x + forward.x * 12.0f, 0.0f,
+                                                 player->position.z + forward.z * 12.0f
+                                                 }
+                                                 ,
+                              PI * 0.5f, CLITERAL(Color)
+                              {
+                                  0, 0, 0, 0
+                              }
+                              );
+            if (car != NULL)
             {
-                shoot(game, capture, "explosion");
-                next_phase(capture);
+                vehicle_ignite(game, car);
+                car->burn_timer = 1.0f;
             }
-            break;
-        case CAPTURE_MAP:
-            if (frame == 0)
+        }
+        if (frame == 66)
+        {
+            shoot(game, capture, "explosion");
+            next_phase(capture);
+        }
+        break;
+    case CAPTURE_MAP:
+        if (frame == 0)
+        {
+            game->has_waypoint = true;
+            game->waypoint = game->city.spots[SPOT_VANE_PLAZA];
+            game_set_screen(game, GAME_SCREEN_MAP);
+            game->map_zoom = 1.0f;
+            game->map_cursor = CLITERAL(Vector2)
             {
-                game->has_waypoint = true;
-                game->waypoint = game->city.spots[SPOT_VANE_PLAZA];
-                game_set_screen(game, GAME_SCREEN_MAP);
-                game->map_zoom = 1.0f;
-                game->map_cursor = CLITERAL(Vector2){ CITY_SIZE * 0.5f, CITY_SIZE * 0.5f };
+                CITY_SIZE * 0.5f, CITY_SIZE * 0.5f
             }
-            if (frame == 30)
-            {
-                shoot(game, capture, "map");
-                game_set_screen(game, GAME_SCREEN_PLAYING);
-                next_phase(capture);
-            }
-            break;
-        case CAPTURE_SHOP:
-            if (frame == 0)
-            {
-                place_player(game, game->city.spots[SPOT_SHOP_ELM], PI);
-                game_set_screen(game, GAME_SCREEN_SHOP);
-            }
-            if (frame == 30)
-            {
-                shoot(game, capture, "shop");
-                game_set_screen(game, GAME_SCREEN_PLAYING);
-                next_phase(capture);
-            }
-            break;
-        case CAPTURE_DIALOGUE:
-            if (frame == 0 && player != NULL)
-            {
-                game->clock_hours = 16.8f;
-                place_player(game, game->city.spots[SPOT_DINER], PI);
-                game->progress.missions_done = 0;
-                mission_start(game, 0);
-            }
-            if (frame == 60)
-            {
-                shoot(game, capture, "dialogue");
-                mission_reset(game);
-                next_phase(capture);
-            }
-            break;
-        case CAPTURE_DEATH:
-            if (frame == 0 && player != NULL)
-            {
-                player->flags &= ~ENTITY_FLAG_GOD;
-                combat_damage_human(game, player, 1000.0f, ENTITY_HANDLE_NONE, player->position,
-                                    CLITERAL(Vector3){ 0.0f, 0.0f, 1.0f }, false, DAMAGE_EXPLOSION);
-            }
-            if (frame == 100)
-            {
-                shoot(game, capture, "death");
-                next_phase(capture);
-            }
-            break;
-        default:
-            return false;
+            ;
+        }
+        if (frame == 30)
+        {
+            shoot(game, capture, "map");
+            game_set_screen(game, GAME_SCREEN_PLAYING);
+            next_phase(capture);
+        }
+        break;
+    case CAPTURE_SHOP:
+        if (frame == 0)
+        {
+            place_player(game, game->city.spots[SPOT_SHOP_ELM], PI);
+            game_set_screen(game, GAME_SCREEN_SHOP);
+        }
+        if (frame == 30)
+        {
+            shoot(game, capture, "shop");
+            game_set_screen(game, GAME_SCREEN_PLAYING);
+            next_phase(capture);
+        }
+        break;
+    case CAPTURE_DIALOGUE:
+        if (frame == 0 && player != NULL)
+        {
+            game->clock_hours = 16.8f;
+            place_player(game, game->city.spots[SPOT_DINER], PI);
+            game->progress.missions_done = 0;
+            mission_start(game, 0);
+        }
+        if (frame == 60)
+        {
+            shoot(game, capture, "dialogue");
+            mission_reset(game);
+            next_phase(capture);
+        }
+        break;
+    case CAPTURE_DEATH:
+        if (frame == 0 && player != NULL)
+        {
+            player->flags &= ~ENTITY_FLAG_GOD;
+            combat_damage_human(game, player, 1000.0f, ENTITY_HANDLE_NONE, player->position,
+                                CLITERAL(Vector3)
+                                {
+                                    0.0f, 0.0f, 1.0f
+                                }
+                                , false, DAMAGE_EXPLOSION);
+        }
+        if (frame == 100)
+        {
+            shoot(game, capture, "death");
+            next_phase(capture);
+        }
+        break;
+    default:
+        return false;
     }
     return true;
 }
@@ -1092,13 +1247,13 @@ static void net_test_frame(game_t *const game, double *const next_time)
     }
     else if (now - *next_time > 0.5)
     {
-        *next_time = now;   /* fell behind: do not try to catch up */
+        *next_time = now; /* fell behind: do not try to catch up */
     }
 }
 
 /* --shots: a picture every few seconds of play (windowed runs only). */
-static void net_test_shot(game_t *const game, const capture_state_t *const capture, const char *const who,
-                          const float played, int *const taken)
+static void net_test_shot(game_t *const game, const capture_state_t *const capture,
+                          const char *const who, const float played, int *const taken)
 {
     if (game->headless || capture->folder[0] == '\0' || played < 6.0f + (float)*taken * 9.0f)
     {
@@ -1142,7 +1297,8 @@ static int net_test_host(game_t *const game, const capture_state_t *const captur
             connected += game->net.clients[index].connected ? 1 : 0;
         }
         /* Leaving at the end of the run is not a drop. */
-        if (all_joined < 0.0 || pl_net_time_seconds() - all_joined < (double)capture->net_seconds - 1.0)
+        if (all_joined < 0.0 ||
+            pl_net_time_seconds() - all_joined < (double)capture->net_seconds - 1.0)
         {
             drops += connected < previous ? previous - connected : 0;
         }
@@ -1164,16 +1320,17 @@ static int net_test_host(game_t *const game, const capture_state_t *const captur
             {
                 last_trace = (int)((now - all_joined) / 10.0);
                 const entity_t *const bot = game_player_const(game);
-                printf("  [%3.0f s] mission %d phase %d step %d, missions done %d, bot at (%.0f, %.0f) %s\n",
-                       now - all_joined, game->mission.active + 1, (int)game->mission.phase, game->mission.step,
-                       game->progress.missions_done, bot != NULL ? bot->position.x : 0.0f,
-                       bot != NULL ? bot->position.z : 0.0f,
+                printf("  [%3.0f s] mission %d phase %d step %d, missions done %d, bot at (%.0f, "
+                       "%.0f) %s\n",
+                       now - all_joined, game->mission.active + 1, (int)game->mission.phase,
+                       game->mission.step, game->progress.missions_done,
+                       bot != NULL ? bot->position.x : 0.0f, bot != NULL ? bot->position.z : 0.0f,
                        bot != NULL && bot->state == HUMAN_STATE_IN_VEHICLE ? "driving" : "on foot");
                 fflush(stdout);
             }
             if (now - all_joined > (double)capture->net_seconds + 3.0)
             {
-                break;   /* a little longer than the clients run */
+                break; /* a little longer than the clients run */
             }
         }
         else if (now - start > 30.0)
@@ -1200,7 +1357,11 @@ static void net_bot_controls(game_t *const game, const float time)
     input_state_t *const input = &game->input;
     memset(input->held, 0, sizeof(input->held));
     memset(input->pressed, 0, sizeof(input->pressed));
-    input->move = CLITERAL(Vector2){ 0.0f, 0.0f };
+    input->move = CLITERAL(Vector2)
+    {
+        0.0f, 0.0f
+    }
+    ;
     input->accelerate = 0.0f;
     input->brake = 0.0f;
     input->weapon_slot = 0;
@@ -1228,8 +1389,12 @@ static void net_bot_controls(game_t *const game, const float time)
     if (leader != NULL)
     {
         const float angle = (float)game->local_slot * 1.3f;
-        goal = CLITERAL(Vector3){ leader->position.x + sinf(angle) * 4.0f, leader->position.y,
-                                  leader->position.z + cosf(angle) * 4.0f };
+        goal = CLITERAL(Vector3)
+        {
+            leader->position.x + sinf(angle) * 4.0f, leader->position.y,
+                                  leader->position.z + cosf(angle) * 4.0f
+                                  }
+                                  ;
     }
     const float dx = goal.x - me->position.x;
     const float dz = goal.z - me->position.z;
@@ -1255,7 +1420,7 @@ static void net_bot_controls(game_t *const game, const float time)
         }
         else if (fmodf(time, 1.0f) < FIXED_TIMESTEP)
         {
-            input->pressed[INPUT_BUTTON_INTERACT] = true;   /* out */
+            input->pressed[INPUT_BUTTON_INTERACT] = true; /* out */
         }
         /* Wedged: get out and walk. */
         if (car->forward_speed < 0.5f && fmodf(time, 7.0f) < FIXED_TIMESTEP)
@@ -1345,7 +1510,11 @@ static int net_test_client(game_t *const game, const capture_state_t *const capt
     int peak_crew = 0;
     int bad_positions = 0;
     float travelled = 0.0f;
-    Vector3 last = { 0.0f, 0.0f, 0.0f };
+    Vector3 last =
+    {
+        0.0f, 0.0f, 0.0f
+    }
+    ;
     bool have_last = false;
     for (;;)
     {
@@ -1387,7 +1556,7 @@ static int net_test_client(game_t *const game, const capture_state_t *const capt
                 const float mx = me->position.x - last.x;
                 const float mz = me->position.z - last.z;
                 const float step = sqrtf(mx * mx + mz * mz);
-                travelled += step < 5.0f ? step : 0.0f;   /* respawns jump */
+                travelled += step < 5.0f ? step : 0.0f; /* respawns jump */
             }
             last = me->position;
             have_last = true;
@@ -1417,12 +1586,15 @@ static int net_test_client(game_t *const game, const capture_state_t *const capt
     const net_state_t *const net = &game->net;
     const int average = frames > 0 ? mirrored_total / frames : 0;
     printf("  frames %d, own body %d%%, host visible %d%%, travelled %.0f m\n", frames,
-           frames > 0 ? frames_with_me * 100 / frames : 0, frames > 0 ? frames_with_leader * 100 / frames : 0,
-           travelled);
-    printf("  mirrored entities %d on average, crew of %d, snapshots %u, events %u, messages %u\n", average,
-           peak_crew, net->snapshots_received, net->events_received, net->messages_received);
+           frames > 0 ? frames_with_me * 100 / frames : 0,
+           frames > 0 ? frames_with_leader * 100 / frames : 0, travelled);
+    printf("  mirrored entities %d on average, crew of %d, snapshots %u, events %u, messages %u\n",
+           average, peak_crew, net->snapshots_received, net->events_received,
+           net->messages_received);
     printf("  received %.1f KB/s, money $%d, missions done %d\n",
-           frames > 0 ? (double)net->bytes_received / ((double)frames * (double)FIXED_TIMESTEP) / 1024.0 : 0.0,
+           frames > 0
+               ? (double)net->bytes_received / ((double)frames * (double)FIXED_TIMESTEP) / 1024.0
+               : 0.0,
            game->progress.money, game->progress.missions_done);
     int failures = 0;
     /* (A windowed run under a software renderer cannot keep 60 fps.) */

@@ -22,18 +22,20 @@
 
 typedef struct weather_mote_s
 {
-    float x, y;                 /* screen space                              */
+    float x, y; /* screen space                              */
     float speed;
     float size;
     float phase;
-} weather_mote_t;
+}
+weather_mote_t;
 
 typedef struct background_state_s
 {
-    int            venue;
-    float          time;
+    int venue;
+    float time;
     weather_mote_t weather[BACKGROUND_WEATHER_COUNT];
-} background_state_t;
+}
+background_state_t;
 
 /* Switches the scenery to a venue and reseeds the weather. */
 void background_prepare(game_t *game, int venue);

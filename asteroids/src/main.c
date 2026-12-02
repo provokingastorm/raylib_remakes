@@ -22,22 +22,23 @@
 #define SCREEN_W 960
 #define SCREEN_H 720
 
-#define MAX_BULLETS   32
+#define MAX_BULLETS 32
 #define MAX_ASTEROIDS 64
-#define SHIP_SIZE     14.0f
-#define SHIP_TURN_SPEED   4.5f   /* radians/sec */
-#define SHIP_ACCEL        180.0f
-#define SHIP_MAX_SPEED    340.0f
-#define SHIP_DRAG         0.55f  /* fraction of velocity lost per second */
-#define BULLET_SPEED      480.0f
-#define BULLET_LIFETIME   1.2f
-#define SHIP_INVULN_TIME  2.0f
+#define SHIP_SIZE 14.0f
+#define SHIP_TURN_SPEED 4.5f /* radians/sec */
+#define SHIP_ACCEL 180.0f
+#define SHIP_MAX_SPEED 340.0f
+#define SHIP_DRAG 0.55f /* fraction of velocity lost per second */
+#define BULLET_SPEED 480.0f
+#define BULLET_LIFETIME 1.2f
+#define SHIP_INVULN_TIME 2.0f
 #define SHIP_RESPAWN_DELAY 1.2f
 
 typedef struct Vec2f
 {
     float x, y;
-} Vec2f;
+}
+Vec2f;
 
 typedef enum AsteroidSize
 {
@@ -45,7 +46,8 @@ typedef enum AsteroidSize
     AST_MEDIUM,
     AST_SMALL,
     AST_SIZE_COUNT
-} AsteroidSize;
+}
+AsteroidSize;
 
 typedef struct Asteroid
 {
@@ -57,7 +59,8 @@ typedef struct Asteroid
     AsteroidSize size;
     Vector2 shape[12];
     int shapeCount;
-} Asteroid;
+}
+Asteroid;
 
 typedef struct Bullet
 {
@@ -65,18 +68,20 @@ typedef struct Bullet
     Vec2f pos;
     Vec2f vel;
     float life;
-} Bullet;
+}
+Bullet;
 
 typedef struct Ship
 {
     Vec2f pos;
     Vec2f vel;
-    float rotation;   /* radians, 0 = pointing up (screen -Y) */
+    float rotation; /* radians, 0 = pointing up (screen -Y) */
     bool alive;
     bool thrusting;
     float invulnTimer;
     float respawnTimer;
-} Ship;
+}
+Ship;
 
 typedef struct GameState
 {
@@ -87,7 +92,8 @@ typedef struct GameState
     int lives;
     int level;
     bool gameOver;
-} GameState;
+}
+GameState;
 
 static float RandRangeF(float lo, float hi)
 {
@@ -97,13 +103,21 @@ static float RandRangeF(float lo, float hi)
 
 static Vec2f Vec2fAdd(Vec2f a, Vec2f b)
 {
-    Vec2f r = { a.x + b.x, a.y + b.y };
+    Vec2f r =
+    {
+        a.x + b.x, a.y + b.y
+    }
+    ;
     return r;
 }
 
 static Vec2f Vec2fScale(Vec2f a, float s)
 {
-    Vec2f r = { a.x * s, a.y * s };
+    Vec2f r =
+    {
+        a.x * s, a.y * s
+    }
+    ;
     return r;
 }
 
@@ -131,10 +145,14 @@ static float AsteroidRadius(AsteroidSize size)
 {
     switch (size)
     {
-        case AST_LARGE:  return 46.0f;
-        case AST_MEDIUM: return 28.0f;
-        case AST_SMALL:  return 14.0f;
-        default:         return 20.0f;
+    case AST_LARGE:
+        return 46.0f;
+    case AST_MEDIUM:
+        return 28.0f;
+    case AST_SMALL:
+        return 14.0f;
+    default:
+        return 20.0f;
     }
 }
 
@@ -187,10 +205,22 @@ static void SpawnAsteroidWave(GameState *gs, int count)
         int edge = GetRandomValue(0, 3);
         switch (edge)
         {
-            case 0: pos.x = 0.0f;              pos.y = RandRangeF(0, SCREEN_H); break;
-            case 1: pos.x = (float)SCREEN_W;   pos.y = RandRangeF(0, SCREEN_H); break;
-            case 2: pos.x = RandRangeF(0, SCREEN_W); pos.y = 0.0f;              break;
-            default:pos.x = RandRangeF(0, SCREEN_W); pos.y = (float)SCREEN_H;   break;
+        case 0:
+            pos.x = 0.0f;
+            pos.y = RandRangeF(0, SCREEN_H);
+            break;
+        case 1:
+            pos.x = (float)SCREEN_W;
+            pos.y = RandRangeF(0, SCREEN_H);
+            break;
+        case 2:
+            pos.x = RandRangeF(0, SCREEN_W);
+            pos.y = 0.0f;
+            break;
+        default:
+            pos.x = RandRangeF(0, SCREEN_W);
+            pos.y = (float)SCREEN_H;
+            break;
         }
         SpawnAsteroid(gs, pos, AST_LARGE);
     }
@@ -229,7 +259,11 @@ static void FireBullet(GameState *gs)
             continue;
         }
 
-        Vec2f dir = { sinf(gs->ship.rotation), -cosf(gs->ship.rotation) };
+        Vec2f dir =
+        {
+            sinf(gs->ship.rotation), -cosf(gs->ship.rotation)
+        }
+        ;
         Vec2f nose = Vec2fAdd(gs->ship.pos, Vec2fScale(dir, SHIP_SIZE));
 
         gs->bullets[i].active = true;
@@ -272,7 +306,11 @@ static void UpdateShip(GameState *gs, float dt)
     s->thrusting = (IsKeyDown(KEY_UP) || IsKeyDown(KEY_W));
     if (s->thrusting)
     {
-        Vec2f dir = { sinf(s->rotation), -cosf(s->rotation) };
+        Vec2f dir =
+        {
+            sinf(s->rotation), -cosf(s->rotation)
+        }
+        ;
         s->vel = Vec2fAdd(s->vel, Vec2fScale(dir, SHIP_ACCEL * dt));
 
         float speed = sqrtf(s->vel.x * s->vel.x + s->vel.y * s->vel.y);
@@ -341,10 +379,14 @@ static int ScoreForSize(AsteroidSize size)
 {
     switch (size)
     {
-        case AST_LARGE:  return 20;
-        case AST_MEDIUM: return 50;
-        case AST_SMALL:  return 100;
-        default:         return 0;
+    case AST_LARGE:
+        return 20;
+    case AST_MEDIUM:
+        return 50;
+    case AST_SMALL:
+        return 100;
+    default:
+        return 0;
     }
 }
 
@@ -484,30 +526,50 @@ static void DrawShip(const Ship *s)
     float sn = sinf(s->rotation);
 
     /* Local-space triangle, nose pointing "up" (0,-1) before rotation */
-    Vector2 nose  = { 0.0f, -SHIP_SIZE };
-    Vector2 left  = { -SHIP_SIZE * 0.65f, SHIP_SIZE * 0.75f };
-    Vector2 right = {  SHIP_SIZE * 0.65f, SHIP_SIZE * 0.75f };
-    Vector2 tail  = {  0.0f,  SHIP_SIZE * 0.25f };
+    Vector2 nose =
+    {
+        0.0f, -SHIP_SIZE
+    }
+    ;
+    Vector2 left =
+    {
+        -SHIP_SIZE * 0.65f, SHIP_SIZE * 0.75f
+    }
+    ;
+    Vector2 right =
+    {
+        SHIP_SIZE * 0.65f, SHIP_SIZE * 0.75f
+    }
+    ;
+    Vector2 tail =
+    {
+        0.0f, SHIP_SIZE * 0.25f
+    }
+    ;
 
-    #define ROTATE_TO_WORLD(p) \
-        (Vector2){ s->pos.x + ((p).x * c - (p).y * sn), s->pos.y + ((p).x * sn + (p).y * c) }
+#define ROTATE_TO_WORLD(p)                                                                         \
+    (Vector2){ s->pos.x + ((p).x * c - (p).y * sn), s->pos.y + ((p).x * sn + (p).y * c) }
 
-    Vector2 pNose  = ROTATE_TO_WORLD(nose);
-    Vector2 pLeft  = ROTATE_TO_WORLD(left);
+    Vector2 pNose = ROTATE_TO_WORLD(nose);
+    Vector2 pLeft = ROTATE_TO_WORLD(left);
     Vector2 pRight = ROTATE_TO_WORLD(right);
-    Vector2 pTail  = ROTATE_TO_WORLD(tail);
+    Vector2 pTail = ROTATE_TO_WORLD(tail);
 
     DrawTriangleLines(pNose, pLeft, pTail, WHITE);
     DrawTriangleLines(pNose, pTail, pRight, WHITE);
 
     if (s->thrusting)
     {
-        Vector2 flame = { 0.0f, SHIP_SIZE * (1.1f + RandRangeF(0.0f, 0.4f)) };
+        Vector2 flame =
+        {
+            0.0f, SHIP_SIZE * (1.1f + RandRangeF(0.0f, 0.4f))
+        }
+        ;
         Vector2 pFlame = ROTATE_TO_WORLD(flame);
         DrawLineV(pTail, pFlame, ORANGE);
     }
 
-    #undef ROTATE_TO_WORLD
+#undef ROTATE_TO_WORLD
 }
 
 static void DrawAsteroid(const Asteroid *a)
@@ -549,7 +611,11 @@ static void DrawGame(const GameState *gs)
     {
         if (gs->bullets[i].active)
         {
-            DrawCircleV((Vector2){ gs->bullets[i].pos.x, gs->bullets[i].pos.y }, 2.0f, WHITE);
+            DrawCircleV((Vector2)
+            {
+                gs->bullets[i].pos.x, gs->bullets[i].pos.y
+            }
+            , 2.0f, WHITE);
         }
     }
 
@@ -568,9 +634,21 @@ static void DrawGame(const GameState *gs)
     {
         float x = (float)(SCREEN_W - 30 - i * 26);
         float y = 24.0f;
-        Vector2 p0 = { x, y - 10 };
-        Vector2 p1 = { x - 8, y + 8 };
-        Vector2 p2 = { x + 8, y + 8 };
+        Vector2 p0 =
+        {
+            x, y - 10
+        }
+        ;
+        Vector2 p1 =
+        {
+            x - 8, y + 8
+        }
+        ;
+        Vector2 p2 =
+        {
+            x + 8, y + 8
+        }
+        ;
         DrawTriangleLines(p0, p1, p2, WHITE);
     }
 
@@ -611,7 +689,9 @@ int main(void)
 #else
 static bool module_configure(int argc, char **argv, void *memory, pl_game_module_config_t *config)
 {
-    (void)argc; (void)argv; (void)memory;
+    (void)argc;
+    (void)argv;
+    (void)memory;
     config->windowed = true;
     config->width = SCREEN_W;
     config->height = SCREEN_H;
@@ -620,14 +700,37 @@ static bool module_configure(int argc, char **argv, void *memory, pl_game_module
     return true;
 }
 static bool module_init(void *memory)
-{ SetRandomSeed((unsigned int)GetTime()); InitGame((GameState *)memory); return true; }
+{
+    SetRandomSeed((unsigned int)GetTime());
+    InitGame((GameState *)memory);
+    return true;
+}
 static bool module_frame(void *memory, float delta_seconds)
-{ UpdateGame((GameState *)memory, delta_seconds); DrawGame((GameState *)memory); return true; }
-static void module_shutdown(void *memory) { (void)memory; }
-static int module_exit_code(const void *memory) { (void)memory; return 0; }
-static const pl_game_module_api_t game_api = {
-    PL_GAME_MODULE_API_VERSION, 1, sizeof(GameState), module_configure,
-    module_init, module_frame, module_shutdown, module_exit_code
-};
+{
+    UpdateGame((GameState *)memory, delta_seconds);
+    DrawGame((GameState *)memory);
+    return true;
+}
+static void module_shutdown(void *memory)
+{
+    (void)memory;
+}
+static int module_exit_code(const void *memory)
+{
+    (void)memory;
+    return 0;
+}
+static const pl_game_module_api_t game_api =
+{
+    PL_GAME_MODULE_API_VERSION,
+                                               1,
+                                               sizeof(GameState),
+                                               module_configure,
+                                               module_init,
+                                               module_frame,
+                                               module_shutdown,
+                                               module_exit_code
+                                               }
+                                               ;
 PL_GAME_MODULE_DEFINE_ENTRY(&game_api)
 #endif

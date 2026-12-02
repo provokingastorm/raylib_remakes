@@ -41,59 +41,62 @@
 typedef enum game_screen_e
 {
     GAME_SCREEN_TITLE = 0,
-    GAME_SCREEN_SELECT,       /* join in and pick fighters                    */
+    GAME_SCREEN_SELECT, /* join in and pick fighters                    */
     GAME_SCREEN_PLAYING,
-    GAME_SCREEN_STAGE_CLEAR,  /* score tally between stages                   */
-    GAME_SCREEN_GAME_OVER,    /* continue countdown                           */
+    GAME_SCREEN_STAGE_CLEAR, /* score tally between stages                   */
+    GAME_SCREEN_GAME_OVER,   /* continue countdown                           */
     GAME_SCREEN_VICTORY
-} game_screen_t;
+}
+game_screen_t;
 
 /* One seat at the arcade cabinet. */
 typedef struct player_slot_s
 {
-    bool            joined;
-    bool            confirmed;    /* select screen: fighter locked in         */
-    input_device_t  device;
-    fighter_id_t    fighter;
+    bool joined;
+    bool confirmed; /* select screen: fighter locked in         */
+    input_device_t device;
+    fighter_id_t fighter;
     entity_handle_t entity;
-    int             lives;
-    int             score;
-    float           respawn_timer;
-    bool            out;          /* no lives left this credit                */
-} player_slot_t;
+    int lives;
+    int score;
+    float respawn_timer;
+    bool out; /* no lives left this credit                */
+}
+player_slot_t;
 
 struct game_s
 {
     /* ---- Flow ----------------------------------------------------------- */
     game_screen_t screen;
-    float         screen_time;      /* seconds on the current screen          */
-    bool          paused;
-    int           pause_selection;
-    bool          quit_requested;
-    bool          debug_draw;       /* F1: hitboxes and AI state              */
-    float         time;             /* total simulated seconds                */
-    float         accumulator;      /* fixed timestep leftover                */
-    float         continue_timer;
-    float         select_start_timer;
-    float         title_idle_time;  /* attract demo starts when it is long   */
-    bool          demo_mode;        /* bots play; any button returns to title */
-    bool          demo_invincible;  /* capture tool: bots cannot die          */
+    float screen_time; /* seconds on the current screen          */
+    bool paused;
+    int pause_selection;
+    bool quit_requested;
+    bool debug_draw;   /* F1: hitboxes and AI state              */
+    float time;        /* total simulated seconds                */
+    float accumulator; /* fixed timestep leftover                */
+    float continue_timer;
+    float select_start_timer;
+    float title_idle_time; /* attract demo starts when it is long   */
+    bool demo_mode;        /* bots play; any button returns to title */
+    bool demo_invincible;  /* capture tool: bots cannot die          */
 
     /* ---- World ---------------------------------------------------------- */
-    entity_t            entities[MAX_ENTITIES];
+    entity_t entities[MAX_ENTITIES];
     pl_behavior_actor_t brains[MAX_BRAINS];
-    bool                brain_used[MAX_BRAINS];
+    bool brain_used[MAX_BRAINS];
 
     /* ---- Systems -------------------------------------------------------- */
-    player_slot_t  players[MAX_PLAYERS];
-    input_state_t  input;
+    player_slot_t players[MAX_PLAYERS];
+    input_state_t input;
     camera_state_t camera;
-    level_state_t  level;
-    audio_state_t  audio;
+    level_state_t level;
+    audio_state_t audio;
 
     /* ---- Presentation --------------------------------------------------- */
-    RenderTexture2D target;         /* VIRTUAL_WIDTH x VIRTUAL_HEIGHT canvas  */
-};
+    RenderTexture2D target; /* VIRTUAL_WIDTH x VIRTUAL_HEIGHT canvas  */
+}
+;
 
 /* Opens nothing; sets up state, audio and the render target.  The window
  * must already exist. */
@@ -116,8 +119,7 @@ int game_join_player(game_t *game, input_device_t device);
 
 /* True when some joined slot already uses fighter `fighter` (ignoring
  * `except_slot`, pass -1 to check all). */
-bool game_fighter_taken(const game_t *game, fighter_id_t fighter,
-                        int except_slot);
+bool game_fighter_taken(const game_t *game, fighter_id_t fighter, int except_slot);
 
 /* Fresh credit for every joined slot, then stage 1. */
 void game_start_new_game(game_t *game);

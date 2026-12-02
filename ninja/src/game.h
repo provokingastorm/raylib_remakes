@@ -42,61 +42,64 @@ typedef enum game_screen_e
     GAME_SCREEN_TITLE = 0,
     GAME_SCREEN_SELECT,
     GAME_SCREEN_PLAYING,
-    GAME_SCREEN_CLEAR,       /* results card over the finished stage        */
+    GAME_SCREEN_CLEAR, /* results card over the finished stage        */
     GAME_SCREEN_ENDING
-} game_screen_t;
+}
+game_screen_t;
 
 /* What the clear card shows. */
 typedef struct clear_report_s
 {
-    int   stage_index;
+    int stage_index;
     float time;
     float best_time;
-    int   charms;
-    int   charm_total;
-    int   deaths;
-    bool  new_best;
-    bool  par_beaten;
-} clear_report_t;
+    int charms;
+    int charm_total;
+    int deaths;
+    bool new_best;
+    bool par_beaten;
+}
+clear_report_t;
 
 struct game_s
 {
     /* ---- Flow ----------------------------------------------------------- */
-    game_screen_t  screen;
-    float          screen_time;      /* seconds on the current screen        */
-    bool           paused;
-    int            pause_selection;
-    int            title_selection;
-    int            select_cursor;
-    int            clear_selection;
-    bool           show_controls;
-    bool           quit_requested;
-    bool           debug_draw;       /* F1: hitboxes and AI state            */
-    bool           headless;         /* --verify: no window, audio or GPU    */
-    bool           invincible;       /* --capture: hazards cannot kill       */
-    float          time;             /* total simulated seconds              */
-    float          accumulator;      /* fixed timestep leftover              */
+    game_screen_t screen;
+    float screen_time; /* seconds on the current screen        */
+    bool paused;
+    int pause_selection;
+    int title_selection;
+    int select_cursor;
+    int clear_selection;
+    bool show_controls;
+    bool quit_requested;
+    bool debug_draw;   /* F1: hitboxes and AI state            */
+    bool headless;     /* --verify: no window, audio or GPU    */
+    bool invincible;   /* --capture: hazards cannot kill       */
+    float time;        /* total simulated seconds              */
+    float accumulator; /* fixed timestep leftover              */
     clear_report_t clear;
 
     /* ---- World ---------------------------------------------------------- */
-    entity_t            entities[MAX_ENTITIES];
+    entity_t entities[MAX_ENTITIES];
     pl_behavior_actor_t brains[MAX_BRAINS];
-    bool                brain_used[MAX_BRAINS];
+    bool brain_used[MAX_BRAINS];
 
     /* ---- Systems -------------------------------------------------------- */
-    input_state_t      input;
-    level_state_t      level;
-    save_state_t       save;
-    audio_state_t      audio;
+    input_state_t input;
+    level_state_t level;
+    save_state_t save;
+    audio_state_t audio;
     background_state_t background;
-    render_state_t     render;
-    solver_bot_t       bot;
+    render_state_t render;
+    solver_bot_t bot;
 
     /* ---- Presentation --------------------------------------------------- */
-    float    shake_strength;
-    Vector2  shake_offset;
-    entity_t title_courier;          /* the figure posing on the title       */
-};
+    float shake_strength;
+    Vector2 shake_offset;
+    entity_t title_courier; /* the figure posing on the title       */
+}
+;
 
 /* Sets up state, audio and render targets.  The window must already exist
  * unless `headless` is true. */

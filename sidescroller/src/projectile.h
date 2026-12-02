@@ -14,8 +14,7 @@
 #include "entity.h"
 
 /* Releases the projectile an attack carries, from `owner`'s hand. */
-void projectile_spawn_from(game_t *game, entity_t *owner,
-                           projectile_type_t type);
+void projectile_spawn_from(game_t *game, entity_t *owner, projectile_type_t type);
 
 void projectile_update(game_t *game, float delta_seconds);
 

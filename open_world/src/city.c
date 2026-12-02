@@ -80,8 +80,8 @@ int city_add_box(city_t *const city, const Vector3 min, const Vector3 max,
     return city->box_count++;
 }
 
-int city_add_piece(city_t *const city, const Vector3 min, const Vector3 max,
-                   const facade_t facade, const Color color, const roof_t roof)
+int city_add_piece(city_t *const city, const Vector3 min, const Vector3 max, const facade_t facade,
+                   const Color color, const roof_t roof)
 {
     if (city->piece_count >= MAX_CITY_PIECES)
     {
@@ -223,11 +223,16 @@ const char *district_name(const district_t district)
 {
     switch (district)
     {
-        case DISTRICT_ELM:     return "Elm Heights";
-        case DISTRICT_SPIRE:   return "The Spire";
-        case DISTRICT_FOUNDRY: return "Foundry Row";
-        case DISTRICT_DOCKS:   return "Saltmarsh Docks";
-        default:               return "Port Calder";
+    case DISTRICT_ELM:
+        return "Elm Heights";
+    case DISTRICT_SPIRE:
+        return "The Spire";
+    case DISTRICT_FOUNDRY:
+        return "Foundry Row";
+    case DISTRICT_DOCKS:
+        return "Saltmarsh Docks";
+    default:
+        return "Port Calder";
     }
 }
 
@@ -262,18 +267,26 @@ district_t city_district_at(const city_t *const city, const float x, const float
 
 Rectangle city_block_curb_rect(const int block_x, const int block_z)
 {
-    return CLITERAL(Rectangle){ (float)block_x * BLOCK_PITCH + ROAD_HALF_WIDTH,
+    return CLITERAL(Rectangle)
+    {
+        (float)block_x * BLOCK_PITCH + ROAD_HALF_WIDTH,
                                 (float)block_z * BLOCK_PITCH + ROAD_HALF_WIDTH,
                                 BLOCK_PITCH - 2.0f * ROAD_HALF_WIDTH,
-                                BLOCK_PITCH - 2.0f * ROAD_HALF_WIDTH };
+                                BLOCK_PITCH - 2.0f * ROAD_HALF_WIDTH
+                                }
+                                ;
 }
 
 Rectangle city_block_lot_rect(const int block_x, const int block_z)
 {
     const float inset = ROAD_HALF_WIDTH + SIDEWALK_WIDTH;
-    return CLITERAL(Rectangle){ (float)block_x * BLOCK_PITCH + inset,
-                                (float)block_z * BLOCK_PITCH + inset,
-                                BLOCK_PITCH - 2.0f * inset, BLOCK_PITCH - 2.0f * inset };
+    return CLITERAL(Rectangle)
+    {
+        (float)block_x * BLOCK_PITCH + inset,
+                                (float)block_z * BLOCK_PITCH + inset, BLOCK_PITCH - 2.0f * inset,
+                                BLOCK_PITCH - 2.0f * inset
+                                }
+                                ;
 }
 
 /* Distance from `value` to the nearest road line (multiples of the pitch,
@@ -360,13 +373,13 @@ int city_query_boxes(const city_t *const city, const float min_x, const float mi
     return count;
 }
 
-float city_ground_height(const city_t *const city, const float x, const float z,
-                         const float radius, const float feet_y)
+float city_ground_height(const city_t *const city, const float x, const float z, const float radius,
+                         const float feet_y)
 {
     float ground = city_base_height(x, z);
     int boxes[64];
-    const int count = city_query_boxes(city, x - radius, z - radius, x + radius, z + radius,
-                                       boxes, 64);
+    const int count =
+        city_query_boxes(city, x - radius, z - radius, x + radius, z + radius, boxes, 64);
     const float stand_radius = radius * 0.6f;
     for (int index = 0; index < count; ++index)
     {
@@ -394,8 +407,8 @@ bool city_point_free(const city_t *const city, const float x, const float z, con
         return false;
     }
     int boxes[64];
-    const int count = city_query_boxes(city, x - radius, z - radius, x + radius, z + radius,
-                                       boxes, 64);
+    const int count =
+        city_query_boxes(city, x - radius, z - radius, x + radius, z + radius, boxes, 64);
     for (int index = 0; index < count; ++index)
     {
         const city_box_t *const box = &city->boxes[boxes[index]];
@@ -423,10 +436,26 @@ static bool ray_box(const city_box_t *const box, const Vector3 origin, const Vec
     float t_exit = max_distance;
     int enter_axis = -1;
     float enter_sign = 0.0f;
-    const float o[3] = { origin.x, origin.y, origin.z };
-    const float d[3] = { dir.x, dir.y, dir.z };
-    const float lo[3] = { box->min.x, box->min.y, box->min.z };
-    const float hi[3] = { box->max.x, box->max.y, box->max.z };
+    const float o[3] =
+    {
+        origin.x, origin.y, origin.z
+    }
+    ;
+    const float d[3] =
+    {
+        dir.x, dir.y, dir.z
+    }
+    ;
+    const float lo[3] =
+    {
+        box->min.x, box->min.y, box->min.z
+    }
+    ;
+    const float hi[3] =
+    {
+        box->max.x, box->max.y, box->max.z
+    }
+    ;
 
     for (int axis = 0; axis < 3; ++axis)
     {
@@ -468,11 +497,19 @@ static bool ray_box(const city_box_t *const box, const Vector3 origin, const Vec
     {
         /* Started inside the box. */
         *out_t = 0.0f;
-        *out_normal = CLITERAL(Vector3){ -dir.x, -dir.y, -dir.z };
+        *out_normal = CLITERAL(Vector3)
+        {
+            -dir.x, -dir.y, -dir.z
+        }
+        ;
         return true;
     }
     *out_t = t_enter;
-    Vector3 normal = { 0.0f, 0.0f, 0.0f };
+    Vector3 normal =
+    {
+        0.0f, 0.0f, 0.0f
+    }
+    ;
     if (enter_axis == 0)
     {
         normal.x = enter_sign;
@@ -511,7 +548,11 @@ city_hit_t city_raycast(const city_t *const city, const Vector3 origin, const Ve
             {
                 result.hit = true;
                 result.distance = t;
-                result.normal = CLITERAL(Vector3){ 0.0f, 1.0f, 0.0f };
+                result.normal = CLITERAL(Vector3)
+                {
+                    0.0f, 1.0f, 0.0f
+                }
+                ;
             }
         }
     }
@@ -526,14 +567,14 @@ city_hit_t city_raycast(const city_t *const city, const Vector3 origin, const Ve
     const int step_z = dir.z > 0.0f ? 1 : -1;
     const float inv_x = fabsf(dir.x) > 1.0e-8f ? COLLISION_CELL / fabsf(dir.x) : 1.0e30f;
     const float inv_z = fabsf(dir.z) > 1.0e-8f ? COLLISION_CELL / fabsf(dir.z) : 1.0e30f;
-    float next_x = fabsf(dir.x) > 1.0e-8f
-                       ? ((step_x > 0 ? (floorf(pos_x) + 1.0f - pos_x) : (pos_x - floorf(pos_x))) *
-                          inv_x)
-                       : 1.0e30f;
-    float next_z = fabsf(dir.z) > 1.0e-8f
-                       ? ((step_z > 0 ? (floorf(pos_z) + 1.0f - pos_z) : (pos_z - floorf(pos_z))) *
-                          inv_z)
-                       : 1.0e30f;
+    float next_x =
+        fabsf(dir.x) > 1.0e-8f
+            ? ((step_x > 0 ? (floorf(pos_x) + 1.0f - pos_x) : (pos_x - floorf(pos_x))) * inv_x)
+            : 1.0e30f;
+    float next_z =
+        fabsf(dir.z) > 1.0e-8f
+            ? ((step_z > 0 ? (floorf(pos_z) + 1.0f - pos_z) : (pos_z - floorf(pos_z))) * inv_z)
+            : 1.0e30f;
     float cell_t = 0.0f;
 
     for (int guard = 0; guard < COLLISION_GRID * 3; ++guard)
@@ -558,8 +599,7 @@ city_hit_t city_raycast(const city_t *const city, const Vector3 origin, const Ve
                 }
                 float t;
                 Vector3 normal;
-                if (ray_box(box, origin, dir, result.distance, &t, &normal) &&
-                    t < result.distance)
+                if (ray_box(box, origin, dir, result.distance, &t, &normal) && t < result.distance)
                 {
                     result.hit = true;
                     result.distance = t;
@@ -595,9 +635,13 @@ city_hit_t city_raycast(const city_t *const city, const Vector3 origin, const Ve
 
     if (result.hit)
     {
-        result.point = CLITERAL(Vector3){ origin.x + dir.x * result.distance,
+        result.point = CLITERAL(Vector3)
+        {
+            origin.x + dir.x * result.distance,
                                           origin.y + dir.y * result.distance,
-                                          origin.z + dir.z * result.distance };
+                                          origin.z + dir.z * result.distance
+                                          }
+                                          ;
     }
     return result;
 }
@@ -605,13 +649,21 @@ city_hit_t city_raycast(const city_t *const city, const Vector3 origin, const Ve
 bool city_line_clear(const city_t *const city, const Vector3 from, const Vector3 to,
                      const unsigned short flag_mask)
 {
-    const Vector3 delta = { to.x - from.x, to.y - from.y, to.z - from.z };
+    const Vector3 delta =
+    {
+        to.x - from.x, to.y - from.y, to.z - from.z
+    }
+    ;
     const float length = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
     if (length < 1.0e-4f)
     {
         return true;
     }
-    const Vector3 dir = { delta.x / length, delta.y / length, delta.z / length };
+    const Vector3 dir =
+    {
+        delta.x / length, delta.y / length, delta.z / length
+    }
+    ;
     const city_hit_t hit = city_raycast(city, from, dir, length, flag_mask);
     return !hit.hit || hit.distance >= length - 0.05f;
 }

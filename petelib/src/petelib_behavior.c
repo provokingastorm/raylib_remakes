@@ -23,31 +23,27 @@
 #include "petelib_random.h"
 #include "petelib_behavior.h"
 
-#define PL_BEHAVIOR_NO_SLOT          (-1)
-#define PL_BEHAVIOR_DEFAULT_WEIGHT   1.0f
-#define PL_BEHAVIOR_IMPULSE_SLOT     0      /* an impulse has one "child"   */
+#define PL_BEHAVIOR_NO_SLOT (-1)
+#define PL_BEHAVIOR_DEFAULT_WEIGHT 1.0f
+#define PL_BEHAVIOR_IMPULSE_SLOT 0 /* an impulse has one "child"   */
 
 /* ========================================================================== */
 /* Small helpers                                                              */
 /* ========================================================================== */
 
-static bool is_valid_node(const pl_behavior_tree_t *const tree,
-                          const int node)
+static bool is_valid_node(const pl_behavior_tree_t *const tree, const int node)
 {
     return tree != NULL && node >= 0 && node < tree->node_count;
 }
 
 static bool is_decider_type(const pl_behavior_node_type_t type)
 {
-    return type == PL_BEHAVIOR_NODE_PRIORITY ||
-           type == PL_BEHAVIOR_NODE_SEQUENCE ||
-           type == PL_BEHAVIOR_NODE_SEQUENCE_LOOP ||
-           type == PL_BEHAVIOR_NODE_RANDOM ||
+    return type == PL_BEHAVIOR_NODE_PRIORITY || type == PL_BEHAVIOR_NODE_SEQUENCE ||
+           type == PL_BEHAVIOR_NODE_SEQUENCE_LOOP || type == PL_BEHAVIOR_NODE_RANDOM ||
            type == PL_BEHAVIOR_NODE_ONE_OFF_RANDOM;
 }
 
-static bool has_flag(const pl_behavior_node_t *const node,
-                     const unsigned int flag)
+static bool has_flag(const pl_behavior_node_t *const node, const unsigned int flag)
 {
     return (node->config.flags & flag) != 0u;
 }
@@ -89,8 +85,7 @@ void pl_behavior_tree_init(pl_behavior_tree_t *const tree)
     tree->root = PL_BEHAVIOR_INVALID_NODE;
 }
 
-static int add_node(pl_behavior_tree_t *const tree,
-                    const pl_behavior_node_type_t type,
+static int add_node(pl_behavior_tree_t *const tree, const pl_behavior_node_type_t type,
                     const pl_behavior_node_config_t *const config)
 {
     if (tree == NULL || tree->node_count >= PL_BEHAVIOR_MAX_NODES)
@@ -122,8 +117,7 @@ int pl_behavior_add_action(pl_behavior_tree_t *const tree,
     return add_node(tree, PL_BEHAVIOR_NODE_ACTION, config);
 }
 
-int pl_behavior_add_decider(pl_behavior_tree_t *const tree,
-                            const pl_behavior_node_type_t type,
+int pl_behavior_add_decider(pl_behavior_tree_t *const tree, const pl_behavior_node_type_t type,
                             const pl_behavior_node_config_t *const config)
 {
     if (!is_decider_type(type))
@@ -133,8 +127,7 @@ int pl_behavior_add_decider(pl_behavior_tree_t *const tree,
     return add_node(tree, type, config);
 }
 
-int pl_behavior_add_impulse(pl_behavior_tree_t *const tree,
-                            const int target_node,
+int pl_behavior_add_impulse(pl_behavior_tree_t *const tree, const int target_node,
                             const pl_behavior_node_config_t *const config)
 {
     if (!is_valid_node(tree, target_node))
@@ -149,8 +142,7 @@ int pl_behavior_add_impulse(pl_behavior_tree_t *const tree,
     return index;
 }
 
-bool pl_behavior_add_weighted_child(pl_behavior_tree_t *const tree,
-                                    const int parent_node,
+bool pl_behavior_add_weighted_child(pl_behavior_tree_t *const tree, const int parent_node,
                                     const int child_node, const float weight)
 {
     if (!is_valid_node(tree, parent_node) || !is_valid_node(tree, child_node) ||
@@ -160,8 +152,7 @@ bool pl_behavior_add_weighted_child(pl_behavior_tree_t *const tree,
     }
 
     pl_behavior_node_t *const parent = &tree->nodes[parent_node];
-    if (!is_decider_type(parent->type) ||
-        parent->child_count >= PL_BEHAVIOR_MAX_CHILDREN)
+    if (!is_decider_type(parent->type) || parent->child_count >= PL_BEHAVIOR_MAX_CHILDREN)
     {
         return false;
     }
@@ -172,8 +163,8 @@ bool pl_behavior_add_weighted_child(pl_behavior_tree_t *const tree,
     return true;
 }
 
-bool pl_behavior_add_child(pl_behavior_tree_t *const tree,
-                           const int parent_node, const int child_node)
+bool pl_behavior_add_child(pl_behavior_tree_t *const tree, const int parent_node,
+                           const int child_node)
 {
     return pl_behavior_add_weighted_child(tree, parent_node, child_node,
                                           PL_BEHAVIOR_DEFAULT_WEIGHT);
@@ -187,8 +178,7 @@ void pl_behavior_set_root(pl_behavior_tree_t *const tree, const int root_node)
     }
 }
 
-const char *pl_behavior_get_node_name(const pl_behavior_tree_t *const tree,
-                                      const int node)
+const char *pl_behavior_get_node_name(const pl_behavior_tree_t *const tree, const int node)
 {
     if (!is_valid_node(tree, node) || tree->nodes[node].config.name == NULL)
     {
@@ -224,8 +214,7 @@ void pl_behavior_style_set(pl_behavior_style_t *const style, const int node,
 
 /* Walks up the inheritance chain; the closest explicit setting wins.
  * Behaviors are enabled unless some style says otherwise. */
-bool pl_behavior_style_is_enabled(const pl_behavior_style_t *const style,
-                                  const int node)
+bool pl_behavior_style_is_enabled(const pl_behavior_style_t *const style, const int node)
 {
     if (node < 0 || node >= PL_BEHAVIOR_MAX_NODES)
     {
@@ -233,8 +222,7 @@ bool pl_behavior_style_is_enabled(const pl_behavior_style_t *const style,
     }
 
     const pl_behavior_style_t *current = style;
-    for (int depth = 0; current != NULL && depth < PL_BEHAVIOR_MAX_STYLE_DEPTH;
-         ++depth)
+    for (int depth = 0; current != NULL && depth < PL_BEHAVIOR_MAX_STYLE_DEPTH; ++depth)
     {
         const pl_behavior_style_setting_t setting =
             (pl_behavior_style_setting_t)current->settings[node];
@@ -255,12 +243,11 @@ bool pl_behavior_style_is_enabled(const pl_behavior_style_t *const style,
 /* Eligibility                                                                */
 /* ========================================================================== */
 
-static bool is_node_eligible(const pl_behavior_actor_t *const actor,
-                             const int node_index, const int depth);
+static bool is_node_eligible(const pl_behavior_actor_t *const actor, const int node_index,
+                             const int depth);
 
 static bool has_eligible_child(const pl_behavior_actor_t *const actor,
-                               const pl_behavior_node_t *const node,
-                               const int depth)
+                               const pl_behavior_node_t *const node, const int depth)
 {
     for (int slot = 0; slot < node->child_count; ++slot)
     {
@@ -274,8 +261,8 @@ static bool has_eligible_child(const pl_behavior_actor_t *const actor,
 
 /* Could this node run right now?  Cheap checks (style, tags, stimuli,
  * cooldown) run before the game's relevance callback. */
-static bool is_node_eligible(const pl_behavior_actor_t *const actor,
-                             const int node_index, const int depth)
+static bool is_node_eligible(const pl_behavior_actor_t *const actor, const int node_index,
+                             const int depth)
 {
     if (depth > PL_BEHAVIOR_MAX_DEPTH)
     {
@@ -283,8 +270,7 @@ static bool is_node_eligible(const pl_behavior_actor_t *const actor,
     }
 
     const pl_behavior_node_t *const node = &actor->tree->nodes[node_index];
-    const pl_behavior_node_state_t *const state =
-        &actor->node_states[node_index];
+    const pl_behavior_node_state_t *const state = &actor->node_states[node_index];
     const pl_behavior_node_config_t *const config = &node->config;
 
     if (!pl_behavior_style_is_enabled(actor->style, node_index))
@@ -295,8 +281,7 @@ static bool is_node_eligible(const pl_behavior_actor_t *const actor,
     {
         return false;
     }
-    if (config->stimulus_mask != 0u &&
-        !has_any_stimulus(actor, config->stimulus_mask))
+    if (config->stimulus_mask != 0u && !has_any_stimulus(actor, config->stimulus_mask))
     {
         return false;
     }
@@ -304,8 +289,7 @@ static bool is_node_eligible(const pl_behavior_actor_t *const actor,
     /* Cooldowns only stop a behavior from starting, never a running one. */
     const bool is_cooling_down =
         !state->is_active && state->has_run && config->cooldown_seconds > 0.0f &&
-        actor->time_seconds - state->last_exit_time_seconds <
-            config->cooldown_seconds;
+        actor->time_seconds - state->last_exit_time_seconds < config->cooldown_seconds;
     if (is_cooling_down)
     {
         return false;
@@ -318,12 +302,12 @@ static bool is_node_eligible(const pl_behavior_actor_t *const actor,
 
     switch (node->type)
     {
-        case PL_BEHAVIOR_NODE_ACTION:
-            return true;
-        case PL_BEHAVIOR_NODE_IMPULSE:
-            return is_node_eligible(actor, node->impulse_target, depth + 1);
-        default:
-            return has_eligible_child(actor, node, depth);
+    case PL_BEHAVIOR_NODE_ACTION:
+        return true;
+    case PL_BEHAVIOR_NODE_IMPULSE:
+        return is_node_eligible(actor, node->impulse_target, depth + 1);
+    default:
+        return has_eligible_child(actor, node, depth);
     }
 }
 
@@ -386,12 +370,10 @@ static void interrupt_active_child(pl_behavior_actor_t *const actor,
 /* A running child keeps going while it stays eligible, or regardless when
  * it is flagged non interruptible. */
 static bool should_keep_active_child(const pl_behavior_actor_t *const actor,
-                                     const pl_behavior_node_state_t *const state,
-                                     const int depth)
+                                     const pl_behavior_node_state_t *const state, const int depth)
 {
     const int child = state->active_child;
-    return has_flag(&actor->tree->nodes[child],
-                    PL_BEHAVIOR_FLAG_NON_INTERRUPTIBLE) ||
+    return has_flag(&actor->tree->nodes[child], PL_BEHAVIOR_FLAG_NON_INTERRUPTIBLE) ||
            is_node_eligible(actor, child, depth + 1);
 }
 
@@ -399,22 +381,17 @@ static bool should_keep_active_child(const pl_behavior_actor_t *const actor,
 /* Ticking                                                                    */
 /* ========================================================================== */
 
-static pl_behavior_status_t tick_node(pl_behavior_actor_t *const actor,
-                                      const int node_index,
-                                      const float delta_seconds,
-                                      const int depth);
+static pl_behavior_status_t tick_node(pl_behavior_actor_t *const actor, const int node_index,
+                                      const float delta_seconds, const int depth);
 
 /* Runs one child of a decider and clears it once it has finished. */
 static pl_behavior_status_t tick_child(pl_behavior_actor_t *const actor,
-                                       pl_behavior_node_state_t *const state,
-                                       const int slot, const int child,
-                                       const float delta_seconds,
-                                       const int depth)
+                                       pl_behavior_node_state_t *const state, const int slot,
+                                       const int child, const float delta_seconds, const int depth)
 {
     state->active_child = child;
     state->active_child_slot = slot;
-    const pl_behavior_status_t status =
-        tick_node(actor, child, delta_seconds, depth + 1);
+    const pl_behavior_status_t status = tick_node(actor, child, delta_seconds, depth + 1);
     if (status != PL_BEHAVIOR_STATUS_RUNNING)
     {
         state->active_child = PL_BEHAVIOR_INVALID_NODE;
@@ -428,15 +405,13 @@ static pl_behavior_status_t tick_child(pl_behavior_actor_t *const actor,
 static pl_behavior_status_t tick_priority(pl_behavior_actor_t *const actor,
                                           const pl_behavior_node_t *const node,
                                           pl_behavior_node_state_t *const state,
-                                          const float delta_seconds,
-                                          const int depth)
+                                          const float delta_seconds, const int depth)
 {
     int chosen_slot = PL_BEHAVIOR_NO_SLOT;
 
     const bool is_child_locked =
         state->active_child != PL_BEHAVIOR_INVALID_NODE &&
-        has_flag(&actor->tree->nodes[state->active_child],
-                 PL_BEHAVIOR_FLAG_NON_INTERRUPTIBLE);
+        has_flag(&actor->tree->nodes[state->active_child], PL_BEHAVIOR_FLAG_NON_INTERRUPTIBLE);
     if (is_child_locked)
     {
         chosen_slot = state->active_child_slot;
@@ -461,8 +436,7 @@ static pl_behavior_status_t tick_priority(pl_behavior_actor_t *const actor,
     {
         return PL_BEHAVIOR_STATUS_FAILED;
     }
-    return tick_child(actor, state, chosen_slot, node->children[chosen_slot],
-                      delta_seconds, depth);
+    return tick_child(actor, state, chosen_slot, node->children[chosen_slot], delta_seconds, depth);
 }
 
 /* Sequence: children run in order, ineligible ones are skipped.  A failed
@@ -470,8 +444,8 @@ static pl_behavior_status_t tick_priority(pl_behavior_actor_t *const actor,
 static pl_behavior_status_t tick_sequence(pl_behavior_actor_t *const actor,
                                           const pl_behavior_node_t *const node,
                                           pl_behavior_node_state_t *const state,
-                                          const float delta_seconds,
-                                          const int depth, const bool loops)
+                                          const float delta_seconds, const int depth,
+                                          const bool loops)
 {
     if (state->active_child != PL_BEHAVIOR_INVALID_NODE &&
         !should_keep_active_child(actor, state, depth))
@@ -483,8 +457,7 @@ static pl_behavior_status_t tick_sequence(pl_behavior_actor_t *const actor,
     if (state->active_child == PL_BEHAVIOR_INVALID_NODE)
     {
         bool found_child = false;
-        for (int skipped = 0; skipped <= node->child_count && !found_child;
-             ++skipped)
+        for (int skipped = 0; skipped <= node->child_count && !found_child; ++skipped)
         {
             if (state->sequence_slot >= node->child_count)
             {
@@ -494,8 +467,7 @@ static pl_behavior_status_t tick_sequence(pl_behavior_actor_t *const actor,
                 }
                 state->sequence_slot = 0;
             }
-            if (is_node_eligible(actor, node->children[state->sequence_slot],
-                                 depth + 1))
+            if (is_node_eligible(actor, node->children[state->sequence_slot], depth + 1))
             {
                 found_child = true;
             }
@@ -511,8 +483,8 @@ static pl_behavior_status_t tick_sequence(pl_behavior_actor_t *const actor,
     }
 
     const int slot = state->sequence_slot;
-    const pl_behavior_status_t status = tick_child(
-        actor, state, slot, node->children[slot], delta_seconds, depth);
+    const pl_behavior_status_t status =
+        tick_child(actor, state, slot, node->children[slot], delta_seconds, depth);
 
     if (status == PL_BEHAVIOR_STATUS_SUCCEEDED)
     {
@@ -529,17 +501,20 @@ static pl_behavior_status_t tick_sequence(pl_behavior_actor_t *const actor,
 /* Weighted random choice among eligible children.  With `one_off`, a child
  * that already ran is skipped until every child has had its turn. */
 static int pick_random_slot(const pl_behavior_actor_t *const actor,
-                            const pl_behavior_node_t *const node,
-                            const unsigned int excluded_mask, const int depth)
+                            const pl_behavior_node_t *const node, const unsigned int excluded_mask,
+                            const int depth)
 {
-    bool is_candidate[PL_BEHAVIOR_MAX_CHILDREN] = { false };
+    bool is_candidate[PL_BEHAVIOR_MAX_CHILDREN] =
+    {
+        false
+    }
+    ;
     float total_weight = 0.0f;
 
     for (int slot = 0; slot < node->child_count; ++slot)
     {
         const bool is_excluded = (excluded_mask & (1u << slot)) != 0u;
-        if (!is_excluded &&
-            is_node_eligible(actor, node->children[slot], depth + 1))
+        if (!is_excluded && is_node_eligible(actor, node->children[slot], depth + 1))
         {
             is_candidate[slot] = true;
             total_weight += node->child_weights[slot];
@@ -571,8 +546,8 @@ static int pick_random_slot(const pl_behavior_actor_t *const actor,
 static pl_behavior_status_t tick_random(pl_behavior_actor_t *const actor,
                                         const pl_behavior_node_t *const node,
                                         pl_behavior_node_state_t *const state,
-                                        const float delta_seconds,
-                                        const int depth, const bool one_off)
+                                        const float delta_seconds, const int depth,
+                                        const bool one_off)
 {
     if (state->active_child != PL_BEHAVIOR_INVALID_NODE &&
         !should_keep_active_child(actor, state, depth))
@@ -583,8 +558,7 @@ static pl_behavior_status_t tick_random(pl_behavior_actor_t *const actor,
 
     if (state->active_child == PL_BEHAVIOR_INVALID_NODE)
     {
-        const unsigned int excluded_mask =
-            one_off ? state->one_off_used_mask : 0u;
+        const unsigned int excluded_mask = one_off ? state->one_off_used_mask : 0u;
         int slot = pick_random_slot(actor, node, excluded_mask, depth);
         if (slot == PL_BEHAVIOR_NO_SLOT && one_off && excluded_mask != 0u)
         {
@@ -604,16 +578,15 @@ static pl_behavior_status_t tick_random(pl_behavior_actor_t *const actor,
         state->active_child = node->children[slot];
     }
 
-    return tick_child(actor, state, state->active_child_slot,
-                      state->active_child, delta_seconds, depth);
+    return tick_child(actor, state, state->active_child_slot, state->active_child, delta_seconds,
+                      depth);
 }
 
 /* An impulse runs its target behavior in the impulse's place. */
 static pl_behavior_status_t tick_impulse(pl_behavior_actor_t *const actor,
                                          const pl_behavior_node_t *const node,
                                          pl_behavior_node_state_t *const state,
-                                         const float delta_seconds,
-                                         const int depth)
+                                         const float delta_seconds, const int depth)
 {
     const int target = node->impulse_target;
 
@@ -623,14 +596,11 @@ static pl_behavior_status_t tick_impulse(pl_behavior_actor_t *const actor,
     {
         return PL_BEHAVIOR_STATUS_FAILED;
     }
-    return tick_child(actor, state, PL_BEHAVIOR_IMPULSE_SLOT, target,
-                      delta_seconds, depth);
+    return tick_child(actor, state, PL_BEHAVIOR_IMPULSE_SLOT, target, delta_seconds, depth);
 }
 
-static pl_behavior_status_t tick_node(pl_behavior_actor_t *const actor,
-                                      const int node_index,
-                                      const float delta_seconds,
-                                      const int depth)
+static pl_behavior_status_t tick_node(pl_behavior_actor_t *const actor, const int node_index,
+                                      const float delta_seconds, const int depth)
 {
     if (depth > PL_BEHAVIOR_MAX_DEPTH)
     {
@@ -656,31 +626,27 @@ static pl_behavior_status_t tick_node(pl_behavior_actor_t *const actor,
     {
         switch (node->type)
         {
-            case PL_BEHAVIOR_NODE_ACTION:
-                status = node->config.update(actor->context, delta_seconds);
-                break;
-            case PL_BEHAVIOR_NODE_PRIORITY:
-                status = tick_priority(actor, node, state, delta_seconds, depth);
-                break;
-            case PL_BEHAVIOR_NODE_SEQUENCE:
-                status = tick_sequence(actor, node, state, delta_seconds, depth,
-                                       false);
-                break;
-            case PL_BEHAVIOR_NODE_SEQUENCE_LOOP:
-                status = tick_sequence(actor, node, state, delta_seconds, depth,
-                                       true);
-                break;
-            case PL_BEHAVIOR_NODE_RANDOM:
-                status = tick_random(actor, node, state, delta_seconds, depth,
-                                     false);
-                break;
-            case PL_BEHAVIOR_NODE_ONE_OFF_RANDOM:
-                status = tick_random(actor, node, state, delta_seconds, depth,
-                                     true);
-                break;
-            case PL_BEHAVIOR_NODE_IMPULSE:
-                status = tick_impulse(actor, node, state, delta_seconds, depth);
-                break;
+        case PL_BEHAVIOR_NODE_ACTION:
+            status = node->config.update(actor->context, delta_seconds);
+            break;
+        case PL_BEHAVIOR_NODE_PRIORITY:
+            status = tick_priority(actor, node, state, delta_seconds, depth);
+            break;
+        case PL_BEHAVIOR_NODE_SEQUENCE:
+            status = tick_sequence(actor, node, state, delta_seconds, depth, false);
+            break;
+        case PL_BEHAVIOR_NODE_SEQUENCE_LOOP:
+            status = tick_sequence(actor, node, state, delta_seconds, depth, true);
+            break;
+        case PL_BEHAVIOR_NODE_RANDOM:
+            status = tick_random(actor, node, state, delta_seconds, depth, false);
+            break;
+        case PL_BEHAVIOR_NODE_ONE_OFF_RANDOM:
+            status = tick_random(actor, node, state, delta_seconds, depth, true);
+            break;
+        case PL_BEHAVIOR_NODE_IMPULSE:
+            status = tick_impulse(actor, node, state, delta_seconds, depth);
+            break;
         }
     }
 
@@ -700,10 +666,8 @@ static pl_behavior_status_t tick_node(pl_behavior_actor_t *const actor,
 /* Actors                                                                     */
 /* ========================================================================== */
 
-void pl_behavior_actor_init(pl_behavior_actor_t *const actor,
-                            const pl_behavior_tree_t *const tree,
-                            const pl_behavior_style_t *const style,
-                            void *const context)
+void pl_behavior_actor_init(pl_behavior_actor_t *const actor, const pl_behavior_tree_t *const tree,
+                            const pl_behavior_style_t *const style, void *const context)
 {
     if (actor == NULL)
     {
@@ -731,8 +695,7 @@ pl_behavior_status_t pl_behavior_actor_tick(pl_behavior_actor_t *const actor,
     for (int index = 0; index < PL_BEHAVIOR_MAX_STIMULI; ++index)
     {
         float *const remaining = &actor->stimulus_remaining_seconds[index];
-        *remaining = (*remaining > delta_seconds) ? *remaining - delta_seconds
-                                                  : 0.0f;
+        *remaining = (*remaining > delta_seconds) ? *remaining - delta_seconds : 0.0f;
     }
 
     const int root = actor->tree->root;
@@ -752,8 +715,7 @@ void pl_behavior_actor_stop(pl_behavior_actor_t *const actor)
     }
 }
 
-void pl_behavior_actor_set_tags(pl_behavior_actor_t *const actor,
-                                const unsigned int active_tags)
+void pl_behavior_actor_set_tags(pl_behavior_actor_t *const actor, const unsigned int active_tags)
 {
     if (actor != NULL)
     {
@@ -761,12 +723,10 @@ void pl_behavior_actor_set_tags(pl_behavior_actor_t *const actor,
     }
 }
 
-void pl_behavior_actor_post_stimulus(pl_behavior_actor_t *const actor,
-                                     const int stimulus_index,
+void pl_behavior_actor_post_stimulus(pl_behavior_actor_t *const actor, const int stimulus_index,
                                      const float duration_seconds)
 {
-    if (actor == NULL || stimulus_index < 0 ||
-        stimulus_index >= PL_BEHAVIOR_MAX_STIMULI)
+    if (actor == NULL || stimulus_index < 0 || stimulus_index >= PL_BEHAVIOR_MAX_STIMULI)
     {
         return;
     }
@@ -780,27 +740,22 @@ void pl_behavior_actor_post_stimulus(pl_behavior_actor_t *const actor,
 bool pl_behavior_actor_has_stimulus(const pl_behavior_actor_t *const actor,
                                     const int stimulus_index)
 {
-    if (actor == NULL || stimulus_index < 0 ||
-        stimulus_index >= PL_BEHAVIOR_MAX_STIMULI)
+    if (actor == NULL || stimulus_index < 0 || stimulus_index >= PL_BEHAVIOR_MAX_STIMULI)
     {
         return false;
     }
     return actor->stimulus_remaining_seconds[stimulus_index] > 0.0f;
 }
 
-bool pl_behavior_actor_is_node_active(const pl_behavior_actor_t *const actor,
-                                      const int node)
+bool pl_behavior_actor_is_node_active(const pl_behavior_actor_t *const actor, const int node)
 {
-    return actor != NULL && is_valid_node(actor->tree, node) &&
-           actor->node_states[node].is_active;
+    return actor != NULL && is_valid_node(actor->tree, node) && actor->node_states[node].is_active;
 }
 
-int pl_behavior_actor_get_active_path(const pl_behavior_actor_t *const actor,
-                                      int *const out_nodes,
+int pl_behavior_actor_get_active_path(const pl_behavior_actor_t *const actor, int *const out_nodes,
                                       const int max_nodes)
 {
-    if (actor == NULL || out_nodes == NULL ||
-        !is_valid_node(actor->tree, actor->tree->root))
+    if (actor == NULL || out_nodes == NULL || !is_valid_node(actor->tree, actor->tree->root))
     {
         return 0;
     }

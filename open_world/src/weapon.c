@@ -20,23 +20,73 @@
 #include "particles.h"
 #include "world.h"
 
-static const weapon_def_t weapon_defs[WEAPON_COUNT] = {
-    [WEAPON_NONE] = { "Fists", 0.0f, 0, 1.0f, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, false,
-                      0.0f, 0.0f, 0, 0, 0, 0, { 0, 0, 0, 0 } },
-    [WEAPON_PISTOL] = { "Kestrel 9", 24.0f, 1, 0.22f, 12, 1.2f, 0.035f, 0.006f, 0.022f, 0.09f,
-                        0.20f, 90.0f, false, 50.0f, 1.2f, 0, 60, 36, 240,
-                        { 255, 230, 160, 255 } },
-    [WEAPON_SMG] = { "Wasp SMG", 15.0f, 1, 0.075f, 30, 1.6f, 0.06f, 0.025f, 0.010f, 0.11f, 0.22f,
-                     65.0f, true, 55.0f, 0.8f, 900, 120, 90, 360, { 255, 220, 140, 255 } },
-    [WEAPON_SHOTGUN] = { "Breaker 12", 13.0f, 8, 0.85f, 6, 2.2f, 0.10f, 0.075f, 0.02f, 0.14f,
-                         0.25f, 38.0f, false, 65.0f, 3.0f, 1400, 140, 18, 72,
-                         { 255, 200, 120, 255 } },
-    [WEAPON_RIFLE] = { "Lancer AR", 30.0f, 1, 0.11f, 25, 1.9f, 0.045f, 0.004f, 0.012f, 0.08f,
-                       0.20f, 130.0f, true, 70.0f, 1.4f, 2600, 200, 75, 300,
-                       { 255, 240, 190, 255 } },
-    [WEAPON_GRENADE] = { "Grenade", 160.0f, 1, 0.9f, 1, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 30.0f,
-                         false, 0.0f, 0.0f, 0, 300, 3, 10, { 0, 0, 0, 0 } },
-};
+static const weapon_def_t weapon_defs[WEAPON_COUNT] =
+{
+    [WEAPON_NONE] =
+    {
+        "Fists", 0.0f, 0,     1.0f, 0,    0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                      0.0f,    0.0f, false, 0.0f, 0.0f, 0,    0,    0,    0,
+                      {
+                          0, 0, 0, 0
+                      }
+                      }
+                      ,
+    [WEAPON_PISTOL] =
+    {
+        "Kestrel 9", 24.0f,  1,      0.22f,  12,
+                        1.2f,        0.035f, 0.006f, 0.022f, 0.09f,
+                        0.20f,       90.0f,  false,  50.0f,  1.2f,
+                        0,           60,     36,     240,
+                        {
+                            255, 230, 160, 255
+                        }
+                        }
+                        ,
+    [WEAPON_SMG] =
+    {
+        "Wasp SMG", 15.0f, 1,      0.075f, 30,
+                     1.6f,       0.06f, 0.025f, 0.010f, 0.11f,
+                     0.22f,      65.0f, true,   55.0f,  0.8f,
+                     900,        120,   90,     360,
+                     {
+                         255, 220, 140, 255
+                     }
+                     }
+                     ,
+    [WEAPON_SHOTGUN] =
+    {
+        "Breaker 12", 13.0f, 8,      0.85f, 6,
+                         2.2f,         0.10f, 0.075f, 0.02f, 0.14f,
+                         0.25f,        38.0f, false,  65.0f, 3.0f,
+                         1400,         140,   18,     72,
+                         {
+                             255, 200, 120, 255
+                         }
+                         }
+                         ,
+    [WEAPON_RIFLE] =
+    {
+        "Lancer AR", 30.0f,  1,      0.11f,  25,
+                       1.9f,        0.045f, 0.004f, 0.012f, 0.08f,
+                       0.20f,       130.0f, true,   70.0f,  1.4f,
+                       2600,        200,    75,     300,
+                       {
+                           255, 240, 190, 255
+                       }
+                       }
+                       ,
+    [WEAPON_GRENADE] =
+    {
+        "Grenade", 160.0f, 1,    0.9f, 1,     0.0f,          0.0f,
+                         0.0f,      0.0f,   0.0f, 0.0f, 30.0f, false,         0.0f,
+                         0.0f,      0,      300,  3,    10,
+                         {
+                             0, 0, 0, 0
+                         }
+                         }
+                         ,
+}
+;
 
 const weapon_def_t *weapon_def(const weapon_id_t weapon)
 {
@@ -85,7 +135,7 @@ static bool usable(const entity_t *const person, const weapon_id_t weapon)
     }
     if (weapon == WEAPON_NONE || weapon == WEAPON_PISTOL)
     {
-        return true;   /* the pistol always has a few rounds on the house */
+        return true; /* the pistol always has a few rounds on the house */
     }
     return weapon_total_ammo(person, weapon) > 0;
 }
@@ -151,7 +201,8 @@ static void finish_reload(entity_t *const person)
         person->mag[person->weapon] = def->mag_size;
         return;
     }
-    const int take = need < person->reserve[person->weapon] ? need : person->reserve[person->weapon];
+    const int take =
+        need < person->reserve[person->weapon] ? need : person->reserve[person->weapon];
     person->mag[person->weapon] += take;
     person->reserve[person->weapon] -= take;
 }
@@ -165,9 +216,13 @@ Vector3 weapon_muzzle(const entity_t *const person)
     const Vector3 forward = yaw_forward(person->yaw);
     const Vector3 right = yaw_right(person->yaw);
     const float height = human_height(person) * 0.76f;
-    return CLITERAL(Vector3){ person->position.x + forward.x * 0.62f + right.x * 0.18f,
+    return CLITERAL(Vector3)
+    {
+        person->position.x + forward.x * 0.62f + right.x * 0.18f,
                               person->position.y + height,
-                              person->position.z + forward.z * 0.62f + right.z * 0.18f };
+                              person->position.z + forward.z * 0.62f + right.z * 0.18f
+                              }
+                              ;
 }
 
 /* A direction inside a cone of `half_angle` around `dir`. */
@@ -178,33 +233,65 @@ static Vector3 scatter(const Vector3 dir, const float half_angle)
         return dir;
     }
     /* Build a basis around dir. */
-    Vector3 up = { 0.0f, 1.0f, 0.0f };
+    Vector3 up =
+    {
+        0.0f, 1.0f, 0.0f
+    }
+    ;
     if (fabsf(dir.y) > 0.95f)
     {
-        up = CLITERAL(Vector3){ 1.0f, 0.0f, 0.0f };
+        up = CLITERAL(Vector3)
+        {
+            1.0f, 0.0f, 0.0f
+        }
+        ;
     }
-    Vector3 side = { dir.y * up.z - dir.z * up.y, dir.z * up.x - dir.x * up.z,
-                     dir.x * up.y - dir.y * up.x };
+    Vector3 side =
+    {
+        dir.y * up.z - dir.z * up.y, dir.z * up.x - dir.x * up.z,
+                     dir.x * up.y - dir.y * up.x
+                     }
+                     ;
     float length = sqrtf(side.x * side.x + side.y * side.y + side.z * side.z);
-    side = CLITERAL(Vector3){ side.x / length, side.y / length, side.z / length };
-    const Vector3 lift = { side.y * dir.z - side.z * dir.y, side.z * dir.x - side.x * dir.z,
-                           side.x * dir.y - side.y * dir.x };
+    side = CLITERAL(Vector3)
+    {
+        side.x / length, side.y / length, side.z / length
+    }
+    ;
+    const Vector3 lift =
+    {
+        side.y * dir.z - side.z * dir.y, side.z * dir.x - side.x * dir.z,
+                           side.x * dir.y - side.y * dir.x
+                           }
+                           ;
     /* Uniform-ish disc sample. */
     const float angle = pl_random_float_range(0.0f, 2.0f * PI);
     const float radius = sqrtf(pl_random_float_range(0.0f, 1.0f)) * tanf(half_angle);
-    Vector3 result = { dir.x + (side.x * cosf(angle) + lift.x * sinf(angle)) * radius,
+    Vector3 result =
+    {
+        dir.x + (side.x * cosf(angle) + lift.x * sinf(angle)) * radius,
                        dir.y + (side.y * cosf(angle) + lift.y * sinf(angle)) * radius,
-                       dir.z + (side.z * cosf(angle) + lift.z * sinf(angle)) * radius };
+                       dir.z + (side.z * cosf(angle) + lift.z * sinf(angle)) * radius
+                       }
+                       ;
     length = sqrtf(result.x * result.x + result.y * result.y + result.z * result.z);
-    return CLITERAL(Vector3){ result.x / length, result.y / length, result.z / length };
+    return CLITERAL(Vector3)
+    {
+        result.x / length, result.y / length, result.z / length
+    }
+    ;
 }
 
 static void fire_bullets(game_t *const game, entity_t *const shooter, const weapon_def_t *const def)
 {
     const bool is_player = (shooter->flags & ENTITY_FLAG_PLAYER) != 0u;
     const Vector3 muzzle = weapon_muzzle(shooter);
-    Vector3 dir = { shooter->ctl_aim_point.x - muzzle.x, shooter->ctl_aim_point.y - muzzle.y,
-                    shooter->ctl_aim_point.z - muzzle.z };
+    Vector3 dir =
+    {
+        shooter->ctl_aim_point.x - muzzle.x, shooter->ctl_aim_point.y - muzzle.y,
+                    shooter->ctl_aim_point.z - muzzle.z
+                    }
+                    ;
     float length = sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
     if (length < 0.05f)
     {
@@ -213,7 +300,11 @@ static void fire_bullets(game_t *const game, entity_t *const shooter, const weap
     }
     else
     {
-        dir = CLITERAL(Vector3){ dir.x / length, dir.y / length, dir.z / length };
+        dir = CLITERAL(Vector3)
+        {
+            dir.x / length, dir.y / length, dir.z / length
+        }
+        ;
     }
 
     float spread = (shooter->aiming ? def->spread_aim : def->spread_hip) + shooter->spread;
@@ -239,9 +330,13 @@ static void fire_bullets(game_t *const game, entity_t *const shooter, const weap
         const Vector3 shot_dir = def->pellets > 1 ? scatter(shot, spread * 0.3f) : shot;
         const combat_hit_t hit = combat_raycast(game, muzzle, shot_dir, def->range, shooter);
         const Vector3 end = hit.hit ? hit.point
-                                    : CLITERAL(Vector3){ muzzle.x + shot_dir.x * def->range,
+                                    : CLITERAL(Vector3)
+                                    {
+                                        muzzle.x + shot_dir.x * def->range,
                                                          muzzle.y + shot_dir.y * def->range,
-                                                         muzzle.z + shot_dir.z * def->range };
+                                                         muzzle.z + shot_dir.z * def->range
+                                                         }
+                                                         ;
         if (pellet == 0 || pellet % 3 == 0)
         {
             particles_tracer(game, muzzle, end, def->tracer);
@@ -317,10 +412,18 @@ static void fire_bullets(game_t *const game, entity_t *const shooter, const weap
     sfx_id_t sound = SFX_PISTOL;
     switch (shooter->weapon)
     {
-        case WEAPON_SMG:     sound = SFX_SMG; break;
-        case WEAPON_SHOTGUN: sound = SFX_SHOTGUN; break;
-        case WEAPON_RIFLE:   sound = SFX_RIFLE; break;
-        default:             sound = SFX_PISTOL; break;
+    case WEAPON_SMG:
+        sound = SFX_SMG;
+        break;
+    case WEAPON_SHOTGUN:
+        sound = SFX_SHOTGUN;
+        break;
+    case WEAPON_RIFLE:
+        sound = SFX_RIFLE;
+        break;
+    default:
+        sound = SFX_PISTOL;
+        break;
     }
     audio_play_at(game, sound, muzzle, is_player ? 0.9f : 0.75f, 0.06f);
 }
@@ -328,8 +431,12 @@ static void fire_bullets(game_t *const game, entity_t *const shooter, const weap
 static void throw_grenade(game_t *const game, entity_t *const thrower)
 {
     const Vector3 hand = weapon_muzzle(thrower);
-    Vector3 dir = { thrower->ctl_aim_point.x - hand.x, thrower->ctl_aim_point.y - hand.y,
-                    thrower->ctl_aim_point.z - hand.z };
+    Vector3 dir =
+    {
+        thrower->ctl_aim_point.x - hand.x, thrower->ctl_aim_point.y - hand.y,
+                    thrower->ctl_aim_point.z - hand.z
+                    }
+                    ;
     const float length = sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
     if (length < 0.1f)
     {
@@ -337,13 +444,20 @@ static void throw_grenade(game_t *const game, entity_t *const thrower)
     }
     else
     {
-        dir = CLITERAL(Vector3){ dir.x / length, dir.y / length, dir.z / length };
+        dir = CLITERAL(Vector3)
+        {
+            dir.x / length, dir.y / length, dir.z / length
+        }
+        ;
     }
     /* Lob it: more speed for farther targets, always some arc. */
     const float speed = fminf(20.0f, 8.0f + length * 0.45f);
-    const Vector3 velocity = { dir.x * speed + thrower->velocity.x * 0.5f,
-                               dir.y * speed + 4.5f,
-                               dir.z * speed + thrower->velocity.z * 0.5f };
+    const Vector3 velocity =
+    {
+        dir.x * speed + thrower->velocity.x * 0.5f, dir.y * speed + 4.5f,
+                               dir.z * speed + thrower->velocity.z * 0.5f
+                               }
+                               ;
     world_throw_grenade(game, thrower, hand, velocity);
     audio_play_at(game, SFX_THROW, hand, 0.6f, 0.1f);
 }

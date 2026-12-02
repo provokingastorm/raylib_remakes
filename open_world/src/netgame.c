@@ -31,14 +31,14 @@
 #include "weapon.h"
 #include "world.h"
 
-#define NET_MAGIC            0x50434F32u   /* "PCO2" */
-#define NET_PROTOCOL         2u
-#define CONNECT_SECONDS      10.0f
-#define HELLO_INTERVAL       0.5f
-#define SEND_INTERVAL        (1.0f / 61.0f)
-#define ENTITY_EXPIRE_TICKS  16u           /* unseen this long: gone         */
-#define DESTROY_KEEP_TICKS   24u           /* freed slots repeated this long */
-#define POSITION_SCALE       32.0f         /* 1/32 m                         */
+#define NET_MAGIC 0x50434F32u /* "PCO2" */
+#define NET_PROTOCOL 2u
+#define CONNECT_SECONDS 10.0f
+#define HELLO_INTERVAL 0.5f
+#define SEND_INTERVAL (1.0f / 61.0f)
+#define ENTITY_EXPIRE_TICKS 16u /* unseen this long: gone         */
+#define DESTROY_KEEP_TICKS 24u  /* freed slots repeated this long */
+#define POSITION_SCALE 32.0f    /* 1/32 m                         */
 
 typedef enum packet_type_e
 {
@@ -48,7 +48,8 @@ typedef enum packet_type_e
     PACKET_INPUT,
     PACKET_SNAPSHOT,
     PACKET_BYE
-} packet_type_t;
+}
+packet_type_t;
 
 typedef enum chunk_type_e
 {
@@ -58,7 +59,8 @@ typedef enum chunk_type_e
     CHUNK_DESTROY,
     CHUNK_EVENT,
     CHUNK_ENTITY
-} chunk_type_t;
+}
+chunk_type_t;
 
 /* ========================================================================== */
 /* 1. Byte packing                                                            */
@@ -104,7 +106,8 @@ static entity_handle_t r_handle(pl_reader_t *const r)
     return h;
 }
 
-static void begin_packet(pl_writer_t *const w, unsigned char *const buffer, const packet_type_t type)
+static void begin_packet(pl_writer_t *const w, unsigned char *const buffer,
+                         const packet_type_t type)
 {
     w->data = buffer;
     w->size = 0;
@@ -117,9 +120,10 @@ static void begin_packet(pl_writer_t *const w, unsigned char *const buffer, cons
 static void send_bytes(game_t *const game, const pl_net_address_t *const to,
                        const unsigned char *const data, const int size)
 {
-    if (game->net.simulated_loss > 0.0f && (float)GetRandomValue(0, 9999) < game->net.simulated_loss * 10000.0f)
+    if (game->net.simulated_loss > 0.0f &&
+        (float)GetRandomValue(0, 9999) < game->net.simulated_loss * 10000.0f)
     {
-        return;   /* --loss: pretend the network ate it */
+        return; /* --loss: pretend the network ate it */
     }
     if (pl_net_send(&game->net.socket, to, data, size))
     {
@@ -128,7 +132,8 @@ static void send_bytes(game_t *const game, const pl_net_address_t *const to,
     }
 }
 
-static void send_packet(game_t *const game, const pl_net_address_t *const to, const pl_writer_t *const w)
+static void send_packet(game_t *const game, const pl_net_address_t *const to,
+                        const pl_writer_t *const w)
 {
     if (!w->overflow)
     {
@@ -140,11 +145,18 @@ static void send_packet(game_t *const game, const pl_net_address_t *const to, co
 static unsigned int fingerprint(const game_t *const game)
 {
     unsigned int hash = 2166136261u;
-    const unsigned int parts[] = { NET_PROTOCOL,         (unsigned int)sizeof(entity_t),
-                                   MAX_SIM_ENTITIES,     MAX_PLAYERS,
-                                   MISSION_COUNT,        (unsigned int)game->city.box_count,
+    const unsigned int parts[] =
+    {
+        NET_PROTOCOL,
+                                   (unsigned int)sizeof(entity_t),
+                                   MAX_SIM_ENTITIES,
+                                   MAX_PLAYERS,
+                                   MISSION_COUNT,
+                                   (unsigned int)game->city.box_count,
                                    (unsigned int)game->city.marker_count,
-                                   (unsigned int)game->city.hideout_count };
+                                   (unsigned int)game->city.hideout_count
+                                   }
+                                   ;
     for (size_t index = 0; index < sizeof(parts) / sizeof(parts[0]); ++index)
     {
         hash = (hash ^ parts[index]) * 16777619u;
@@ -200,9 +212,14 @@ bool netgame_host_start(game_t *const game, const unsigned short port)
     }
     else
     {
-        snprintf(net->join_text, sizeof(net->join_text), "Co-op: hosting on port %u", (unsigned int)port);
+        snprintf(net->join_text, sizeof(net->join_text), "Co-op: hosting on port %u",
+                 (unsigned int)port);
     }
-    hud_notify(game, net->join_text, CLITERAL(Color){ 140, 220, 255, 255 });
+    hud_notify(game, net->join_text, CLITERAL(Color)
+    {
+        140, 220, 255, 255
+    }
+    );
     return true;
 }
 
@@ -265,7 +282,7 @@ static void client_reset_world(game_t *const game)
     mission_reset(game);
     heat_reset(game);
     hud_reset(game);
-    save_read(game);   /* the title shows this machine's own save again */
+    save_read(game); /* the title shows this machine's own save again */
     game_set_screen(game, GAME_SCREEN_TITLE);
 }
 
@@ -334,7 +351,8 @@ static net_client_t *find_client(game_t *const game, const pl_net_address_t *con
     return NULL;
 }
 
-static void host_reject(game_t *const game, const pl_net_address_t *const to, const char *const reason)
+static void host_reject(game_t *const game, const pl_net_address_t *const to,
+                        const char *const reason)
 {
     unsigned char buffer[NET_MAX_PACKET];
     pl_writer_t w;
@@ -354,7 +372,11 @@ static void host_welcome(game_t *const game, const net_client_t *const client)
 
 static void crew_notice(game_t *const game, const char *const text)
 {
-    const Color color = { 140, 220, 255, 255 };
+    const Color color =
+    {
+        140, 220, 255, 255
+    }
+    ;
     hud_notify(game, text, color);
     netgame_broadcast_notice(game, text, color);
 }
@@ -377,7 +399,7 @@ static void host_hello(game_t *const game, const pl_net_address_t *const from, p
     net_client_t *const existing = find_client(game, from);
     if (existing != NULL)
     {
-        host_welcome(game, existing);   /* our WELCOME got lost */
+        host_welcome(game, existing); /* our WELCOME got lost */
         return;
     }
     if (print != fingerprint(game))
@@ -424,7 +446,7 @@ static void host_input(game_t *const game, net_client_t *const client, pl_reader
     const int buy_item = (int)pl_read_u8(r);
     if (sequence <= client->input_sequence && client->input_sequence != 0u)
     {
-        return;   /* old or duplicated */
+        return; /* old or duplicated */
     }
     client->input_sequence = sequence;
     pl_reliable_ack(&client->outbox, acked);
@@ -474,11 +496,19 @@ static void host_input(game_t *const game, net_client_t *const client, pl_reader
     }
     if (fabsf(cmd->aim_offset.x) + fabsf(cmd->aim_offset.y) + fabsf(cmd->aim_offset.z) > 30.0f)
     {
-        cmd->aim_offset = CLITERAL(Vector3){ 0.0f, 1.5f, 0.0f };
+        cmd->aim_offset = CLITERAL(Vector3)
+        {
+            0.0f, 1.5f, 0.0f
+        }
+        ;
     }
     if (!cmd->active)
     {
-        cmd->move = CLITERAL(Vector2){ 0.0f, 0.0f };
+        cmd->move = CLITERAL(Vector2)
+        {
+            0.0f, 0.0f
+        }
+        ;
         cmd->accelerate = 0.0f;
         cmd->brake = 0.0f;
         memset(cmd->held, 0, sizeof(cmd->held));
@@ -496,7 +526,8 @@ static void host_input(game_t *const game, net_client_t *const client, pl_reader
     }
 }
 
-static void host_packet(game_t *const game, const pl_net_address_t *const from, pl_reader_t *const r)
+static void host_packet(game_t *const game, const pl_net_address_t *const from,
+                        pl_reader_t *const r)
 {
     const packet_type_t type = (packet_type_t)pl_read_u8(r);
     if (type == PACKET_HELLO)
@@ -524,10 +555,11 @@ static void host_packet(game_t *const game, const pl_net_address_t *const from, 
 
 typedef struct snapshot_s
 {
-    game_t       *game;
+    game_t *game;
     net_client_t *client;
-    pl_batch_t    batch;
-} snapshot_t;
+    pl_batch_t batch;
+}
+snapshot_t;
 
 static void snapshot_send(const unsigned char *const data, const int size, void *const user)
 {
@@ -547,7 +579,8 @@ static void snapshot_begin(snapshot_t *const snap)
     pl_batch_begin(&snap->batch, header, w.size, NET_MAX_PACKET, snapshot_send, snap);
 }
 
-static void write_handle_or_none(pl_writer_t *const w, const game_t *const game, const entity_handle_t handle)
+static void write_handle_or_none(pl_writer_t *const w, const game_t *const game,
+                                 const entity_handle_t handle)
 {
     w_handle(w, entity_from_handle_const(game, handle) != NULL ? handle : ENTITY_HANDLE_NONE);
 }
@@ -628,7 +661,8 @@ static void write_state(snapshot_t *const snap, pl_writer_t *const w)
     pl_write_u8(w, (unsigned int)game->city.hideout_count);
     for (int index = 0; index < game->city.hideout_count; ++index)
     {
-        pl_write_u8(w, (game->turf.spawned[index] ? 1u : 0u) | (game->turf.alarmed[index] ? 2u : 0u));
+        pl_write_u8(w,
+                    (game->turf.spawned[index] ? 1u : 0u) | (game->turf.alarmed[index] ? 2u : 0u));
         pl_write_u8(w, (unsigned int)game->turf.alive[index]);
     }
     for (int faction = 0; faction < FACTION_COUNT; ++faction)
@@ -666,63 +700,63 @@ static void write_entity(const game_t *const game, pl_writer_t *const w, const e
     pl_write_i16(w, e->group);
     switch (e->kind)
     {
-        case ENTITY_KIND_HUMAN:
-            pl_write_u8(w, (unsigned int)e->state);
-            pl_write_u8(w, (e->on_ground ? 1u : 0u) | (e->crouching ? 2u : 0u) | (e->aiming ? 4u : 0u) |
-                        (e->sprinting ? 8u : 0u));
-            pl_write_unit(w, e->move_speed, 25.0f);
-            pl_write_signed(w, e->aim_pitch, 1.6f);
-            pl_write_unit(w, e->fall_angle, PI * 0.5f);
-            pl_write_angle(w, e->fall_yaw);
-            pl_write_unit(w, fmaxf(0.0f, e->hit_flash), 0.5f);
-            pl_write_u8(w, (unsigned int)fminf(255.0f, e->death_timer));
-            pl_write_u16(w, (unsigned int)fmaxf(0.0f, e->health));
-            pl_write_u16(w, (unsigned int)fmaxf(0.0f, e->max_health));
-            pl_write_u8(w, (unsigned int)fminf(255.0f, fmaxf(0.0f, e->armor)));
-            pl_write_u8(w, (unsigned int)e->faction);
-            pl_write_u8(w, (unsigned int)e->weapon);
-            pl_write_color(w, e->skin);
-            pl_write_color(w, e->shirt);
-            pl_write_color(w, e->pants);
-            pl_write_color(w, e->hair);
-            pl_write_u8(w, (unsigned int)e->outfit);
-            write_handle_or_none(w, game, e->vehicle);
-            pl_write_u8(w, (unsigned int)e->seat);
-            break;
-        case ENTITY_KIND_VEHICLE:
-            pl_write_u8(w, (unsigned int)e->model);
-            pl_write_color(w, e->paint);
-            pl_write_signed(w, e->steer, 1.0f);
-            pl_write_i16(w, (int)lroundf(e->forward_speed * 100.0f));
-            pl_write_i16(w, (int)lroundf(e->velocity.x * 100.0f));
-            pl_write_i16(w, (int)lroundf(e->velocity.z * 100.0f));
-            pl_write_signed(w, e->body_pitch, 0.5f);
-            pl_write_signed(w, e->body_roll, 0.5f);
-            pl_write_unit(w, fmaxf(0.0f, e->burn_timer), CAR_BURN_SECONDS);
-            pl_write_i16(w, (int)e->wreck_timer);
-            pl_write_u16(w, (unsigned int)fmaxf(0.0f, e->health));
-            pl_write_u16(w, (unsigned int)fmaxf(0.0f, e->max_health));
-            pl_write_unit(w, fmaxf(0.0f, e->hit_flash), 0.5f);
-            pl_write_signed(w, e->ctl_throttle, 1.0f);
-            pl_write_u8(w, (e->horn_timer > 0.0f ? 1u : 0u));
-            pl_write_u8(w, (unsigned int)e->drive_mode);
-            for (int seat = 0; seat <= MAX_SEATS; ++seat)
-            {
-                write_handle_or_none(w, game, e->occupants[seat]);
-            }
-            break;
-        case ENTITY_KIND_PICKUP:
-            pl_write_u8(w, (unsigned int)e->pickup_kind);
-            pl_write_u8(w, (unsigned int)e->pickup_weapon);
-            pl_write_u16(w, (unsigned int)e->pickup_amount);
-            pl_write_f32(w, e->lifetime);
-            break;
-        case ENTITY_KIND_PROJECTILE:
-            pl_write_f32(w, e->spin);
-            pl_write_f32(w, e->fuse);
-            break;
-        default:
-            break;
+    case ENTITY_KIND_HUMAN:
+        pl_write_u8(w, (unsigned int)e->state);
+        pl_write_u8(w, (e->on_ground ? 1u : 0u) | (e->crouching ? 2u : 0u) | (e->aiming ? 4u : 0u) |
+                           (e->sprinting ? 8u : 0u));
+        pl_write_unit(w, e->move_speed, 25.0f);
+        pl_write_signed(w, e->aim_pitch, 1.6f);
+        pl_write_unit(w, e->fall_angle, PI * 0.5f);
+        pl_write_angle(w, e->fall_yaw);
+        pl_write_unit(w, fmaxf(0.0f, e->hit_flash), 0.5f);
+        pl_write_u8(w, (unsigned int)fminf(255.0f, e->death_timer));
+        pl_write_u16(w, (unsigned int)fmaxf(0.0f, e->health));
+        pl_write_u16(w, (unsigned int)fmaxf(0.0f, e->max_health));
+        pl_write_u8(w, (unsigned int)fminf(255.0f, fmaxf(0.0f, e->armor)));
+        pl_write_u8(w, (unsigned int)e->faction);
+        pl_write_u8(w, (unsigned int)e->weapon);
+        pl_write_color(w, e->skin);
+        pl_write_color(w, e->shirt);
+        pl_write_color(w, e->pants);
+        pl_write_color(w, e->hair);
+        pl_write_u8(w, (unsigned int)e->outfit);
+        write_handle_or_none(w, game, e->vehicle);
+        pl_write_u8(w, (unsigned int)e->seat);
+        break;
+    case ENTITY_KIND_VEHICLE:
+        pl_write_u8(w, (unsigned int)e->model);
+        pl_write_color(w, e->paint);
+        pl_write_signed(w, e->steer, 1.0f);
+        pl_write_i16(w, (int)lroundf(e->forward_speed * 100.0f));
+        pl_write_i16(w, (int)lroundf(e->velocity.x * 100.0f));
+        pl_write_i16(w, (int)lroundf(e->velocity.z * 100.0f));
+        pl_write_signed(w, e->body_pitch, 0.5f);
+        pl_write_signed(w, e->body_roll, 0.5f);
+        pl_write_unit(w, fmaxf(0.0f, e->burn_timer), CAR_BURN_SECONDS);
+        pl_write_i16(w, (int)e->wreck_timer);
+        pl_write_u16(w, (unsigned int)fmaxf(0.0f, e->health));
+        pl_write_u16(w, (unsigned int)fmaxf(0.0f, e->max_health));
+        pl_write_unit(w, fmaxf(0.0f, e->hit_flash), 0.5f);
+        pl_write_signed(w, e->ctl_throttle, 1.0f);
+        pl_write_u8(w, (e->horn_timer > 0.0f ? 1u : 0u));
+        pl_write_u8(w, (unsigned int)e->drive_mode);
+        for (int seat = 0; seat <= MAX_SEATS; ++seat)
+        {
+            write_handle_or_none(w, game, e->occupants[seat]);
+        }
+        break;
+    case ENTITY_KIND_PICKUP:
+        pl_write_u8(w, (unsigned int)e->pickup_kind);
+        pl_write_u8(w, (unsigned int)e->pickup_weapon);
+        pl_write_u16(w, (unsigned int)e->pickup_amount);
+        pl_write_f32(w, e->lifetime);
+        break;
+    case ENTITY_KIND_PROJECTILE:
+        pl_write_f32(w, e->spin);
+        pl_write_f32(w, e->fuse);
+        break;
+    default:
+        break;
     }
 }
 
@@ -749,7 +783,8 @@ static bool relevant(const entity_t *const e, const Vector3 center, const game_t
     }
     /* The crew, story targets and the cars the crew sits in go everywhere. */
     if ((e->flags & (ENTITY_FLAG_PLAYER | ENTITY_FLAG_BOSS)) != 0u ||
-        ((e->flags & ENTITY_FLAG_MISSION) != 0u && e->group == game->mission.group && game->mission.group != 0))
+        ((e->flags & ENTITY_FLAG_MISSION) != 0u && e->group == game->mission.group &&
+         game->mission.group != 0))
     {
         return true;
     }
@@ -782,14 +817,16 @@ static bool relevant(const entity_t *const e, const Vector3 center, const game_t
 static void host_send_snapshot(game_t *const game, net_client_t *const client)
 {
     net_state_t *const net = &game->net;
-    static snapshot_t snap;   /* ~1.3 KB, reused */
+    static snapshot_t snap; /* ~1.3 KB, reused */
     snap.game = game;
     snap.client = client;
     snapshot_begin(&snap);
 
     unsigned char scratch[NET_MAX_PACKET];
     pl_writer_t chunk;
-#define CHUNK_START() (chunk.data = scratch, chunk.size = 0, chunk.capacity = NET_MAX_PACKET - 16, chunk.overflow = false)
+#define CHUNK_START()                                                                              \
+    (chunk.data = scratch, chunk.size = 0, chunk.capacity = NET_MAX_PACKET - 16,                   \
+     chunk.overflow = false)
 
     CHUNK_START();
     write_state(&snap, &chunk);
@@ -823,7 +860,7 @@ static void host_send_snapshot(game_t *const game, net_client_t *const client)
         if (listed == 0)
         {
             pl_write_u8(&chunk, CHUNK_DESTROY);
-            pl_write_u8(&chunk, 0u);   /* count, patched below */
+            pl_write_u8(&chunk, 0u); /* count, patched below */
         }
         pl_write_u16(&chunk, d->index);
         pl_write_u16(&chunk, d->generation);
@@ -1023,9 +1060,21 @@ static void read_state(game_t *const game, pl_reader_t *const r, const bool newe
     }
 
     const bool has_loadout = pl_read_u8(r) != 0u;
-    bool owned[WEAPON_COUNT] = { false };
-    int mag[WEAPON_COUNT] = { 0 };
-    int reserve[WEAPON_COUNT] = { 0 };
+    bool owned[WEAPON_COUNT] =
+    {
+        false
+    }
+    ;
+    int mag[WEAPON_COUNT] =
+    {
+        0
+    }
+    ;
+    int reserve[WEAPON_COUNT] =
+    {
+        0
+    }
+    ;
     float reload_timer = 0.0f;
     float spread = 0.0f;
     float armor = 0.0f;
@@ -1114,7 +1163,8 @@ static void read_entity(game_t *const game, pl_reader_t *const r, const bool new
     const Vector3 position = r_pos(r);
     const float yaw = r_angle(r);
     const int group = pl_read_i16(r);
-    if (index < 0 || index >= MAX_SIM_ENTITIES || kind <= ENTITY_KIND_NONE || kind >= ENTITY_KIND_PARTICLE)
+    if (index < 0 || index >= MAX_SIM_ENTITIES || kind <= ENTITY_KIND_NONE ||
+        kind >= ENTITY_KIND_PARTICLE)
     {
         r->overflow = true;
         return;
@@ -1152,71 +1202,71 @@ static void read_entity(game_t *const game, pl_reader_t *const r, const bool new
 
     switch (kind)
     {
-        case ENTITY_KIND_HUMAN:
+    case ENTITY_KIND_HUMAN:
+    {
+        e->state = (human_state_t)pl_read_u8(r);
+        const unsigned int bits = pl_read_u8(r);
+        e->on_ground = (bits & 1u) != 0u;
+        e->crouching = (bits & 2u) != 0u;
+        e->aiming = (bits & 4u) != 0u;
+        e->sprinting = (bits & 8u) != 0u;
+        e->ctl_crouch = e->crouching;
+        e->move_speed = pl_read_unit(r, 25.0f);
+        e->aim_pitch = pl_read_signed(r, 1.6f);
+        e->fall_angle = pl_read_unit(r, PI * 0.5f);
+        e->fall_yaw = r_angle(r);
+        const float flash = pl_read_unit(r, 0.5f);
+        e->hit_flash = flash > 0.0f ? flash : fminf(e->hit_flash, 0.0f);
+        e->death_timer = (float)pl_read_u8(r);
+        e->health = (float)pl_read_u16(r);
+        e->max_health = (float)pl_read_u16(r);
+        e->armor = (float)pl_read_u8(r);
+        e->faction = (faction_t)pl_read_u8(r);
+        e->weapon = (weapon_id_t)(pl_read_u8(r) % WEAPON_COUNT);
+        e->skin = pl_read_color(r);
+        e->shirt = pl_read_color(r);
+        e->pants = pl_read_color(r);
+        e->hair = pl_read_color(r);
+        e->outfit = (int)pl_read_u8(r);
+        e->vehicle = r_handle(r);
+        e->seat = (int)pl_read_u8(r);
+        e->owned[e->weapon] = true;
+        break;
+    }
+    case ENTITY_KIND_VEHICLE:
+        e->model = (vehicle_model_t)(pl_read_u8(r) % VEHICLE_COUNT);
+        e->paint = pl_read_color(r);
+        e->steer = pl_read_signed(r, 1.0f);
+        e->forward_speed = (float)pl_read_i16(r) / 100.0f;
+        e->velocity.x = (float)pl_read_i16(r) / 100.0f;
+        e->velocity.z = (float)pl_read_i16(r) / 100.0f;
+        e->body_pitch = pl_read_signed(r, 0.5f);
+        e->body_roll = pl_read_signed(r, 0.5f);
+        e->burn_timer = pl_read_unit(r, CAR_BURN_SECONDS);
+        e->wreck_timer = (float)pl_read_i16(r);
+        e->health = (float)pl_read_u16(r);
+        e->max_health = (float)pl_read_u16(r);
+        e->hit_flash = fmaxf(e->hit_flash, pl_read_unit(r, 0.5f));
+        e->ctl_throttle = pl_read_signed(r, 1.0f);
+        e->horn_timer = pl_read_u8(r) != 0u ? 0.12f : 0.0f;
+        e->drive_mode = (drive_mode_t)pl_read_u8(r);
+        for (int seat = 0; seat <= MAX_SEATS; ++seat)
         {
-            e->state = (human_state_t)pl_read_u8(r);
-            const unsigned int bits = pl_read_u8(r);
-            e->on_ground = (bits & 1u) != 0u;
-            e->crouching = (bits & 2u) != 0u;
-            e->aiming = (bits & 4u) != 0u;
-            e->sprinting = (bits & 8u) != 0u;
-            e->ctl_crouch = e->crouching;
-            e->move_speed = pl_read_unit(r, 25.0f);
-            e->aim_pitch = pl_read_signed(r, 1.6f);
-            e->fall_angle = pl_read_unit(r, PI * 0.5f);
-            e->fall_yaw = r_angle(r);
-            const float flash = pl_read_unit(r, 0.5f);
-            e->hit_flash = flash > 0.0f ? flash : fminf(e->hit_flash, 0.0f);
-            e->death_timer = (float)pl_read_u8(r);
-            e->health = (float)pl_read_u16(r);
-            e->max_health = (float)pl_read_u16(r);
-            e->armor = (float)pl_read_u8(r);
-            e->faction = (faction_t)pl_read_u8(r);
-            e->weapon = (weapon_id_t)(pl_read_u8(r) % WEAPON_COUNT);
-            e->skin = pl_read_color(r);
-            e->shirt = pl_read_color(r);
-            e->pants = pl_read_color(r);
-            e->hair = pl_read_color(r);
-            e->outfit = (int)pl_read_u8(r);
-            e->vehicle = r_handle(r);
-            e->seat = (int)pl_read_u8(r);
-            e->owned[e->weapon] = true;
-            break;
+            e->occupants[seat] = r_handle(r);
         }
-        case ENTITY_KIND_VEHICLE:
-            e->model = (vehicle_model_t)(pl_read_u8(r) % VEHICLE_COUNT);
-            e->paint = pl_read_color(r);
-            e->steer = pl_read_signed(r, 1.0f);
-            e->forward_speed = (float)pl_read_i16(r) / 100.0f;
-            e->velocity.x = (float)pl_read_i16(r) / 100.0f;
-            e->velocity.z = (float)pl_read_i16(r) / 100.0f;
-            e->body_pitch = pl_read_signed(r, 0.5f);
-            e->body_roll = pl_read_signed(r, 0.5f);
-            e->burn_timer = pl_read_unit(r, CAR_BURN_SECONDS);
-            e->wreck_timer = (float)pl_read_i16(r);
-            e->health = (float)pl_read_u16(r);
-            e->max_health = (float)pl_read_u16(r);
-            e->hit_flash = fmaxf(e->hit_flash, pl_read_unit(r, 0.5f));
-            e->ctl_throttle = pl_read_signed(r, 1.0f);
-            e->horn_timer = pl_read_u8(r) != 0u ? 0.12f : 0.0f;
-            e->drive_mode = (drive_mode_t)pl_read_u8(r);
-            for (int seat = 0; seat <= MAX_SEATS; ++seat)
-            {
-                e->occupants[seat] = r_handle(r);
-            }
-            break;
-        case ENTITY_KIND_PICKUP:
-            e->pickup_kind = (pickup_kind_t)pl_read_u8(r);
-            e->pickup_weapon = (weapon_id_t)(pl_read_u8(r) % WEAPON_COUNT);
-            e->pickup_amount = (int)pl_read_u16(r);
-            e->lifetime = pl_read_f32(r);
-            break;
-        case ENTITY_KIND_PROJECTILE:
-            e->spin = pl_read_f32(r);
-            e->fuse = pl_read_f32(r);
-            break;
-        default:
-            break;
+        break;
+    case ENTITY_KIND_PICKUP:
+        e->pickup_kind = (pickup_kind_t)pl_read_u8(r);
+        e->pickup_weapon = (weapon_id_t)(pl_read_u8(r) % WEAPON_COUNT);
+        e->pickup_amount = (int)pl_read_u16(r);
+        e->lifetime = pl_read_f32(r);
+        break;
+    case ENTITY_KIND_PROJECTILE:
+        e->spin = pl_read_f32(r);
+        e->fuse = pl_read_f32(r);
+        break;
+    default:
+        break;
     }
     if (r->overflow && newest)
     {
@@ -1248,81 +1298,81 @@ static void read_event(game_t *const game, pl_reader_t *const r)
     game->net.events_received += 1u;
     switch ((net_event_kind_t)e.kind)
     {
-        case NET_EVENT_TRACER:
-            particles_tracer(game, e.a, e.b, e.color);
-            break;
-        case NET_EVENT_MUZZLE:
+    case NET_EVENT_TRACER:
+        particles_tracer(game, e.a, e.b, e.color);
+        break;
+    case NET_EVENT_MUZZLE:
+    {
+        particles_muzzle(game, e.a, e.b);
+        /* Light up the shooter's gun and kick their arms. */
+        entity_t *best = NULL;
+        float best_distance = 1.6f * 1.6f;
+        for (int index = 0; index < MAX_SIM_ENTITIES; ++index)
         {
-            particles_muzzle(game, e.a, e.b);
-            /* Light up the shooter's gun and kick their arms. */
-            entity_t *best = NULL;
-            float best_distance = 1.6f * 1.6f;
-            for (int index = 0; index < MAX_SIM_ENTITIES; ++index)
+            entity_t *const person = &game->entities[index];
+            if (person->kind != ENTITY_KIND_HUMAN)
             {
-                entity_t *const person = &game->entities[index];
-                if (person->kind != ENTITY_KIND_HUMAN)
-                {
-                    continue;
-                }
-                const float dx = person->position.x - e.a.x;
-                const float dz = person->position.z - e.a.z;
-                if (dx * dx + dz * dz < best_distance)
-                {
-                    best_distance = dx * dx + dz * dz;
-                    best = person;
-                }
+                continue;
             }
-            if (best != NULL)
+            const float dx = person->position.x - e.a.x;
+            const float dz = person->position.z - e.a.z;
+            if (dx * dx + dz * dz < best_distance)
             {
-                best->muzzle_timer = 0.06f;
-                best->recoil = 1.0f;
-                if (best == game_player(game))
-                {
-                    camera_shake(game, weapon_def(best->weapon)->kick);
-                }
+                best_distance = dx * dx + dz * dz;
+                best = person;
             }
-            break;
         }
-        case NET_EVENT_SHELL:
-            particles_shell(game, e.a, e.b);
-            break;
-        case NET_EVENT_IMPACT:
-            particles_impact(game, e.a, e.b, e.count != 0);
-            break;
-        case NET_EVENT_SPARKS:
-            particles_sparks(game, e.a, e.b, e.count);
-            break;
-        case NET_EVENT_GLASS:
-            particles_glass(game, e.a, e.count);
-            break;
-        case NET_EVENT_EXPLOSION:
+        if (best != NULL)
         {
-            particles_explosion(game, e.a, e.value);
-            const float dx = game->camera.position.x - e.a.x;
-            const float dz = game->camera.position.z - e.a.z;
-            camera_shake(game, fmaxf(0.0f, 9.0f - sqrtf(dx * dx + dz * dz) * 0.25f));
-            break;
+            best->muzzle_timer = 0.06f;
+            best->recoil = 1.0f;
+            if (best == game_player(game))
+            {
+                camera_shake(game, weapon_def(best->weapon)->kick);
+            }
         }
-        case NET_EVENT_TEXT:
-            particles_text(game, e.a, e.text, e.color);
-            break;
-        case NET_EVENT_RING:
-            particles_ring(game, e.a, e.color, e.value);
-            break;
-        case NET_EVENT_SOUND:
-            if (e.count >= 0 && e.count < SFX_COUNT)
-            {
-                audio_play_at(game, (sfx_id_t)e.count, e.a, e.value, e.value2);
-            }
-            break;
-        case NET_EVENT_SOUND_2D:
-            if (e.count >= 0 && e.count < SFX_COUNT)
-            {
-                audio_play(game, (sfx_id_t)e.count, e.value2);
-            }
-            break;
-        default:
-            break;
+        break;
+    }
+    case NET_EVENT_SHELL:
+        particles_shell(game, e.a, e.b);
+        break;
+    case NET_EVENT_IMPACT:
+        particles_impact(game, e.a, e.b, e.count != 0);
+        break;
+    case NET_EVENT_SPARKS:
+        particles_sparks(game, e.a, e.b, e.count);
+        break;
+    case NET_EVENT_GLASS:
+        particles_glass(game, e.a, e.count);
+        break;
+    case NET_EVENT_EXPLOSION:
+    {
+        particles_explosion(game, e.a, e.value);
+        const float dx = game->camera.position.x - e.a.x;
+        const float dz = game->camera.position.z - e.a.z;
+        camera_shake(game, fmaxf(0.0f, 9.0f - sqrtf(dx * dx + dz * dz) * 0.25f));
+        break;
+    }
+    case NET_EVENT_TEXT:
+        particles_text(game, e.a, e.text, e.color);
+        break;
+    case NET_EVENT_RING:
+        particles_ring(game, e.a, e.color, e.value);
+        break;
+    case NET_EVENT_SOUND:
+        if (e.count >= 0 && e.count < SFX_COUNT)
+        {
+            audio_play_at(game, (sfx_id_t)e.count, e.a, e.value, e.value2);
+        }
+        break;
+    case NET_EVENT_SOUND_2D:
+        if (e.count >= 0 && e.count < SFX_COUNT)
+        {
+            audio_play(game, (sfx_id_t)e.count, e.value2);
+        }
+        break;
+    default:
+        break;
     }
 }
 
@@ -1335,63 +1385,67 @@ static void read_message(game_t *const game, pl_reader_t *const r)
     const unsigned char *const data = pl_read_take(r, length);
     if (data == NULL || !pl_reliable_accept(&net->inbox, id))
     {
-        return;   /* seen already, or one before it is missing: it comes again */
+        return; /* seen already, or one before it is missing: it comes again */
     }
     net->messages_received += 1u;
-    pl_reader_t m = { data, length, 0, false };
+    pl_reader_t m =
+    {
+        data, length, 0, false
+    }
+    ;
     char text[NET_MESSAGE_BYTES + 1];
     switch ((net_message_kind_t)kind)
     {
-        case NET_MESSAGE_NOTICE:
-        {
-            const Color color = pl_read_color(&m);
-            pl_read_string(&m, text, sizeof(text));
-            hud_notify(game, text, color);
-            break;
-        }
-        case NET_MESSAGE_BANNER:
-        {
-            const Color color = pl_read_color(&m);
-            char title[64];
-            pl_read_string(&m, title, sizeof(title));
-            pl_read_string(&m, text, sizeof(text));
-            hud_banner(game, title, text, color);
-            break;
-        }
-        case NET_MESSAGE_SUBTITLE:
-        {
-            const float seconds = pl_read_f32(&m);
-            pl_read_string(&m, text, sizeof(text));
-            hud_subtitle(game, text, seconds);
-            break;
-        }
-        case NET_MESSAGE_HIT_MARKER:
-        {
-            const bool kill = pl_read_u8(&m) != 0u;
-            const bool head = pl_read_u8(&m) != 0u;
-            hud_hit_marker(game, kill, head);
-            break;
-        }
-        case NET_MESSAGE_DAMAGE:
-        {
-            const Vector3 from = pl_read_vec3(&m);
-            const float shake = pl_read_f32(&m);
-            hud_damage_from(game, from);
-            camera_shake(game, shake);
-            break;
-        }
-        case NET_MESSAGE_SHAKE:
-            camera_shake(game, pl_read_f32(&m));
-            break;
-        case NET_MESSAGE_ENDING:
-            game->ending_timer = 0.001f;
-            break;
-        case NET_MESSAGE_RESPAWNED:
-            /* The new body arrives with the next STATE; read_state snaps
-             * the camera when the handle changes. */
-            break;
-        default:
-            break;
+    case NET_MESSAGE_NOTICE:
+    {
+        const Color color = pl_read_color(&m);
+        pl_read_string(&m, text, sizeof(text));
+        hud_notify(game, text, color);
+        break;
+    }
+    case NET_MESSAGE_BANNER:
+    {
+        const Color color = pl_read_color(&m);
+        char title[64];
+        pl_read_string(&m, title, sizeof(title));
+        pl_read_string(&m, text, sizeof(text));
+        hud_banner(game, title, text, color);
+        break;
+    }
+    case NET_MESSAGE_SUBTITLE:
+    {
+        const float seconds = pl_read_f32(&m);
+        pl_read_string(&m, text, sizeof(text));
+        hud_subtitle(game, text, seconds);
+        break;
+    }
+    case NET_MESSAGE_HIT_MARKER:
+    {
+        const bool kill = pl_read_u8(&m) != 0u;
+        const bool head = pl_read_u8(&m) != 0u;
+        hud_hit_marker(game, kill, head);
+        break;
+    }
+    case NET_MESSAGE_DAMAGE:
+    {
+        const Vector3 from = pl_read_vec3(&m);
+        const float shake = pl_read_f32(&m);
+        hud_damage_from(game, from);
+        camera_shake(game, shake);
+        break;
+    }
+    case NET_MESSAGE_SHAKE:
+        camera_shake(game, pl_read_f32(&m));
+        break;
+    case NET_MESSAGE_ENDING:
+        game->ending_timer = 0.001f;
+        break;
+    case NET_MESSAGE_RESPAWNED:
+        /* The new body arrives with the next STATE; read_state snaps
+         * the camera when the handle changes. */
+        break;
+    default:
+        break;
     }
 }
 
@@ -1408,7 +1462,7 @@ static void client_snapshot(game_t *const game, pl_reader_t *const r)
     }
     else if (tick < net->last_tick)
     {
-        newest = false;   /* late: keep its effects and messages only */
+        newest = false; /* late: keep its effects and messages only */
     }
 
     while (!r->overflow && r->at < r->size)
@@ -1416,37 +1470,38 @@ static void client_snapshot(game_t *const game, pl_reader_t *const r)
         const chunk_type_t chunk = (chunk_type_t)pl_read_u8(r);
         switch (chunk)
         {
-            case CHUNK_END:
-                return;
-            case CHUNK_STATE:
-                read_state(game, r, newest);
-                break;
-            case CHUNK_MESSAGE:
-                read_message(game, r);
-                break;
-            case CHUNK_DESTROY:
+        case CHUNK_END:
+            return;
+        case CHUNK_STATE:
+            read_state(game, r, newest);
+            break;
+        case CHUNK_MESSAGE:
+            read_message(game, r);
+            break;
+        case CHUNK_DESTROY:
+        {
+            const int count = (int)pl_read_u8(r);
+            for (int item = 0; item < count; ++item)
             {
-                const int count = (int)pl_read_u8(r);
-                for (int item = 0; item < count; ++item)
+                const int index = (int)pl_read_u16(r);
+                const unsigned int generation = pl_read_u16(r);
+                if (!r->overflow && index < MAX_SIM_ENTITIES &&
+                    game->entities[index].kind != ENTITY_KIND_NONE &&
+                    game->entities[index].generation == generation)
                 {
-                    const int index = (int)pl_read_u16(r);
-                    const unsigned int generation = pl_read_u16(r);
-                    if (!r->overflow && index < MAX_SIM_ENTITIES && game->entities[index].kind != ENTITY_KIND_NONE &&
-                        game->entities[index].generation == generation)
-                    {
-                        free_mirror(game, index);
-                    }
+                    free_mirror(game, index);
                 }
-                break;
             }
-            case CHUNK_EVENT:
-                read_event(game, r);
-                break;
-            case CHUNK_ENTITY:
-                read_entity(game, r, newest);
-                break;
-            default:
-                return;   /* garbage: drop the rest */
+            break;
+        }
+        case CHUNK_EVENT:
+            read_event(game, r);
+            break;
+        case CHUNK_ENTITY:
+            read_entity(game, r, newest);
+            break;
+        default:
+            return; /* garbage: drop the rest */
         }
     }
 }
@@ -1458,43 +1513,47 @@ static void client_packet(game_t *const game, pl_reader_t *const r)
     net->silence = 0.0f;
     switch (type)
     {
-        case PACKET_WELCOME:
-            if (!net->welcomed)
-            {
-                net->welcomed = true;
-                game->local_slot = (int)pl_read_u8(r) % MAX_PLAYERS;
-                snprintf(net->status, sizeof(net->status), "Joined. Waiting for the world ...");
-            }
-            break;
-        case PACKET_REJECT:
+    case PACKET_WELCOME:
+        if (!net->welcomed)
         {
-            char reason[96];
-            pl_read_string(r, reason, sizeof(reason));
-            netgame_stop(game, reason);
+            net->welcomed = true;
+            game->local_slot = (int)pl_read_u8(r) % MAX_PLAYERS;
+            snprintf(net->status, sizeof(net->status), "Joined. Waiting for the world ...");
+        }
+        break;
+    case PACKET_REJECT:
+    {
+        char reason[96];
+        pl_read_string(r, reason, sizeof(reason));
+        netgame_stop(game, reason);
+        break;
+    }
+    case PACKET_SNAPSHOT:
+        if (!net->welcomed)
+        {
             break;
         }
-        case PACKET_SNAPSHOT:
-            if (!net->welcomed)
-            {
-                break;
-            }
-            client_snapshot(game, r);
-            if (!net->has_snapshot && game_player(game) != NULL)
-            {
-                /* First full view of the world: in we go. */
-                net->has_snapshot = true;
-                net->status[0] = '\0';
-                game_set_screen(game, GAME_SCREEN_PLAYING);
-                camera_snap(game);
-                hud_notify(game, "Joined the crew. Ines is at the Lantern Diner (yellow marker).",
-                           CLITERAL(Color){ 140, 220, 255, 255 });
-            }
-            break;
-        case PACKET_BYE:
-            netgame_stop(game, "The host ended the game");
-            break;
-        default:
-            break;
+        client_snapshot(game, r);
+        if (!net->has_snapshot && game_player(game) != NULL)
+        {
+            /* First full view of the world: in we go. */
+            net->has_snapshot = true;
+            net->status[0] = '\0';
+            game_set_screen(game, GAME_SCREEN_PLAYING);
+            camera_snap(game);
+            hud_notify(game, "Joined the crew. Ines is at the Lantern Diner (yellow marker).",
+                       CLITERAL(Color)
+                       {
+                           140, 220, 255, 255
+                       }
+                       );
+        }
+        break;
+    case PACKET_BYE:
+        netgame_stop(game, "The host ended the game");
+        break;
+    default:
+        break;
     }
 }
 
@@ -1530,7 +1589,11 @@ void netgame_receive(game_t *const game, const float frame_seconds)
         }
         net->bytes_received += (unsigned int)size;
         net->rate_received_count += (unsigned int)size;
-        pl_reader_t r = { buffer, size, 0, false };
+        pl_reader_t r =
+        {
+            buffer, size, 0, false
+        }
+        ;
         if (size < 5 || pl_read_u32(&r) != NET_MAGIC)
         {
             continue;
@@ -1587,8 +1650,9 @@ void netgame_receive(game_t *const game, const float frame_seconds)
             }
             if (net->connect_timer > CONNECT_SECONDS)
             {
-                netgame_stop(game, "No answer from the host. Check the address, and that the host's "
-                                   "firewall lets UDP through.");
+                netgame_stop(game,
+                             "No answer from the host. Check the address, and that the host's "
+                             "firewall lets UDP through.");
             }
         }
         else
@@ -1614,7 +1678,8 @@ static void gather_presses(game_t *const game)
 {
     net_state_t *const net = &game->net;
     input_state_t *const input = &game->input;
-    const bool live = game->screen == GAME_SCREEN_PLAYING && !game->paused && game->ending_timer <= 0.0f;
+    const bool live =
+        game->screen == GAME_SCREEN_PLAYING && !game->paused && game->ending_timer <= 0.0f;
     if (!live)
     {
         return;
@@ -1657,7 +1722,8 @@ void netgame_client_step(game_t *const game, const float dt)
         {
             if (game->last_district != DISTRICT_COUNT)
             {
-                snprintf(game->hud.district_text, sizeof(game->hud.district_text), "%s", district_name(district));
+                snprintf(game->hud.district_text, sizeof(game->hud.district_text), "%s",
+                         district_name(district));
                 game->hud.district_timer = 3.0f;
             }
             game->last_district = district;
@@ -1672,27 +1738,27 @@ void netgame_client_step(game_t *const game, const float dt)
         entity_t *const e = &game->entities[index];
         switch (e->kind)
         {
-            case ENTITY_KIND_HUMAN:
-                e->anim_phase += e->move_speed * dt * 2.4f;
-                e->muzzle_timer -= dt;
-                e->recoil = fmaxf(0.0f, e->recoil - dt * 8.0f);
-                e->hit_flash -= dt;
-                break;
-            case ENTITY_KIND_VEHICLE:
-                e->wheel_spin += e->forward_speed * dt / 0.34f;
-                e->siren_phase += dt;
-                e->hit_flash -= dt;
-                vehicle_effects(game, e);
-                break;
-            case ENTITY_KIND_PICKUP:
-                e->angle += dt * 2.0f;
-                e->age += dt;
-                break;
-            case ENTITY_KIND_PROJECTILE:
-                e->angle += e->spin * dt;
-                break;
-            default:
-                break;
+        case ENTITY_KIND_HUMAN:
+            e->anim_phase += e->move_speed * dt * 2.4f;
+            e->muzzle_timer -= dt;
+            e->recoil = fmaxf(0.0f, e->recoil - dt * 8.0f);
+            e->hit_flash -= dt;
+            break;
+        case ENTITY_KIND_VEHICLE:
+            e->wheel_spin += e->forward_speed * dt / 0.34f;
+            e->siren_phase += dt;
+            e->hit_flash -= dt;
+            vehicle_effects(game, e);
+            break;
+        case ENTITY_KIND_PICKUP:
+            e->angle += dt * 2.0f;
+            e->age += dt;
+            break;
+        case ENTITY_KIND_PROJECTILE:
+            e->angle += e->spin * dt;
+            break;
+        default:
+            break;
         }
     }
 }
@@ -1775,7 +1841,7 @@ void netgame_entity_freed(game_t *const game, const int index, const unsigned in
     net_destroyed_t *const d = &net->destroyed[net->destroyed_next];
     d->index = (unsigned short)index;
     d->generation = (unsigned short)(generation & 0xFFFFu);
-    d->tick = net->tick + 1u;   /* the snapshot this lands in */
+    d->tick = net->tick + 1u; /* the snapshot this lands in */
     net->destroyed_next = (net->destroyed_next + 1) % NET_DESTROY_HISTORY;
 }
 
@@ -1802,7 +1868,11 @@ void netgame_send_message(game_t *const game, const int slot, const net_message_
 static int pack_text(unsigned char *const out, const Color color, const char *const first,
                      const char *const second)
 {
-    pl_writer_t w = { out, 0, NET_MESSAGE_BYTES, false };
+    pl_writer_t w =
+    {
+        out, 0, NET_MESSAGE_BYTES, false
+    }
+    ;
     pl_write_color(&w, color);
     w_string(&w, first);
     if (second != NULL)
@@ -1830,13 +1900,18 @@ void netgame_broadcast_banner(game_t *const game, const char *const title, const
 void netgame_broadcast_subtitle(game_t *const game, const char *const text, const float seconds)
 {
     unsigned char data[NET_MESSAGE_BYTES];
-    pl_writer_t w = { data, 0, NET_MESSAGE_BYTES, false };
+    pl_writer_t w =
+    {
+        data, 0, NET_MESSAGE_BYTES, false
+    }
+    ;
     pl_write_f32(&w, seconds);
     w_string(&w, text);
     netgame_send_message(game, -1, NET_MESSAGE_SUBTITLE, data, w.overflow ? 0 : w.size);
 }
 
-void netgame_hit_marker(game_t *const game, const entity_t *const shooter, const bool kill, const bool headshot)
+void netgame_hit_marker(game_t *const game, const entity_t *const shooter, const bool kill,
+                        const bool headshot)
 {
     const int slot = game_slot_of(game, shooter);
     if (slot < 0)
@@ -1848,11 +1923,17 @@ void netgame_hit_marker(game_t *const game, const entity_t *const shooter, const
         hud_hit_marker(game, kill, headshot);
         return;
     }
-    const unsigned char data[2] = { (unsigned char)(kill ? 1u : 0u), (unsigned char)(headshot ? 1u : 0u) };
+    const unsigned char data[2] =
+    {
+        (unsigned char)(kill ? 1u : 0u),
+                                    (unsigned char)(headshot ? 1u : 0u)
+                                    }
+                                    ;
     netgame_send_message(game, slot, NET_MESSAGE_HIT_MARKER, data, 2);
 }
 
-void netgame_player_hurt(game_t *const game, const entity_t *const victim, const Vector3 from, const float shake)
+void netgame_player_hurt(game_t *const game, const entity_t *const victim, const Vector3 from,
+                         const float shake)
 {
     const int slot = game_slot_of(game, victim);
     if (slot < 0)
@@ -1866,7 +1947,11 @@ void netgame_player_hurt(game_t *const game, const entity_t *const victim, const
         return;
     }
     unsigned char data[16];
-    pl_writer_t w = { data, 0, (int)sizeof(data), false };
+    pl_writer_t w =
+    {
+        data, 0, (int)sizeof(data), false
+    }
+    ;
     pl_write_vec3(&w, from);
     pl_write_f32(&w, shake);
     netgame_send_message(game, slot, NET_MESSAGE_DAMAGE, data, w.size);

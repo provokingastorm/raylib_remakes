@@ -22,8 +22,8 @@
 
 #include "entity.h"
 
-#define AUDIO_VOICES_PER_SOUND  4
-#define AUDIO_ENGINE_VOICES     3
+#define AUDIO_VOICES_PER_SOUND 4
+#define AUDIO_ENGINE_VOICES 3
 
 typedef enum sfx_id_e
 {
@@ -51,7 +51,8 @@ typedef enum sfx_id_e
     SFX_MENU_BACK,
     SFX_FANFARE,
     SFX_COUNT
-} sfx_id_t;
+}
+sfx_id_t;
 
 typedef enum music_id_e
 {
@@ -61,36 +62,39 @@ typedef enum music_id_e
     MUSIC_PINES,
     MUSIC_SALT,
     MUSIC_COUNT
-} music_id_t;
+}
+music_id_t;
 
 /* One engine voice's state (phase and smoothed parameters). */
 typedef struct engine_voice_s
 {
     float phase;
     float sub_phase;
-    float frequency;          /* smoothed, Hz                                */
-    float volume;             /* smoothed                                    */
+    float frequency; /* smoothed, Hz                                */
+    float volume;    /* smoothed                                    */
     float target_frequency;
     float target_volume;
-    float roughness;          /* 0..1 extra noise (stalled, rough ground)    */
+    float roughness; /* 0..1 extra noise (stalled, rough ground)    */
     float filter;
-} engine_voice_t;
+}
+engine_voice_t;
 
 typedef struct audio_state_s
 {
-    bool           ready;                 /* audio device opened             */
-    Sound          sounds[SFX_COUNT];
-    Sound          voices[SFX_COUNT][AUDIO_VOICES_PER_SOUND];
-    int            next_voice[SFX_COUNT];
-    Sound          music[MUSIC_COUNT];
-    music_id_t     current_music;
-    float          music_volume;
-    float          sfx_volume;
-    AudioStream    engine_stream;
-    bool           engine_ready;
+    bool ready; /* audio device opened             */
+    Sound sounds[SFX_COUNT];
+    Sound voices[SFX_COUNT][AUDIO_VOICES_PER_SOUND];
+    int next_voice[SFX_COUNT];
+    Sound music[MUSIC_COUNT];
+    music_id_t current_music;
+    float music_volume;
+    float sfx_volume;
+    AudioStream engine_stream;
+    bool engine_ready;
     engine_voice_t engines[AUDIO_ENGINE_VOICES];
-    float          engine_master;         /* fades engines in and out        */
-} audio_state_t;
+    float engine_master; /* fades engines in and out        */
+}
+audio_state_t;
 
 void audio_init(game_t *game);
 void audio_shutdown(game_t *game);

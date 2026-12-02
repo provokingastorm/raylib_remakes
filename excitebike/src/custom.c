@@ -12,14 +12,18 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define FILE_MAGIC           "roostertail-track"
-#define FILE_VERSION         1
-#define LINE_LENGTH          (MAX_TRACK_CELLS + 64)
-#define EXPORT_MIN_BLOCK     16      /* blocks in the export run 16..64 cells */
-#define EXPORT_MAX_BLOCK     64
-#define EXPORT_QUIET_RADIUS  3       /* flat, clear cells each side of a split */
+#define FILE_MAGIC "roostertail-track"
+#define FILE_VERSION 1
+#define LINE_LENGTH (MAX_TRACK_CELLS + 64)
+#define EXPORT_MIN_BLOCK 16 /* blocks in the export run 16..64 cells */
+#define EXPORT_MAX_BLOCK 64
+#define EXPORT_QUIET_RADIUS 3 /* flat, clear cells each side of a split */
 
-static const char *const lane_keys[LANE_COUNT] = { "far", "middle", "near" };
+static const char *const lane_keys[LANE_COUNT] =
+{
+    "far", "middle", "near"
+}
+;
 
 /* ========================================================================== */
 /* Glyphs                                                                     */
@@ -35,11 +39,16 @@ char custom_surface_glyph(const int surface)
 {
     switch (surface)
     {
-        case SURFACE_MUD:   return 'm';
-        case SURFACE_ROUGH: return 'r';
-        case SURFACE_WATER: return 'w';
-        case SURFACE_BALE:  return 'b';
-        default:            return '.';
+    case SURFACE_MUD:
+        return 'm';
+    case SURFACE_ROUGH:
+        return 'r';
+    case SURFACE_WATER:
+        return 'w';
+    case SURFACE_BALE:
+        return 'b';
+    default:
+        return '.';
     }
 }
 
@@ -60,12 +69,18 @@ static int surface_from_glyph(const char glyph)
 {
     switch (glyph)
     {
-        case '.': return SURFACE_DIRT;
-        case 'm': return SURFACE_MUD;
-        case 'r': return SURFACE_ROUGH;
-        case 'w': return SURFACE_WATER;
-        case 'b': return SURFACE_BALE;
-        default:  return -1;
+    case '.':
+        return SURFACE_DIRT;
+    case 'm':
+        return SURFACE_MUD;
+    case 'r':
+        return SURFACE_ROUGH;
+    case 'w':
+        return SURFACE_WATER;
+    case 'b':
+        return SURFACE_BALE;
+    default:
+        return -1;
     }
 }
 
@@ -95,7 +110,8 @@ void custom_from_builtin(custom_track_t *const track, const int track_index)
     for (int cell = 0; cell < loaded.cell_count; ++cell)
     {
         const int units = (int)(loaded.heights[cell] / HEIGHT_UNIT + 0.5f);
-        track->heights[cell] = (unsigned char)(units > CUSTOM_MAX_HEIGHT ? CUSTOM_MAX_HEIGHT : units);
+        track->heights[cell] =
+            (unsigned char)(units > CUSTOM_MAX_HEIGHT ? CUSTOM_MAX_HEIGHT : units);
         for (int lane = 0; lane < LANE_COUNT; ++lane)
         {
             track->surfaces[lane][cell] = loaded.surfaces[lane][cell];
@@ -275,7 +291,8 @@ bool custom_load(custom_track_t *const track, const int slot, char *const error,
         const int length = (int)strlen(lanes[lane]);
         for (int cell = 0; cell < track->cell_count; ++cell)
         {
-            const int surface = cell < length ? surface_from_glyph(lanes[lane][cell]) : SURFACE_DIRT;
+            const int surface =
+                cell < length ? surface_from_glyph(lanes[lane][cell]) : SURFACE_DIRT;
             track->surfaces[lane][cell] = (unsigned char)(surface > 0 ? surface : SURFACE_DIRT);
         }
     }
@@ -371,8 +388,8 @@ static int export_block_length(const custom_track_t *const track, const int firs
         return left;
     }
     /* Leave at least a short block behind, never a stub. */
-    const int longest = left - EXPORT_MIN_BLOCK < EXPORT_MAX_BLOCK ? left - EXPORT_MIN_BLOCK
-                                                                  : EXPORT_MAX_BLOCK;
+    const int longest =
+        left - EXPORT_MIN_BLOCK < EXPORT_MAX_BLOCK ? left - EXPORT_MIN_BLOCK : EXPORT_MAX_BLOCK;
     for (int pass = 0; pass < 3; ++pass)
     {
         for (int length = longest; length >= EXPORT_MIN_BLOCK; --length)

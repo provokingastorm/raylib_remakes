@@ -21,8 +21,8 @@
 #include "screens.h"
 #include "stages.h"
 
-#define MAX_FRAME_SECONDS     0.25f
-#define SHAKE_DECAY           10.0f
+#define MAX_FRAME_SECONDS 0.25f
+#define SHAKE_DECAY 10.0f
 
 /* ========================================================================== */
 /* Flow                                                                       */
@@ -34,8 +34,7 @@ void game_set_screen(game_t *const game, const game_screen_t screen)
     game->screen_time = 0.0f;
     game->paused = false;
     input_flush(game);
-    if (screen == GAME_SCREEN_TITLE || screen == GAME_SCREEN_SELECT ||
-        screen == GAME_SCREEN_ENDING)
+    if (screen == GAME_SCREEN_TITLE || screen == GAME_SCREEN_SELECT || screen == GAME_SCREEN_ENDING)
     {
         audio_play_music(game, MUSIC_TITLE);
     }
@@ -92,8 +91,8 @@ static void finish_stage(game_t *const game)
     report->charm_total = level->charm_total;
     report->deaths = level->deaths;
     report->par_beaten = level->clear_time <= stage->par_seconds;
-    report->new_best = save_record_clear(&game->save, level->stage_index, level->clear_time,
-                                         level->charms_taken);
+    report->new_best =
+        save_record_clear(&game->save, level->stage_index, level->clear_time, level->charms_taken);
     report->best_time = game->save.stages[level->stage_index].best_time;
     game->clear_selection = 0;
     audio_play(game, SFX_CLEAR, 0.0f);
@@ -148,34 +147,34 @@ static void step(game_t *const game, const float delta_seconds)
 
     switch (game->screen)
     {
-        case GAME_SCREEN_TITLE:
-            screens_update_title(game, delta_seconds);
-            break;
-        case GAME_SCREEN_SELECT:
-            screens_update_select(game, delta_seconds);
-            break;
-        case GAME_SCREEN_PLAYING:
-            if (game->paused)
-            {
-                screens_update_pause(game);
-            }
-            else
-            {
-                step_playing(game, delta_seconds);
-            }
-            break;
-        case GAME_SCREEN_CLEAR:
-            /* The courtyard keeps glowing behind the card. */
-            level_update(game, delta_seconds);
-            particles_update(game, delta_seconds);
-            entity_flush_destroyed(game);
-            screens_update_clear(game, delta_seconds);
-            break;
-        case GAME_SCREEN_ENDING:
-            screens_update_ending(game, delta_seconds);
-            break;
-        default:
-            break;
+    case GAME_SCREEN_TITLE:
+        screens_update_title(game, delta_seconds);
+        break;
+    case GAME_SCREEN_SELECT:
+        screens_update_select(game, delta_seconds);
+        break;
+    case GAME_SCREEN_PLAYING:
+        if (game->paused)
+        {
+            screens_update_pause(game);
+        }
+        else
+        {
+            step_playing(game, delta_seconds);
+        }
+        break;
+    case GAME_SCREEN_CLEAR:
+        /* The courtyard keeps glowing behind the card. */
+        level_update(game, delta_seconds);
+        particles_update(game, delta_seconds);
+        entity_flush_destroyed(game);
+        screens_update_clear(game, delta_seconds);
+        break;
+    case GAME_SCREEN_ENDING:
+        screens_update_ending(game, delta_seconds);
+        break;
+    default:
+        break;
     }
 }
 
@@ -198,30 +197,30 @@ static void draw(game_t *const game)
     ClearBackground(BLACK);
     switch (game->screen)
     {
-        case GAME_SCREEN_TITLE:
-            screens_draw_title(game);
-            break;
-        case GAME_SCREEN_SELECT:
-            screens_draw_select(game);
-            break;
-        case GAME_SCREEN_PLAYING:
-            render_world(game);
-            hud_draw(game);
-            if (game->paused)
-            {
-                screens_draw_pause(game);
-            }
-            break;
-        case GAME_SCREEN_CLEAR:
-            render_world(game);
-            hud_draw(game);
-            screens_draw_clear(game);
-            break;
-        case GAME_SCREEN_ENDING:
-            screens_draw_ending(game);
-            break;
-        default:
-            break;
+    case GAME_SCREEN_TITLE:
+        screens_draw_title(game);
+        break;
+    case GAME_SCREEN_SELECT:
+        screens_draw_select(game);
+        break;
+    case GAME_SCREEN_PLAYING:
+        render_world(game);
+        hud_draw(game);
+        if (game->paused)
+        {
+            screens_draw_pause(game);
+        }
+        break;
+    case GAME_SCREEN_CLEAR:
+        render_world(game);
+        hud_draw(game);
+        screens_draw_clear(game);
+        break;
+    case GAME_SCREEN_ENDING:
+        screens_draw_ending(game);
+        break;
+    default:
+        break;
     }
     EndTextureMode();
 

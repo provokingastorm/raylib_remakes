@@ -8,11 +8,11 @@
 #include <math.h>
 #include <string.h>
 
-#define PL_PACKET_UNIT_STEPS    255.0f
-#define PL_PACKET_SIGNED_STEPS  127.0f
-#define PL_PACKET_ANGLE_STEPS   65535.0f
-#define PL_PACKET_FULL_TURN     (2.0f * PI)
-#define PL_PACKET_END           0u
+#define PL_PACKET_UNIT_STEPS 255.0f
+#define PL_PACKET_SIGNED_STEPS 127.0f
+#define PL_PACKET_ANGLE_STEPS 65535.0f
+#define PL_PACKET_FULL_TURN (2.0f * PI)
+#define PL_PACKET_END 0u
 
 /* ========================================================================== */
 /* Writer                                                                     */
@@ -54,17 +54,25 @@ void pl_write_u8(pl_writer_t *const writer, const unsigned int value)
 
 void pl_write_u16(pl_writer_t *const writer, const unsigned int value)
 {
-    const unsigned char bytes[2] = { (unsigned char)(value & 0xFFu),
-                                     (unsigned char)((value >> 8) & 0xFFu) };
+    const unsigned char bytes[2] =
+    {
+        (unsigned char)(value & 0xFFu),
+                                     (unsigned char)((value >> 8) & 0xFFu)
+                                     }
+                                     ;
     pl_write_bytes(writer, bytes, 2);
 }
 
 void pl_write_u32(pl_writer_t *const writer, const unsigned int value)
 {
-    const unsigned char bytes[4] = { (unsigned char)(value & 0xFFu),
+    const unsigned char bytes[4] =
+    {
+        (unsigned char)(value & 0xFFu),
                                      (unsigned char)((value >> 8) & 0xFFu),
                                      (unsigned char)((value >> 16) & 0xFFu),
-                                     (unsigned char)((value >> 24) & 0xFFu) };
+                                     (unsigned char)((value >> 24) & 0xFFu)
+                                     }
+                                     ;
     pl_write_bytes(writer, bytes, 4);
 }
 
@@ -125,7 +133,11 @@ void pl_write_vec3_fixed(pl_writer_t *const writer, const Vector3 value, const f
 
 void pl_write_color(pl_writer_t *const writer, const Color color)
 {
-    const unsigned char bytes[4] = { color.r, color.g, color.b, color.a };
+    const unsigned char bytes[4] =
+    {
+        color.r, color.g, color.b, color.a
+    }
+    ;
     pl_write_bytes(writer, bytes, 4);
 }
 
@@ -178,8 +190,8 @@ unsigned int pl_read_u16(pl_reader_t *const reader)
 unsigned int pl_read_u32(pl_reader_t *const reader)
 {
     const unsigned char *const b = pl_read_take(reader, 4);
-    return b != NULL ? (unsigned int)b[0] | ((unsigned int)b[1] << 8) |
-                           ((unsigned int)b[2] << 16) | ((unsigned int)b[3] << 24)
+    return b != NULL ? (unsigned int)b[0] | ((unsigned int)b[1] << 8) | ((unsigned int)b[2] << 16) |
+                           ((unsigned int)b[3] << 24)
                      : 0u;
 }
 
@@ -274,15 +286,15 @@ static void start_datagram(pl_batch_t *const batch)
 void pl_batch_begin(pl_batch_t *const batch, const void *const header, const int header_size,
                     const int capacity, const pl_batch_send_fn send, void *const user)
 {
-    batch->header_size = header_size < 0 ? 0
-                         : header_size > (int)sizeof(batch->header) ? (int)sizeof(batch->header)
-                                                                    : header_size;
+    batch->header_size = header_size<0 ? 0 : header_size>(int) sizeof(batch->header)
+                             ? (int)sizeof(batch->header)
+                             : header_size;
     if (batch->header_size > 0)
     {
         memcpy(batch->header, header, (size_t)batch->header_size);
     }
-    batch->capacity = capacity > PL_PACKET_MAX_DATAGRAM || capacity <= 0 ? PL_PACKET_MAX_DATAGRAM
-                                                                          : capacity;
+    batch->capacity =
+        capacity > PL_PACKET_MAX_DATAGRAM || capacity <= 0 ? PL_PACKET_MAX_DATAGRAM : capacity;
     batch->send = send;
     batch->user = user;
     batch->datagrams = 0;
@@ -293,7 +305,7 @@ void pl_batch_flush(pl_batch_t *const batch)
 {
     if (batch->packet.size <= batch->header_size)
     {
-        return;   /* header only */
+        return; /* header only */
     }
     pl_write_u8(&batch->packet, PL_PACKET_END);
     if (!batch->packet.overflow && batch->send != NULL)
@@ -319,7 +331,7 @@ void pl_batch_add(pl_batch_t *const batch, const pl_writer_t *const chunk)
 
 int pl_batch_max_chunk(const pl_batch_t *const batch)
 {
-    return batch->capacity - batch->header_size - 1;   /* room for the end byte */
+    return batch->capacity - batch->header_size - 1; /* room for the end byte */
 }
 
 /* ========================================================================== */

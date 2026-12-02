@@ -17,8 +17,6 @@
 #define SCREEN_HEIGHT 728
 #define TARGET_FPS 60
 
-
-
 /* Field layout */
 #define FIELD_LEFT 0
 #define FIELD_RIGHT 993
@@ -31,8 +29,6 @@
 #define PITCHER_MOUND_Y 213
 #define BASE_HALF_SIZE 58
 
-
-
 /* HUD layout */
 #define HUD_LEFT_X 0
 #define HUD_RIGHT_X 748
@@ -44,8 +40,6 @@
 #define COUNT_BOX_WIDTH 140
 #define COUNT_BOX_HEIGHT 90
 
-
-
 /* Pixel-art sizing */
 #define PIXEL_UNIT 7
 #define PLAYER_SCALE 1
@@ -53,41 +47,86 @@
 #define SCORE_FONT_SIZE 29
 #define SMALL_FONT_SIZE 22
 
-
-
 /* Gameplay timing */
-#define PITCH_FLIGHT_SECONDS 4.0f//0.82f
+#define PITCH_FLIGHT_SECONDS 4.0f // 0.82f
 #define BAT_SWING_SECONDS 0.18f
 #define MESSAGE_SECONDS 1.25f
 #define BALL_RADIUS 5
 
-
-
 /* Palette */
-static const Color COLOR_FIELD = {43, 113, 2, 255};
-static const Color COLOR_FIELD_DARK = {32, 88, 2, 255};
-static const Color COLOR_DIRT = {175, 71, 16, 255};
-static const Color COLOR_DIRT_DARK = {145, 55, 12, 255};
-static const Color COLOR_LINE = {242, 242, 236, 255};
-static const Color COLOR_BLACK = {0, 0, 0, 255};
-static const Color COLOR_WHITE = {245, 245, 239, 255};
-static const Color COLOR_RED = {221, 57, 30, 255};
-static const Color COLOR_BLUE = {11, 42, 152, 255};
-static const Color COLOR_BLUE_DARK = {5, 25, 105, 255};
-static const Color COLOR_SKIN = {247, 151, 112, 255};
-static const Color COLOR_HAIR = {117, 54, 25, 255};
-static const Color COLOR_ORANGE = {217, 77, 18, 255};
-
-
+static const Color COLOR_FIELD =
+{
+    43, 113, 2, 255
+}
+;
+static const Color COLOR_FIELD_DARK =
+{
+    32, 88, 2, 255
+}
+;
+static const Color COLOR_DIRT =
+{
+    175, 71, 16, 255
+}
+;
+static const Color COLOR_DIRT_DARK =
+{
+    145, 55, 12, 255
+}
+;
+static const Color COLOR_LINE =
+{
+    242, 242, 236, 255
+}
+;
+static const Color COLOR_BLACK =
+{
+    0, 0, 0, 255
+}
+;
+static const Color COLOR_WHITE =
+{
+    245, 245, 239, 255
+}
+;
+static const Color COLOR_RED =
+{
+    221, 57, 30, 255
+}
+;
+static const Color COLOR_BLUE =
+{
+    11, 42, 152, 255
+}
+;
+static const Color COLOR_BLUE_DARK =
+{
+    5, 25, 105, 255
+}
+;
+static const Color COLOR_SKIN =
+{
+    247, 151, 112, 255
+}
+;
+static const Color COLOR_HAIR =
+{
+    117, 54, 25, 255
+}
+;
+static const Color COLOR_ORANGE =
+{
+    217, 77, 18, 255
+}
+;
 
 /* ------------------------------------------------------------------------- */
 typedef enum GameState
 {
     GAME_STATE_PITCHING,
     GAME_STATE_FIELDING
-} GameState;
-
-
+}
+GameState;
 
 typedef struct GameData
 {
@@ -110,9 +149,8 @@ typedef struct GameData
     bool pitch_in_zone;
     bool swing_hit;
     bool is_swinging;
-} GameData;
-
-
+}
+GameData;
 
 /* ------------------------------------------------------------------------- */
 static float clamp_float_value(float value, float minimum, float maximum)
@@ -128,37 +166,28 @@ static float clamp_float_value(float value, float minimum, float maximum)
     return value;
 }
 
-
-
 static float ease_in_out(float value)
 {
     value = clamp_float_value(value, 0.0f, 1.0f);
     return value * value * (3.0f - 2.0f * value);
 }
 
-
-
 static void draw_pixel_rect(int x, int y, int width, int height, Color color)
 {
     DrawRectangle(x, y, width, height, color);
 }
-
-
 
 static void draw_pixel_text(const char *text, int x, int y, int font_size, Color color)
 {
     DrawText(text, x, y, font_size, color);
 }
 
-
-
-static void draw_centered_pixel_text(const char *text, int panel_x, int panel_width, int y, int font_size, Color color)
+static void draw_centered_pixel_text(const char *text, int panel_x, int panel_width, int y,
+                                     int font_size, Color color)
 {
     int text_width = MeasureText(text, font_size);
     draw_pixel_text(text, panel_x + (panel_width - text_width) / 2, y, font_size, color);
 }
-
-
 
 /* -------------------------------------------------------------------------
    Field and bases
@@ -176,12 +205,38 @@ static void draw_baseball_field(void)
     DrawRectangle(FIELD_RIGHT - 14, 0, 7, SCREEN_HEIGHT, COLOR_FIELD_DARK);*/
 
     /* Foul lines */
-    DrawLineEx((Vector2){FIELD_LEFT + 7, 225}, (Vector2){HOME_PLATE_X, HOME_PLATE_Y}, 4.0f, COLOR_LINE);
-    DrawLineEx((Vector2){FIELD_RIGHT - 7, 225}, (Vector2){HOME_PLATE_X, HOME_PLATE_Y}, 4.0f, COLOR_LINE);
+    DrawLineEx((Vector2)
+    {
+        FIELD_LEFT + 7, 225
+    }
+    , (Vector2)
+    {
+        HOME_PLATE_X, HOME_PLATE_Y
+    }
+    , 4.0f,
+               COLOR_LINE);
+    DrawLineEx((Vector2)
+    {
+        FIELD_RIGHT - 7, 225
+    }
+    , (Vector2)
+    {
+        HOME_PLATE_X, HOME_PLATE_Y
+    }
+    , 4.0f,
+               COLOR_LINE);
 
     /* First and third base dirt */
-    DrawPoly((Vector2){FIELD_RIGHT - 50, 240}, 4, 45.0f, 10.0f, COLOR_DIRT);
-    DrawPoly((Vector2){FIELD_LEFT + 50, 240}, 4, 45.0f, 10.0f, COLOR_DIRT);
+    DrawPoly((Vector2)
+    {
+        FIELD_RIGHT - 50, 240
+    }
+    , 4, 45.0f, 10.0f, COLOR_DIRT);
+    DrawPoly((Vector2)
+    {
+        FIELD_LEFT + 50, 240
+    }
+    , 4, 45.0f, 10.0f, COLOR_DIRT);
 
     /* Pitcher's mound */
     DrawEllipse(PITCHER_MOUND_X, PITCHER_MOUND_Y + 1, 139, 27, COLOR_DIRT);
@@ -189,10 +244,12 @@ static void draw_baseball_field(void)
     DrawRectangle(PITCHER_MOUND_X - 20, PITCHER_MOUND_Y - 5, 40, 7, COLOR_WHITE);
 
     /* Base paths */
-    /*DrawLineEx((Vector2) { HOME_PLATE_X, HOME_PLATE_Y }, (Vector2) { HOME_PLATE_X - BASE_HALF_SIZE, INFIELD_TOP_Y + 5 }, 5.0f, COLOR_LINE);
-    DrawLineEx((Vector2){HOME_PLATE_X, HOME_PLATE_Y}, (Vector2){HOME_PLATE_X + BASE_HALF_SIZE, INFIELD_TOP_Y + 5}, 5.0f, COLOR_LINE);
-    DrawLineEx((Vector2){HOME_PLATE_X - BASE_HALF_SIZE, INFIELD_TOP_Y + 5}, (Vector2){HOME_PLATE_X - 1, INFIELD_TOP_Y - 45}, 5.0f, COLOR_LINE);
-    DrawLineEx((Vector2){HOME_PLATE_X + BASE_HALF_SIZE, INFIELD_TOP_Y + 5}, (Vector2){HOME_PLATE_X + 1, INFIELD_TOP_Y - 45}, 5.0f, COLOR_LINE);*/
+    /*DrawLineEx((Vector2) { HOME_PLATE_X, HOME_PLATE_Y }, (Vector2) { HOME_PLATE_X -
+    BASE_HALF_SIZE, INFIELD_TOP_Y + 5 }, 5.0f, COLOR_LINE); DrawLineEx((Vector2){HOME_PLATE_X,
+    HOME_PLATE_Y}, (Vector2){HOME_PLATE_X + BASE_HALF_SIZE, INFIELD_TOP_Y + 5}, 5.0f, COLOR_LINE);
+    DrawLineEx((Vector2){HOME_PLATE_X - BASE_HALF_SIZE, INFIELD_TOP_Y + 5}, (Vector2){HOME_PLATE_X -
+    1, INFIELD_TOP_Y - 45}, 5.0f, COLOR_LINE); DrawLineEx((Vector2){HOME_PLATE_X + BASE_HALF_SIZE,
+    INFIELD_TOP_Y + 5}, (Vector2){HOME_PLATE_X + 1, INFIELD_TOP_Y - 45}, 5.0f, COLOR_LINE);*/
 
     /* Bases */
     /*DrawRectangle(HOME_PLATE_X - 10, HOME_PLATE_Y - 2, 20, 12, COLOR_WHITE);
@@ -206,8 +263,6 @@ static void draw_baseball_field(void)
     DrawRectangle(FIELD_RIGHT - 51, INFIELD_TOP_Y - 52, 20, 13, COLOR_WHITE);
     DrawRectangle(HOME_PLATE_X - 10, INFIELD_TOP_Y - 64, 20, 13, COLOR_WHITE);*/
 }
-
-
 
 /* -------------------------------------------------------------------------
    Pixel-art players
@@ -245,8 +300,6 @@ static void draw_pitcher(Vector2 position, float animation_phase)
     draw_pixel_rect(x - 17, y - 13, 34, 7, COLOR_SKIN);
 }
 
-
-
 static void draw_batter(Vector2 position, float swing_amount)
 {
     int x = (int)position.x;
@@ -279,14 +332,17 @@ static void draw_batter(Vector2 position, float swing_amount)
     draw_pixel_rect(x + 22, y - 2 - bat_lift, 9, 20, COLOR_SKIN);
 
     /* bat */
-    DrawLineEx(
-        (Vector2){x + 27, y + 3 - bat_lift},
-        (Vector2){x + 66, y - 25 - bat_lift},
-        7.0f,
-        COLOR_DIRT_DARK);
+    DrawLineEx((Vector2)
+    {
+        x + 27, y + 3 - bat_lift
+    }
+    , (Vector2)
+    {
+        x + 66, y - 25 - bat_lift
+    }
+    , 7.0f,
+               COLOR_DIRT_DARK);
 }
-
-
 
 /* -------------------------------------------------------------------------
    HUD panels
@@ -325,15 +381,15 @@ static void draw_score_panel(const GameData *game_data)
     DrawRectangle(HUD_RIGHT_X, HUD_TOP_Y, HUD_WIDTH, HUD_HEIGHT, COLOR_BLACK);
 
     /* Bottom player labels centered within their HUD panels. */
-    draw_centered_pixel_text("3 - LaPage", HUD_RIGHT_X, HUD_WIDTH, 596, SMALL_FONT_SIZE, COLOR_WHITE);
+    draw_centered_pixel_text("3 - LaPage", HUD_RIGHT_X, HUD_WIDTH, 596, SMALL_FONT_SIZE,
+                             COLOR_WHITE);
     draw_centered_pixel_text("Avg .271", HUD_RIGHT_X, HUD_WIDTH, 663, SMALL_FONT_SIZE, COLOR_WHITE);
     draw_centered_pixel_text("Hr. 24", HUD_RIGHT_X, HUD_WIDTH, 691, SMALL_FONT_SIZE, COLOR_WHITE);
 
-    draw_centered_pixel_text("P - Bennett", HUD_LEFT_X, HUD_WIDTH, 596, SMALL_FONT_SIZE, COLOR_WHITE);
+    draw_centered_pixel_text("P - Bennett", HUD_LEFT_X, HUD_WIDTH, 596, SMALL_FONT_SIZE,
+                             COLOR_WHITE);
     draw_centered_pixel_text("Era. .281", HUD_LEFT_X, HUD_WIDTH, 663, SMALL_FONT_SIZE, COLOR_WHITE);
 }
-
-
 
 /* -------------------------------------------------------------------------
    Game logic
@@ -360,8 +416,6 @@ static void reset_game(GameData *game_data)
     game_data->swing_hit = false;
 }
 
-
-
 static void start_pitch(GameData *game_data)
 {
     game_data->pitch_timer = 0.0f;
@@ -370,8 +424,6 @@ static void start_pitch(GameData *game_data)
     game_data->ball_x = game_data->ball_start_x;
     game_data->ball_y = game_data->ball_start_y;
 }
-
-
 
 static void register_strike(GameData *game_data)
 {
@@ -388,8 +440,6 @@ static void register_strike(GameData *game_data)
     }
 }
 
-
-
 static void register_swing(GameData *game_data)
 {
     if (game_data->game_state != GAME_STATE_PITCHING)
@@ -401,8 +451,6 @@ static void register_swing(GameData *game_data)
     game_data->swing_timer = 0.0f;
     game_data->swing_hit = game_data->pitch_timer > PITCH_FLIGHT_SECONDS * 0.55f;
 }
-
-
 
 static void update_game(GameData *game_data, float delta_time)
 {
@@ -421,8 +469,8 @@ static void update_game(GameData *game_data, float delta_time)
 
         game_data->pitch_timer += delta_time;
         const float progress = ease_in_out(game_data->pitch_timer / PITCH_FLIGHT_SECONDS);
-        //game_data->ball_x = Lerp(game_data->ball_start_x, game_data->ball_target_x, progress);
-        //game_data->ball_y = Lerp(game_data->ball_start_y, game_data->ball_target_y, progress);
+        // game_data->ball_x = Lerp(game_data->ball_start_x, game_data->ball_target_x, progress);
+        // game_data->ball_y = Lerp(game_data->ball_start_y, game_data->ball_target_y, progress);
         game_data->ball_y += delta_time * 250.0f;
 
         if (game_data->pitch_timer >= PITCH_FLIGHT_SECONDS || game_data->ball_y >= SCREEN_HEIGHT)
@@ -459,8 +507,6 @@ static void update_game(GameData *game_data, float delta_time)
     }
 }
 
-
-
 /* -------------------------------------------------------------------------
    Main rendering
    ------------------------------------------------------------------------- */
@@ -484,13 +530,48 @@ static void draw_game_scene(const GameData *game_data)
         pitcher_animation = game_data->pitch_timer / PITCH_FLIGHT_SECONDS;
     }
 
-    draw_pitcher((Vector2){PITCHER_MOUND_X, PITCHER_MOUND_Y}, pitcher_animation);
-    draw_batter((Vector2){HOME_PLATE_X - 95, HOME_PLATE_Y - 7}, swing_amount);
+    draw_pitcher((Vector2)
+    {
+        PITCHER_MOUND_X, PITCHER_MOUND_Y
+    }
+    , pitcher_animation);
+    draw_batter((Vector2)
+    {
+        HOME_PLATE_X - 95, HOME_PLATE_Y - 7
+    }
+    , swing_amount);
 
     /* Home plate markings */
-    DrawLineEx((Vector2){HOME_PLATE_X - 31, HOME_PLATE_Y + 5}, (Vector2){HOME_PLATE_X - 19, HOME_PLATE_Y + 35}, 4, COLOR_LINE);
-    DrawLineEx((Vector2){HOME_PLATE_X + 31, HOME_PLATE_Y + 5}, (Vector2){HOME_PLATE_X + 19, HOME_PLATE_Y + 35}, 4, COLOR_LINE);
-    DrawLineEx((Vector2){HOME_PLATE_X - 19, HOME_PLATE_Y + 35}, (Vector2){HOME_PLATE_X + 19, HOME_PLATE_Y + 35}, 4, COLOR_LINE);
+    DrawLineEx((Vector2)
+    {
+        HOME_PLATE_X - 31, HOME_PLATE_Y + 5
+    }
+    ,
+               (Vector2)
+               {
+                   HOME_PLATE_X - 19, HOME_PLATE_Y + 35
+               }
+               , 4, COLOR_LINE);
+    DrawLineEx((Vector2)
+    {
+        HOME_PLATE_X + 31, HOME_PLATE_Y + 5
+    }
+    ,
+               (Vector2)
+               {
+                   HOME_PLATE_X + 19, HOME_PLATE_Y + 35
+               }
+               , 4, COLOR_LINE);
+    DrawLineEx((Vector2)
+    {
+        HOME_PLATE_X - 19, HOME_PLATE_Y + 35
+    }
+    ,
+               (Vector2)
+               {
+                   HOME_PLATE_X + 19, HOME_PLATE_Y + 35
+               }
+               , 4, COLOR_LINE);
 
     /* Ball */
     if (game_data->game_state == GAME_STATE_PITCHING && !game_data->is_swinging)
@@ -507,12 +588,11 @@ static void draw_game_scene(const GameData *game_data)
     }
 
     /* Tiny control hint, hidden enough to preserve the reference feel. */
-    draw_pixel_text("SPACE: SWING   R: RESET", FIELD_LEFT + 35, SCREEN_HEIGHT - 29, 16, COLOR_WHITE);
+    draw_pixel_text("SPACE: SWING   R: RESET", FIELD_LEFT + 35, SCREEN_HEIGHT - 29, 16,
+                    COLOR_WHITE);
 
     EndDrawing();
 }
-
-
 
 #if !defined(PL_GAME_MODULE_BUILDING)
 int main(void)
@@ -520,7 +600,11 @@ int main(void)
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, "Baseball Arcade - Raylib");
     SetTargetFPS(TARGET_FPS);
 
-    GameData game_data = {0};
+    GameData game_data =
+    {
+        0
+    }
+    ;
     reset_game(&game_data);
 
     game_data.game_state = GAME_STATE_PITCHING;
@@ -538,7 +622,9 @@ int main(void)
 #else
 static bool module_configure(int argc, char **argv, void *memory, pl_game_module_config_t *config)
 {
-    (void)argc; (void)argv; (void)memory;
+    (void)argc;
+    (void)argv;
+    (void)memory;
     config->windowed = true;
     config->width = SCREEN_WIDTH;
     config->height = SCREEN_HEIGHT;
@@ -560,15 +646,28 @@ static bool module_frame(void *memory, float delta_seconds)
     draw_game_scene(game_data);
     return true;
 }
-static void module_shutdown(void *memory) { (void)memory; }
-static int module_exit_code(const void *memory) { (void)memory; return 0; }
-static const pl_game_module_api_t game_api = {
-    PL_GAME_MODULE_API_VERSION, 1, sizeof(GameData), module_configure,
-    module_init, module_frame, module_shutdown, module_exit_code
-};
+static void module_shutdown(void *memory)
+{
+    (void)memory;
+}
+static int module_exit_code(const void *memory)
+{
+    (void)memory;
+    return 0;
+}
+static const pl_game_module_api_t game_api =
+{
+    PL_GAME_MODULE_API_VERSION,
+                                               1,
+                                               sizeof(GameData),
+                                               module_configure,
+                                               module_init,
+                                               module_frame,
+                                               module_shutdown,
+                                               module_exit_code
+                                               }
+                                               ;
 PL_GAME_MODULE_DEFINE_ENTRY(&game_api)
 #endif
-
-
 
 // EOF

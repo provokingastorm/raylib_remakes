@@ -16,11 +16,11 @@ extern "C"
 {
 #endif
 
-/* Returns a random float in [min_value, max_value] using raylib's RNG. */
-float pl_random_float_range(float min_value, float max_value);
+    /* Returns a random float in [min_value, max_value] using raylib's RNG. */
+    float pl_random_float_range(float min_value, float max_value);
 
-/* Returns true with the given probability (0.0 .. 1.0). */
-bool pl_random_chance(float probability);
+    /* Returns true with the given probability (0.0 .. 1.0). */
+    bool pl_random_chance(float probability);
 
 #ifdef __cplusplus
 }

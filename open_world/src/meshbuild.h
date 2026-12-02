@@ -23,24 +23,25 @@
 #include "raylib.h"
 
 /* Material modes (second uv x). */
-#define MODE_LIT        0.0f
-#define MODE_FACADE     1.0f
-#define MODE_GLOW       2.0f
-#define MODE_WATER      3.0f
-#define MODE_CHAINLINK  4.0f
-#define MODE_UNLIT      5.0f
-#define MODE_ADDITIVE   6.0f
+#define MODE_LIT 0.0f
+#define MODE_FACADE 1.0f
+#define MODE_GLOW 2.0f
+#define MODE_WATER 3.0f
+#define MODE_CHAINLINK 4.0f
+#define MODE_UNLIT 5.0f
+#define MODE_ADDITIVE 6.0f
 
 typedef struct mesh_builder_s
 {
-    float         *positions;
-    float         *normals;
-    float         *uvs;
-    float         *uvs2;
+    float *positions;
+    float *normals;
+    float *uvs;
+    float *uvs2;
     unsigned char *colors;
-    int            count;       /* vertices                                 */
-    int            capacity;
-} mesh_builder_t;
+    int count; /* vertices                                 */
+    int capacity;
+}
+mesh_builder_t;
 
 void mb_init(mesh_builder_t *builder);
 void mb_free(mesh_builder_t *builder);
@@ -61,8 +62,8 @@ void mb_triangle(mesh_builder_t *builder, Vector3 a, Vector3 b, Vector3 c, Vecto
 
 /* A box whose base center is `base`, rotated by `yaw`.  Side faces are
  * shaded slightly differently so edges read without lighting. */
-void mb_box(mesh_builder_t *builder, Vector3 base, Vector3 size, float yaw, float mode,
-            Color color, bool top, bool bottom);
+void mb_box(mesh_builder_t *builder, Vector3 base, Vector3 size, float yaw, float mode, Color color,
+            bool top, bool bottom);
 
 /* Axis aligned box with facade uvs (meters / window cell) on the walls. */
 void mb_facade_box(mesh_builder_t *builder, Vector3 min, Vector3 max, float u_offset,

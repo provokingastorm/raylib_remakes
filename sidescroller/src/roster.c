@@ -23,8 +23,10 @@
 /* Playable fighters                                                          */
 /* ========================================================================== */
 
-static const fighter_def_t fighter_defs[FIGHTER_COUNT] = {
-    [FIGHTER_ROOK] = {
+static const fighter_def_t fighter_defs[FIGHTER_COUNT] =
+{
+    [FIGHTER_ROOK] =
+    {
         .name = "ROOK",
         .tagline = "Street boxer. Even all round.",
         .special_name = "RISING HOOK",
@@ -38,23 +40,59 @@ static const fighter_def_t fighter_defs[FIGHTER_COUNT] = {
         .attack_speed_scale = 1.0f,
         .stat_power = 3, .stat_speed = 3, .stat_range = 3,
         .special_attack = ATTACK_SPECIAL_RISING_HOOK,
-        .hud_color = { 230, 70, 60, 255 },
-        .look = {
-            .skin = { 176, 118, 84, 255 },
-            .hair = { 30, 24, 22, 255 },
-            .top = { 205, 52, 48, 255 },
-            .top_accent = { 240, 236, 225, 255 },
-            .bottom = { 48, 58, 92, 255 },
-            .shoes = { 240, 240, 240, 255 },
-            .accent = { 250, 210, 70, 255 },
+        .hud_color =
+        {
+            230, 70, 60, 255
+        }
+        ,
+        .look =
+        {
+            .skin =
+            {
+                176, 118, 84, 255
+            }
+            ,
+            .hair =
+            {
+                30, 24, 22, 255
+            }
+            ,
+            .top =
+            {
+                205, 52, 48, 255
+            }
+            ,
+            .top_accent =
+            {
+                240, 236, 225, 255
+            }
+            ,
+            .bottom =
+            {
+                48, 58, 92, 255
+            }
+            ,
+            .shoes =
+            {
+                240, 240, 240, 255
+            }
+            ,
+            .accent =
+            {
+                250, 210, 70, 255
+            }
+            ,
             .hair_style = HAIR_SHORT,
             .headwear = HEADWEAR_NONE,
             .weapon = WEAPON_NONE,
             .bulk = 1.05f,
             .gloves = true,
-        },
-    },
-    [FIGHTER_VEX] = {
+        }
+        ,
+    }
+    ,
+    [FIGHTER_VEX] =
+    {
         .name = "VEX",
         .tagline = "Kickboxer. Fast and relentless.",
         .special_name = "CYCLONE",
@@ -68,23 +106,59 @@ static const fighter_def_t fighter_defs[FIGHTER_COUNT] = {
         .attack_speed_scale = 1.22f,
         .stat_power = 2, .stat_speed = 5, .stat_range = 2,
         .special_attack = ATTACK_SPECIAL_CYCLONE,
-        .hud_color = { 70, 215, 190, 255 },
-        .look = {
-            .skin = { 236, 196, 164, 255 },
-            .hair = { 150, 70, 205, 255 },
-            .top = { 38, 38, 50, 255 },
-            .top_accent = { 70, 215, 190, 255 },
-            .bottom = { 60, 180, 168, 255 },
-            .shoes = { 30, 30, 36, 255 },
-            .accent = { 70, 215, 190, 255 },
+        .hud_color =
+        {
+            70, 215, 190, 255
+        }
+        ,
+        .look =
+        {
+            .skin =
+            {
+                236, 196, 164, 255
+            }
+            ,
+            .hair =
+            {
+                150, 70, 205, 255
+            }
+            ,
+            .top =
+            {
+                38, 38, 50, 255
+            }
+            ,
+            .top_accent =
+            {
+                70, 215, 190, 255
+            }
+            ,
+            .bottom =
+            {
+                60, 180, 168, 255
+            }
+            ,
+            .shoes =
+            {
+                30, 30, 36, 255
+            }
+            ,
+            .accent =
+            {
+                70, 215, 190, 255
+            }
+            ,
             .hair_style = HAIR_SPIKY,
             .headwear = HEADWEAR_HEADBAND,
             .weapon = WEAPON_NONE,
             .bulk = 0.9f,
             .gloves = false,
-        },
-    },
-    [FIGHTER_BRAM] = {
+        }
+        ,
+    }
+    ,
+    [FIGHTER_BRAM] =
+    {
         .name = "BRAM",
         .tagline = "Dock worker. Slow, hits like a crane.",
         .special_name = "GROUND POUND",
@@ -98,24 +172,60 @@ static const fighter_def_t fighter_defs[FIGHTER_COUNT] = {
         .attack_speed_scale = 0.84f,
         .stat_power = 5, .stat_speed = 1, .stat_range = 4,
         .special_attack = ATTACK_SPECIAL_GROUND_POUND,
-        .hud_color = { 245, 150, 50, 255 },
-        .look = {
-            .skin = { 226, 170, 140, 255 },
-            .hair = { 196, 108, 52, 255 },
-            .top = { 92, 112, 62, 255 },
-            .top_accent = { 245, 150, 50, 255 },
-            .bottom = { 92, 72, 52, 255 },
-            .shoes = { 70, 48, 34, 255 },
-            .accent = { 62, 72, 96, 255 },
+        .hud_color =
+        {
+            245, 150, 50, 255
+        }
+        ,
+        .look =
+        {
+            .skin =
+            {
+                226, 170, 140, 255
+            }
+            ,
+            .hair =
+            {
+                196, 108, 52, 255
+            }
+            ,
+            .top =
+            {
+                92, 112, 62, 255
+            }
+            ,
+            .top_accent =
+            {
+                245, 150, 50, 255
+            }
+            ,
+            .bottom =
+            {
+                92, 72, 52, 255
+            }
+            ,
+            .shoes =
+            {
+                70, 48, 34, 255
+            }
+            ,
+            .accent =
+            {
+                62, 72, 96, 255
+            }
+            ,
             .hair_style = HAIR_SHORT,
             .headwear = HEADWEAR_BEANIE,
             .weapon = WEAPON_PIPE,
             .bulk = 1.32f,
             .gloves = false,
             .beard = true,
-        },
-    },
-    [FIGHTER_JUNO] = {
+        }
+        ,
+    }
+    ,
+    [FIGHTER_JUNO] =
+    {
         .name = "JUNO",
         .tagline = "Derby jammer. Long legs, longer reach.",
         .special_name = "SKATE RUSH",
@@ -129,30 +239,68 @@ static const fighter_def_t fighter_defs[FIGHTER_COUNT] = {
         .attack_speed_scale = 1.0f,
         .stat_power = 3, .stat_speed = 4, .stat_range = 5,
         .special_attack = ATTACK_SPECIAL_SKATE_RUSH,
-        .hud_color = { 245, 95, 160, 255 },
-        .look = {
-            .skin = { 122, 82, 62, 255 },
-            .hair = { 26, 20, 26, 255 },
-            .top = { 240, 92, 152, 255 },
-            .top_accent = { 250, 245, 245, 255 },
-            .bottom = { 34, 30, 44, 255 },
-            .shoes = { 250, 250, 250, 255 },
-            .accent = { 250, 222, 70, 255 },
+        .hud_color =
+        {
+            245, 95, 160, 255
+        }
+        ,
+        .look =
+        {
+            .skin =
+            {
+                122, 82, 62, 255
+            }
+            ,
+            .hair =
+            {
+                26, 20, 26, 255
+            }
+            ,
+            .top =
+            {
+                240, 92, 152, 255
+            }
+            ,
+            .top_accent =
+            {
+                250, 245, 245, 255
+            }
+            ,
+            .bottom =
+            {
+                34, 30, 44, 255
+            }
+            ,
+            .shoes =
+            {
+                250, 250, 250, 255
+            }
+            ,
+            .accent =
+            {
+                250, 222, 70, 255
+            }
+            ,
             .hair_style = HAIR_PONYTAIL,
             .headwear = HEADWEAR_HELMET,
             .weapon = WEAPON_NONE,
             .bulk = 0.95f,
             .skates = true,
-        },
-    },
-};
+        }
+        ,
+    }
+    ,
+}
+;
 
 /* ========================================================================== */
 /* Enemies                                                                    */
 /* ========================================================================== */
 
-static const enemy_def_t enemy_defs[ENEMY_TYPE_COUNT] = {
-    [ENEMY_PUNK] = {
+static const enemy_def_t enemy_defs[ENEMY_TYPE_COUNT] =
+{
+    [ENEMY_PUNK] =
+    {
         .name = "PUNK",
         .max_health = 40,
         .walk_speed = 62.0f,
@@ -166,19 +314,51 @@ static const enemy_def_t enemy_defs[ENEMY_TYPE_COUNT] = {
         .score_value = 100,
         .drop = PICKUP_COIN,
         .drop_chance = 0.20f,
-        .look = {
-            .skin = { 214, 160, 120, 255 },
-            .hair = { 110, 220, 80, 255 },
-            .top = { 34, 32, 40, 255 },
-            .top_accent = { 180, 180, 190, 255 },
-            .bottom = { 80, 100, 140, 255 },
-            .shoes = { 30, 26, 26, 255 },
-            .accent = { 180, 180, 190, 255 },
+        .look =
+        {
+            .skin =
+            {
+                214, 160, 120, 255
+            }
+            ,
+            .hair =
+            {
+                110, 220, 80, 255
+            }
+            ,
+            .top =
+            {
+                34, 32, 40, 255
+            }
+            ,
+            .top_accent =
+            {
+                180, 180, 190, 255
+            }
+            ,
+            .bottom =
+            {
+                80, 100, 140, 255
+            }
+            ,
+            .shoes =
+            {
+                30, 26, 26, 255
+            }
+            ,
+            .accent =
+            {
+                180, 180, 190, 255
+            }
+            ,
             .hair_style = HAIR_MOHAWK,
             .bulk = 1.0f,
-        },
-    },
-    [ENEMY_SLASHER] = {
+        }
+        ,
+    }
+    ,
+    [ENEMY_SLASHER] =
+    {
         .name = "SLASHER",
         .max_health = 32,
         .walk_speed = 84.0f,
@@ -192,21 +372,53 @@ static const enemy_def_t enemy_defs[ENEMY_TYPE_COUNT] = {
         .score_value = 150,
         .drop = PICKUP_SODA,
         .drop_chance = 0.15f,
-        .look = {
-            .skin = { 160, 110, 80, 255 },
-            .hair = { 40, 30, 24, 255 },
-            .top = { 120, 122, 130, 255 },
-            .top_accent = { 90, 92, 100, 255 },
-            .bottom = { 40, 40, 46, 255 },
-            .shoes = { 200, 60, 60, 255 },
-            .accent = { 200, 60, 60, 255 },
+        .look =
+        {
+            .skin =
+            {
+                160, 110, 80, 255
+            }
+            ,
+            .hair =
+            {
+                40, 30, 24, 255
+            }
+            ,
+            .top =
+            {
+                120, 122, 130, 255
+            }
+            ,
+            .top_accent =
+            {
+                90, 92, 100, 255
+            }
+            ,
+            .bottom =
+            {
+                40, 40, 46, 255
+            }
+            ,
+            .shoes =
+            {
+                200, 60, 60, 255
+            }
+            ,
+            .accent =
+            {
+                200, 60, 60, 255
+            }
+            ,
             .hair_style = HAIR_SHORT,
             .headwear = HEADWEAR_CAP,
             .weapon = WEAPON_KNIFE,
             .bulk = 0.9f,
-        },
-    },
-    [ENEMY_TOSSER] = {
+        }
+        ,
+    }
+    ,
+    [ENEMY_TOSSER] =
+    {
         .name = "TOSSER",
         .max_health = 34,
         .walk_speed = 66.0f,
@@ -222,21 +434,53 @@ static const enemy_def_t enemy_defs[ENEMY_TYPE_COUNT] = {
         .score_value = 150,
         .drop = PICKUP_SODA,
         .drop_chance = 0.25f,
-        .look = {
-            .skin = { 236, 200, 170, 255 },
-            .hair = { 230, 200, 90, 255 },
-            .top = { 240, 130, 40, 255 },
-            .top_accent = { 250, 250, 250, 255 },
-            .bottom = { 50, 50, 60, 255 },
-            .shoes = { 240, 240, 240, 255 },
-            .accent = { 60, 60, 130, 255 },
+        .look =
+        {
+            .skin =
+            {
+                236, 200, 170, 255
+            }
+            ,
+            .hair =
+            {
+                230, 200, 90, 255
+            }
+            ,
+            .top =
+            {
+                240, 130, 40, 255
+            }
+            ,
+            .top_accent =
+            {
+                250, 250, 250, 255
+            }
+            ,
+            .bottom =
+            {
+                50, 50, 60, 255
+            }
+            ,
+            .shoes =
+            {
+                240, 240, 240, 255
+            }
+            ,
+            .accent =
+            {
+                60, 60, 130, 255
+            }
+            ,
             .hair_style = HAIR_SHORT,
             .headwear = HEADWEAR_BEANIE,
             .weapon = WEAPON_BOTTLE,
             .bulk = 0.95f,
-        },
-    },
-    [ENEMY_BRUTE] = {
+        }
+        ,
+    }
+    ,
+    [ENEMY_BRUTE] =
+    {
         .name = "BRUISER",
         .max_health = 115,
         .walk_speed = 46.0f,
@@ -252,21 +496,53 @@ static const enemy_def_t enemy_defs[ENEMY_TYPE_COUNT] = {
         .score_value = 400,
         .drop = PICKUP_NOODLES,
         .drop_chance = 0.55f,
-        .look = {
-            .skin = { 190, 140, 110, 255 },
-            .hair = { 60, 40, 30, 255 },
-            .top = { 236, 232, 220, 255 },
-            .top_accent = { 200, 196, 186, 255 },
-            .bottom = { 56, 64, 52, 255 },
-            .shoes = { 40, 34, 30, 255 },
-            .accent = { 40, 40, 44, 255 },
+        .look =
+        {
+            .skin =
+            {
+                190, 140, 110, 255
+            }
+            ,
+            .hair =
+            {
+                60, 40, 30, 255
+            }
+            ,
+            .top =
+            {
+                236, 232, 220, 255
+            }
+            ,
+            .top_accent =
+            {
+                200, 196, 186, 255
+            }
+            ,
+            .bottom =
+            {
+                56, 64, 52, 255
+            }
+            ,
+            .shoes =
+            {
+                40, 34, 30, 255
+            }
+            ,
+            .accent =
+            {
+                40, 40, 44, 255
+            }
+            ,
             .hair_style = HAIR_NONE,
             .bulk = 1.45f,
             .sunglasses = true,
             .beard = true,
-        },
-    },
-    [ENEMY_BOSS_DOCKS] = {
+        }
+        ,
+    }
+    ,
+    [ENEMY_BOSS_DOCKS] =
+    {
         .name = "BIG OX",
         .max_health = 430,
         .walk_speed = 52.0f,
@@ -285,22 +561,54 @@ static const enemy_def_t enemy_defs[ENEMY_TYPE_COUNT] = {
         .drop = PICKUP_FEAST,
         .drop_chance = 1.0f,
         .is_boss = true,
-        .look = {
-            .skin = { 200, 150, 116, 255 },
-            .hair = { 70, 50, 40, 255 },
-            .top = { 36, 52, 86, 255 },
-            .top_accent = { 200, 170, 80, 255 },
-            .bottom = { 44, 44, 52, 255 },
-            .shoes = { 30, 26, 24, 255 },
-            .accent = { 200, 170, 80, 255 },
+        .look =
+        {
+            .skin =
+            {
+                200, 150, 116, 255
+            }
+            ,
+            .hair =
+            {
+                70, 50, 40, 255
+            }
+            ,
+            .top =
+            {
+                36, 52, 86, 255
+            }
+            ,
+            .top_accent =
+            {
+                200, 170, 80, 255
+            }
+            ,
+            .bottom =
+            {
+                44, 44, 52, 255
+            }
+            ,
+            .shoes =
+            {
+                30, 26, 24, 255
+            }
+            ,
+            .accent =
+            {
+                200, 170, 80, 255
+            }
+            ,
             .hair_style = HAIR_NONE,
             .headwear = HEADWEAR_CAP,
             .weapon = WEAPON_CHAIN,
             .bulk = 1.5f,
             .beard = true,
-        },
-    },
-    [ENEMY_BOSS_MARKET] = {
+        }
+        ,
+    }
+    ,
+    [ENEMY_BOSS_MARKET] =
+    {
         .name = "MADAME RAZOR",
         .max_health = 380,
         .walk_speed = 98.0f,
@@ -318,21 +626,53 @@ static const enemy_def_t enemy_defs[ENEMY_TYPE_COUNT] = {
         .drop = PICKUP_FEAST,
         .drop_chance = 1.0f,
         .is_boss = true,
-        .look = {
-            .skin = { 240, 210, 190, 255 },
-            .hair = { 200, 40, 60, 255 },
-            .top = { 30, 24, 34, 255 },
-            .top_accent = { 160, 60, 200, 255 },
-            .bottom = { 30, 24, 34, 255 },
-            .shoes = { 160, 60, 200, 255 },
-            .accent = { 160, 60, 200, 255 },
+        .look =
+        {
+            .skin =
+            {
+                240, 210, 190, 255
+            }
+            ,
+            .hair =
+            {
+                200, 40, 60, 255
+            }
+            ,
+            .top =
+            {
+                30, 24, 34, 255
+            }
+            ,
+            .top_accent =
+            {
+                160, 60, 200, 255
+            }
+            ,
+            .bottom =
+            {
+                30, 24, 34, 255
+            }
+            ,
+            .shoes =
+            {
+                160, 60, 200, 255
+            }
+            ,
+            .accent =
+            {
+                160, 60, 200, 255
+            }
+            ,
             .hair_style = HAIR_LONG,
             .weapon = WEAPON_KNIFE,
             .bulk = 0.95f,
             .sunglasses = true,
-        },
-    },
-    [ENEMY_BOSS_KINGPIN] = {
+        }
+        ,
+    }
+    ,
+    [ENEMY_BOSS_KINGPIN] =
+    {
         .name = "MARLOWE",
         .max_health = 540,
         .walk_speed = 64.0f,
@@ -352,22 +692,54 @@ static const enemy_def_t enemy_defs[ENEMY_TYPE_COUNT] = {
         .drop = PICKUP_NONE,
         .drop_chance = 0.0f,
         .is_boss = true,
-        .look = {
-            .skin = { 210, 168, 130, 255 },
-            .hair = { 200, 200, 205, 255 },
-            .top = { 232, 226, 210, 255 },
-            .top_accent = { 200, 40, 50, 255 },
-            .bottom = { 232, 226, 210, 255 },
-            .shoes = { 60, 36, 30, 255 },
-            .accent = { 50, 40, 40, 255 },
+        .look =
+        {
+            .skin =
+            {
+                210, 168, 130, 255
+            }
+            ,
+            .hair =
+            {
+                200, 200, 205, 255
+            }
+            ,
+            .top =
+            {
+                232, 226, 210, 255
+            }
+            ,
+            .top_accent =
+            {
+                200, 40, 50, 255
+            }
+            ,
+            .bottom =
+            {
+                232, 226, 210, 255
+            }
+            ,
+            .shoes =
+            {
+                60, 36, 30, 255
+            }
+            ,
+            .accent =
+            {
+                50, 40, 40, 255
+            }
+            ,
             .hair_style = HAIR_SHORT,
             .headwear = HEADWEAR_FEDORA,
             .weapon = WEAPON_CANE,
             .bulk = 1.3f,
             .beard = true,
-        },
-    },
-};
+        }
+        ,
+    }
+    ,
+}
+;
 
 const fighter_def_t *roster_get_fighter(const fighter_id_t fighter)
 {

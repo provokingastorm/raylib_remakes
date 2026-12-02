@@ -16,9 +16,9 @@ static bool accept_game_api(const void *raw_api, void *user)
 {
     (void)user;
     const pl_game_module_api_t *api = (const pl_game_module_api_t *)raw_api;
-    if (api == NULL || api->api_version != PL_GAME_MODULE_API_VERSION ||
-        api->configure == NULL || api->init == NULL || api->frame == NULL ||
-        api->shutdown == NULL || api->exit_code == NULL || api->state_size == 0)
+    if (api == NULL || api->api_version != PL_GAME_MODULE_API_VERSION || api->configure == NULL ||
+        api->init == NULL || api->frame == NULL || api->shutdown == NULL ||
+        api->exit_code == NULL || api->state_size == 0)
     {
         TraceLog(LOG_ERROR, "HOT RELOAD: rejected game module API");
         return false;
@@ -45,9 +45,8 @@ static bool allocate_state(void **state, size_t *capacity, size_t required)
     return true;
 }
 
-static bool start_game(const pl_game_module_api_t *api, int argc, char **argv,
-                       void **state, size_t *capacity,
-                       pl_game_module_config_t *config)
+static bool start_game(const pl_game_module_api_t *api, int argc, char **argv, void **state,
+                       size_t *capacity, pl_game_module_config_t *config)
 {
     if (!allocate_state(state, capacity, api->state_size))
     {

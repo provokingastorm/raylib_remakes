@@ -67,8 +67,7 @@ void entity_flush_destroyed(game_t *const game)
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
         entity_t *const entity = &game->entities[index];
-        if (entity->kind != ENTITY_KIND_NONE &&
-            (entity->flags & ENTITY_FLAG_PENDING_DESTROY) != 0u)
+        if (entity->kind != ENTITY_KIND_NONE && (entity->flags & ENTITY_FLAG_PENDING_DESTROY) != 0u)
         {
             free_slot(game, entity);
         }

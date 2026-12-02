@@ -48,64 +48,67 @@ typedef enum game_screen_e
     GAME_SCREEN_CUP_SELECT,
     GAME_SCREEN_TRACK_SELECT,
     GAME_SCREEN_RACING,
-    GAME_SCREEN_RESULTS,        /* finishing order over the slowing race     */
-    GAME_SCREEN_STANDINGS,      /* championship table between races          */
-    GAME_SCREEN_TROPHY,         /* end of a cup                              */
-    GAME_SCREEN_EDITOR_SLOTS,   /* the track editor's save slots             */
-    GAME_SCREEN_EDITOR          /* the track editor                          */
-} game_screen_t;
+    GAME_SCREEN_RESULTS,      /* finishing order over the slowing race     */
+    GAME_SCREEN_STANDINGS,    /* championship table between races          */
+    GAME_SCREEN_TROPHY,       /* end of a cup                              */
+    GAME_SCREEN_EDITOR_SLOTS, /* the track editor's save slots             */
+    GAME_SCREEN_EDITOR        /* the track editor                          */
+}
+game_screen_t;
 
 /* A championship: the three tracks of one venue against the five rivals. */
 typedef struct cup_state_s
 {
     bool active;
-    int  venue;
-    int  race_index;                     /* 0..TRACKS_PER_VENUE-1            */
-    int  points[ROSTER_COUNT];
-    int  last_points[ROSTER_COUNT];      /* earned in the race just run      */
-    int  final_place;                    /* player's place when it ends      */
+    int venue;
+    int race_index; /* 0..TRACKS_PER_VENUE-1            */
+    int points[ROSTER_COUNT];
+    int last_points[ROSTER_COUNT]; /* earned in the race just run      */
+    int final_place;               /* player's place when it ends      */
     bool new_record;
     bool unlocked_next;
-} cup_state_t;
+}
+cup_state_t;
 
 struct game_s
 {
     /* ---- Flow ----------------------------------------------------------- */
     game_screen_t screen;
-    float         screen_time;           /* seconds on the current screen    */
-    bool          paused;
-    int           pause_selection;
-    int           title_selection;
-    int           cup_cursor;
-    int           track_cursor;
-    int           results_selection;
-    bool          show_controls;
-    bool          quit_requested;
-    bool          debug_draw;            /* F1: AI state and landing marks   */
-    bool          headless;              /* --verify: no window, audio, GPU  */
-    float         time;                  /* total simulated seconds          */
-    float         accumulator;           /* fixed timestep leftover          */
+    float screen_time; /* seconds on the current screen    */
+    bool paused;
+    int pause_selection;
+    int title_selection;
+    int cup_cursor;
+    int track_cursor;
+    int results_selection;
+    bool show_controls;
+    bool quit_requested;
+    bool debug_draw;   /* F1: AI state and landing marks   */
+    bool headless;     /* --verify: no window, audio, GPU  */
+    float time;        /* total simulated seconds          */
+    float accumulator; /* fixed timestep leftover          */
 
     /* ---- World ---------------------------------------------------------- */
-    entity_t            entities[MAX_ENTITIES];
+    entity_t entities[MAX_ENTITIES];
     pl_behavior_actor_t brains[MAX_BRAINS];
-    bool                brain_used[MAX_BRAINS];
-    track_state_t       track;
-    race_state_t        race;
-    cup_state_t         cup;
-    editor_state_t      editor;          /* the track editor and its track   */
+    bool brain_used[MAX_BRAINS];
+    track_state_t track;
+    race_state_t race;
+    cup_state_t cup;
+    editor_state_t editor; /* the track editor and its track   */
 
     /* ---- Systems -------------------------------------------------------- */
-    input_state_t      input;
-    save_state_t       save;
-    audio_state_t      audio;
+    input_state_t input;
+    save_state_t save;
+    audio_state_t audio;
     background_state_t background;
-    render_state_t     render;
+    render_state_t render;
 
     /* ---- Presentation --------------------------------------------------- */
-    float    shake_strength;
-    Vector2  shake_offset;
-};
+    float shake_strength;
+    Vector2 shake_offset;
+}
+;
 
 /* Sets up state, audio and render targets.  The window must already exist
  * unless `headless` is true. */

@@ -54,17 +54,19 @@ typedef enum ai_style_e
     AI_STYLE_POLICE,
     AI_STYLE_BOSS,
     AI_STYLE_COUNT
-} ai_style_t;
+}
+ai_style_t;
 
 typedef struct ai_state_s
 {
-    pl_behavior_tree_t  combat_tree;
-    pl_behavior_tree_t  civilian_tree;
+    pl_behavior_tree_t combat_tree;
+    pl_behavior_tree_t civilian_tree;
     pl_behavior_style_t styles[AI_STYLE_COUNT];
-    int                 node_charge;
-    int                 node_retreat;
-    int                 node_cover;
-} ai_state_t;
+    int node_charge;
+    int node_retreat;
+    int node_cover;
+}
+ai_state_t;
 
 /* Builds the trees and styles.  Call once at startup. */
 void ai_init(game_t *game);

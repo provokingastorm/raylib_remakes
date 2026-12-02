@@ -39,20 +39,21 @@
 
 typedef struct bike_controls_s
 {
-    bool  throttle;
-    bool  turbo;
-    float lean;          /* -1 back (nose up, wheelie) .. +1 forward          */
-    int   lane_change;   /* -1 toward the far lane, +1 near, 0 stay           */
-} bike_controls_t;
+    bool throttle;
+    bool turbo;
+    float lean;      /* -1 back (nose up, wheelie) .. +1 forward          */
+    int lane_change; /* -1 toward the far lane, +1 near, 0 stay           */
+}
+bike_controls_t;
 
 /* Events reported by bike_step (bit mask). */
-#define BIKE_EVENT_TAKEOFF     (1u << 0)
-#define BIKE_EVENT_LANDED      (1u << 1)  /* see entity->last_landing        */
-#define BIKE_EVENT_CRASHED     (1u << 2)  /* see entity->crash_cause         */
-#define BIKE_EVENT_OVERHEATED  (1u << 3)
-#define BIKE_EVENT_RECOVERED   (1u << 4)  /* engine back after a stall       */
-#define BIKE_EVENT_LANE_START  (1u << 5)
-#define BIKE_EVENT_ENTER_MUD   (1u << 6)
+#define BIKE_EVENT_TAKEOFF (1u << 0)
+#define BIKE_EVENT_LANDED (1u << 1)  /* see entity->last_landing        */
+#define BIKE_EVENT_CRASHED (1u << 2) /* see entity->crash_cause         */
+#define BIKE_EVENT_OVERHEATED (1u << 3)
+#define BIKE_EVENT_RECOVERED (1u << 4) /* engine back after a stall       */
+#define BIKE_EVENT_LANE_START (1u << 5)
+#define BIKE_EVENT_ENTER_MUD (1u << 6)
 #define BIKE_EVENT_ENTER_WATER (1u << 7)
 #define BIKE_EVENT_ENTER_ROUGH (1u << 8)
 
@@ -60,8 +61,8 @@ typedef struct bike_controls_s
 void bike_place(entity_t *bike, const track_state_t *track, float x, int lane);
 
 /* One fixed step.  Returns BIKE_EVENT_* bits. */
-unsigned int bike_step(const track_state_t *track, entity_t *bike,
-                       const bike_controls_t *controls, float delta_seconds);
+unsigned int bike_step(const track_state_t *track, entity_t *bike, const bike_controls_t *controls,
+                       float delta_seconds);
 
 /* Knocks the rider off (crash_timer starts; rider.c handles the rest). */
 void bike_crash(entity_t *bike, crash_cause_t cause);
@@ -83,15 +84,16 @@ bool bike_is_riding(const entity_t *bike);
 
 typedef struct bike_jump_s
 {
-    bool          flew;                    /* left the ground at all         */
-    bool          landed;                  /* came down (rated in landing)   */
-    bool          crashed;
-    landing_t     landing;
+    bool flew;   /* left the ground at all         */
+    bool landed; /* came down (rated in landing)   */
+    bool crashed;
+    landing_t landing;
     crash_cause_t crash_cause;
-    float         land_x;                  /* lap x where it came down       */
-    int           point_count;
-    Vector2       points[BIKE_JUMP_POINTS];/* (x, h) from take off to touch down */
-} bike_jump_t;
+    float land_x; /* lap x where it came down       */
+    int point_count;
+    Vector2 points[BIKE_JUMP_POINTS]; /* (x, h) from take off to touch down */
+}
+bike_jump_t;
 
 void bike_fly_lip(const track_state_t *track, const track_lip_t *lip, float speed,
                   bike_jump_t *out_jump);

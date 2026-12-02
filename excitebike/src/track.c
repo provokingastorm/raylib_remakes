@@ -36,12 +36,18 @@ static int surface_of_glyph(const char glyph)
 {
     switch (glyph)
     {
-        case '.': return SURFACE_DIRT;
-        case 'm': return SURFACE_MUD;
-        case 'r': return SURFACE_ROUGH;
-        case 'w': return SURFACE_WATER;
-        case 'b': return SURFACE_BALE;
-        default:  return -1;
+    case '.':
+        return SURFACE_DIRT;
+    case 'm':
+        return SURFACE_MUD;
+    case 'r':
+        return SURFACE_ROUGH;
+    case 'w':
+        return SURFACE_WATER;
+    case 'b':
+        return SURFACE_BALE;
+    default:
+        return -1;
     }
 }
 
@@ -202,8 +208,9 @@ int track_lint(const int track_index, char *const report, const int report_size)
             const int lane_length = (int)strlen(row);
             if (lane_length > length)
             {
-                snprintf(line, sizeof(line), "block %d lane %d is longer (%d) than its heights (%d)",
-                         block, lane, lane_length, length);
+                snprintf(line, sizeof(line),
+                         "block %d lane %d is longer (%d) than its heights (%d)", block, lane,
+                         lane_length, length);
                 problems += report_line(report, report_size, line);
             }
             for (int column = 0; column < lane_length; ++column)
@@ -285,15 +292,15 @@ int track_check(const track_state_t *const track, track_problem_t *const problem
                 ++bales;
                 if (fabsf(slope) > 0.001f)
                 {
-                    count = add_problem(problems, max_problems, count,
-                                        TRACK_PROBLEM_BALE_ON_SLOPE, cell, lane, slope);
+                    count = add_problem(problems, max_problems, count, TRACK_PROBLEM_BALE_ON_SLOPE,
+                                        cell, lane, slope);
                 }
             }
         }
         if (bales == LANE_COUNT)
         {
-            count = add_problem(problems, max_problems, count, TRACK_PROBLEM_BALE_WALL, cell, -1,
-                                0.0f);
+            count =
+                add_problem(problems, max_problems, count, TRACK_PROBLEM_BALE_WALL, cell, -1, 0.0f);
         }
     }
     return count;
@@ -304,23 +311,22 @@ void track_problem_text(const track_problem_t *const problem, char *const buffer
 {
     switch (problem->kind)
     {
-        case TRACK_PROBLEM_BUSY_START:
-            snprintf(buffer, (size_t)buffer_size,
-                     "cell %d: the start straight must be flat and clear", problem->cell);
-            break;
-        case TRACK_PROBLEM_WALL:
-            snprintf(buffer, (size_t)buffer_size, "cell %d: rising face too steep to ride (%.2f)",
-                     problem->cell, problem->value);
-            break;
-        case TRACK_PROBLEM_BALE_ON_SLOPE:
-            snprintf(buffer, (size_t)buffer_size, "cell %d lane %d: bale on a slope",
-                     problem->cell, problem->lane);
-            break;
-        case TRACK_PROBLEM_BALE_WALL:
-        default:
-            snprintf(buffer, (size_t)buffer_size, "cell %d: bales block every lane",
-                     problem->cell);
-            break;
+    case TRACK_PROBLEM_BUSY_START:
+        snprintf(buffer, (size_t)buffer_size, "cell %d: the start straight must be flat and clear",
+                 problem->cell);
+        break;
+    case TRACK_PROBLEM_WALL:
+        snprintf(buffer, (size_t)buffer_size, "cell %d: rising face too steep to ride (%.2f)",
+                 problem->cell, problem->value);
+        break;
+    case TRACK_PROBLEM_BALE_ON_SLOPE:
+        snprintf(buffer, (size_t)buffer_size, "cell %d lane %d: bale on a slope", problem->cell,
+                 problem->lane);
+        break;
+    case TRACK_PROBLEM_BALE_WALL:
+    default:
+        snprintf(buffer, (size_t)buffer_size, "cell %d: bales block every lane", problem->cell);
+        break;
     }
 }
 

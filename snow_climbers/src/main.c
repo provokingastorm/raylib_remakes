@@ -35,13 +35,15 @@ typedef enum ScreenMode
     SCREEN_PLAYING,
     SCREEN_GAME_OVER,
     SCREEN_VICTORY
-} ScreenMode;
+}
+ScreenMode;
 
 typedef struct Platform
 {
     Rectangle bounds;
     int ice;
-} Platform;
+}
+Platform;
 
 typedef struct Climber
 {
@@ -59,7 +61,8 @@ typedef struct Climber
     float hammer_cooldown;
     float invulnerable_timer;
     float animation_time;
-} Climber;
+}
+Climber;
 
 typedef struct Enemy
 {
@@ -70,7 +73,8 @@ typedef struct Enemy
     bool toppled;
     float topple_timer;
     float animation_time;
-} Enemy;
+}
+Enemy;
 
 typedef struct Bonus
 {
@@ -78,7 +82,8 @@ typedef struct Bonus
     int sprite;
     bool active;
     float bob_time;
-} Bonus;
+}
+Bonus;
 
 typedef struct GameState
 {
@@ -94,44 +99,75 @@ typedef struct GameState
     int level;
     int shared_score;
     bool assets_loaded;
-} GameState;
+}
+GameState;
 
 static Rectangle sprite_rect(float x, float y, float width, float height)
 {
-    return (Rectangle){x, y, width, height};
+    return (Rectangle)
+    {
+        x, y, width, height
+    }
+    ;
 }
 
-static void draw_sprite(const GameState *game, Rectangle source, Rectangle destination,
-                        Color tint)
+static void draw_sprite(const GameState *game, Rectangle source, Rectangle destination, Color tint)
 {
-    DrawTexturePro(game->sheet, source, destination, (Vector2){0.0f, 0.0f}, 0.0f, tint);
+    DrawTexturePro(game->sheet, source, destination, (Vector2)
+    {
+        0.0f, 0.0f
+    }
+    , 0.0f, tint);
 }
 
 static float clampf(float value, float minimum, float maximum)
 {
-    if (value < minimum) return minimum;
-    if (value > maximum) return maximum;
+    if (value < minimum)
+        return minimum;
+    if (value > maximum)
+        return maximum;
     return value;
 }
 
 static void make_world(GameState *game)
 {
     memset(game->platforms, 0, sizeof(game->platforms));
-    game->platforms[0] = (Platform){{0.0f, WORLD_BOTTOM, SCREEN_WIDTH, 34.0f}, 1};
+    game->platforms[0] = (Platform)
+    {
+        {
+            0.0f, WORLD_BOTTOM, SCREEN_WIDTH, 34.0f
+        }
+        , 1
+    }
+    ;
     for (int row = 1; row < FLOOR_COUNT; ++row)
     {
         const float y = WORLD_BOTTOM - row * FLOOR_SPACING;
         /* The ledges zig-zag up the mountain. Each jump can reach the next one. */
         const int x = 42 + ((row * 197 + (row / 4) * 83) % 618);
         const float width = (row % 5 == 0) ? 326.0f : 270.0f;
-        game->platforms[row] = (Platform){{(float)x, y, width, 30.0f}, (row % 3 != 0)};
+        game->platforms[row] = (Platform)
+        {
+            {
+                (float)x, y, width, 30.0f
+            }
+            , (row % 3 != 0)
+        }
+        ;
 
         if (row % 6 == 3)
         {
             /* A shorter side ledge makes route choices and catches misses. */
             const int side_x = x < SCREEN_WIDTH / 2 ? 648 : 42;
             game->platforms[row + FLOOR_COUNT] =
-                (Platform){{(float)side_x, y + 38.0f, 206.0f, 25.0f}, 1};
+                (Platform)
+                {
+                    {
+                        (float)side_x, y + 38.0f, 206.0f, 25.0f
+                    }
+                    , 1
+                }
+                ;
         }
     }
 }
@@ -142,7 +178,11 @@ static void spawn_climbers(GameState *game)
     {
         Climber *player = &game->players[i];
         memset(player, 0, sizeof(*player));
-        player->position = (Vector2){i == 0 ? 360.0f : 510.0f, 650.0f};
+        player->position = (Vector2)
+        {
+            i == 0 ? 360.0f : 510.0f, 650.0f
+        }
+        ;
         player->lives = 3;
         player->facing = i == 0 ? 1 : -1;
         player->player_index = i;
@@ -153,11 +193,16 @@ static void spawn_climbers(GameState *game)
     for (int i = 0; i < MAX_ENEMIES; ++i)
     {
         const int row = 4 + i * 4;
-        if (row >= FLOOR_COUNT) break;
+        if (row >= FLOOR_COUNT)
+            break;
         const Platform *platform = &game->platforms[row];
         Enemy *enemy = &game->enemies[i];
-        enemy->position = (Vector2){platform->bounds.x + 40.0f + (i * 37) % 125,
-                                    platform->bounds.y - 27.0f};
+        enemy->position =
+            (Vector2)
+            {
+                platform->bounds.x + 40.0f + (i * 37) % 125, platform->bounds.y - 27.0f
+            }
+            ;
         enemy->direction = (i % 2 == 0) ? 1 : -1;
         enemy->velocity_x = 45.0f + (i % 3) * 12.0f;
         enemy->active = true;
@@ -167,10 +212,15 @@ static void spawn_climbers(GameState *game)
     for (int i = 0; i < MAX_BONUSES; ++i)
     {
         const int row = 2 + i * 6;
-        if (row >= FLOOR_COUNT) break;
+        if (row >= FLOOR_COUNT)
+            break;
         const Platform *platform = &game->platforms[row];
-        game->bonuses[i].position = (Vector2){platform->bounds.x + platform->bounds.width * 0.52f,
-                                              platform->bounds.y - 38.0f};
+        game->bonuses[i].position = (Vector2)
+        {
+            platform->bounds.x + platform->bounds.width * 0.52f,
+                                               platform->bounds.y - 38.0f
+                                               }
+                                               ;
         game->bonuses[i].sprite = i % 8;
         game->bonuses[i].active = true;
     }
@@ -202,7 +252,8 @@ static bool load_assets(GameState *game)
 
 static void unload_assets(GameState *game)
 {
-    if (game->assets_loaded) UnloadTexture(game->sheet);
+    if (game->assets_loaded)
+        UnloadTexture(game->sheet);
     game->assets_loaded = false;
 }
 
@@ -210,11 +261,11 @@ static bool key_down(int player_index, bool jump)
 {
     if (player_index == 0)
     {
-        return jump ? (IsKeyDown(KEY_SPACE) || IsKeyDown(KEY_W)) :
-                      (IsKeyDown(KEY_Z) || IsKeyDown(KEY_LEFT_CONTROL));
+        return jump ? (IsKeyDown(KEY_SPACE) || IsKeyDown(KEY_W))
+                    : (IsKeyDown(KEY_Z) || IsKeyDown(KEY_LEFT_CONTROL));
     }
-    return jump ? (IsKeyDown(KEY_UP) || IsKeyDown(KEY_RIGHT_SHIFT)) :
-                  (IsKeyDown(KEY_ENTER) || IsKeyDown(KEY_RIGHT_CONTROL));
+    return jump ? (IsKeyDown(KEY_UP) || IsKeyDown(KEY_RIGHT_SHIFT))
+                : (IsKeyDown(KEY_ENTER) || IsKeyDown(KEY_RIGHT_CONTROL));
 }
 
 static float horizontal_input(int player_index)
@@ -228,17 +279,26 @@ static float horizontal_input(int player_index)
 
 static Rectangle player_bounds(const Climber *player)
 {
-    return (Rectangle){player->position.x - PLAYER_SIZE * 0.30f,
-                       player->position.y - PLAYER_SIZE * 0.83f,
-                       PLAYER_SIZE * 0.60f, PLAYER_SIZE * 0.80f};
+    return (Rectangle)
+    {
+        player->position.x - PLAYER_SIZE * 0.30f,
+                        player->position.y - PLAYER_SIZE * 0.83f, PLAYER_SIZE * 0.60f,
+                        PLAYER_SIZE * 0.80f
+                        }
+                        ;
 }
 
 static void hit_player(GameState *game, Climber *player)
 {
-    if (player->invulnerable_timer > 0.0f || player->lives <= 0) return;
+    if (player->invulnerable_timer > 0.0f || player->lives <= 0)
+        return;
     player->lives--;
     player->invulnerable_timer = 1.8f;
-    player->velocity = (Vector2){-player->facing * 190.0f, -260.0f};
+    player->velocity = (Vector2)
+    {
+        -player->facing * 190.0f, -260.0f
+    }
+    ;
     if (player->lives <= 0)
     {
         player->active = false;
@@ -251,7 +311,8 @@ static void hit_player(GameState *game, Climber *player)
 
 static void update_player(GameState *game, Climber *player, float dt)
 {
-    if (!player->active) return;
+    if (!player->active)
+        return;
     const float horizontal = horizontal_input(player->player_index);
     const bool jump_pressed = key_down(player->player_index, true);
     const bool attack_pressed = key_down(player->player_index, false);
@@ -261,7 +322,8 @@ static void update_player(GameState *game, Climber *player, float dt)
     player->invulnerable_timer = fmaxf(0.0f, player->invulnerable_timer - dt);
 
     player->velocity.x = horizontal * PLAYER_SPEED;
-    if (horizontal != 0.0f) player->facing = horizontal > 0.0f ? 1 : -1;
+    if (horizontal != 0.0f)
+        player->facing = horizontal > 0.0f ? 1 : -1;
     if (jump_pressed && !player->was_jump_down && player->grounded)
     {
         player->velocity.y = -JUMP_SPEED;
@@ -285,7 +347,8 @@ static void update_player(GameState *game, Climber *player, float dt)
     for (int i = 0; i < MAX_PLATFORMS; ++i)
     {
         const Platform *platform = &game->platforms[i];
-        if (platform->bounds.width <= 0.0f || player->velocity.y < 0.0f) continue;
+        if (platform->bounds.width <= 0.0f || player->velocity.y < 0.0f)
+            continue;
         if (old_bottom <= platform->bounds.y && player->position.y >= platform->bounds.y &&
             player->position.x + 17.0f > platform->bounds.x &&
             player->position.x - 17.0f < platform->bounds.x + platform->bounds.width)
@@ -299,8 +362,16 @@ static void update_player(GameState *game, Climber *player, float dt)
     if (player->position.y > WORLD_BOTTOM + 260.0f)
     {
         hit_player(game, player);
-        player->position = (Vector2){SCREEN_WIDTH * 0.5f, WORLD_BOTTOM - 45.0f};
-        player->velocity = (Vector2){0.0f, 0.0f};
+        player->position = (Vector2)
+        {
+            SCREEN_WIDTH * 0.5f, WORLD_BOTTOM - 45.0f
+        }
+        ;
+        player->velocity = (Vector2)
+        {
+            0.0f, 0.0f
+        }
+        ;
         player->grounded = true;
     }
 
@@ -310,8 +381,7 @@ static void update_player(GameState *game, Climber *player, float dt)
         for (int i = 0; i < MAX_ENEMIES; ++i)
         {
             Enemy *enemy = &game->enemies[i];
-            if (enemy->active && !enemy->toppled &&
-                fabsf(enemy->position.x - hammer_x) < 40.0f &&
+            if (enemy->active && !enemy->toppled && fabsf(enemy->position.x - hammer_x) < 40.0f &&
                 fabsf(enemy->position.y - (player->position.y - 28.0f)) < 38.0f)
             {
                 enemy->toppled = true;
@@ -326,7 +396,12 @@ static void update_player(GameState *game, Climber *player, float dt)
     for (int i = 0; i < MAX_BONUSES; ++i)
     {
         Bonus *bonus = &game->bonuses[i];
-        const Rectangle bonus_bounds = {bonus->position.x - 14.0f, bonus->position.y - 14.0f, 28.0f, 28.0f};
+        const Rectangle bonus_bounds =
+        {
+            bonus->position.x - 14.0f, bonus->position.y - 14.0f,
+                                         28.0f, 28.0f
+                                         }
+                                         ;
         if (bonus->active && CheckCollisionRecs(bounds, bonus_bounds))
         {
             bonus->active = false;
@@ -341,13 +416,15 @@ static void update_enemies(GameState *game, float dt)
     for (int i = 0; i < MAX_ENEMIES; ++i)
     {
         Enemy *enemy = &game->enemies[i];
-        if (!enemy->active) continue;
+        if (!enemy->active)
+            continue;
         enemy->animation_time += dt;
         if (enemy->toppled)
         {
             enemy->topple_timer -= dt;
             enemy->position.x += enemy->direction * 190.0f * dt;
-            if (enemy->topple_timer <= 0.0f) enemy->active = false;
+            if (enemy->topple_timer <= 0.0f)
+                enemy->active = false;
             continue;
         }
 
@@ -372,8 +449,12 @@ static void update_enemies(GameState *game, float dt)
         }
         enemy->position.x = clampf(enemy->position.x, 8.0f, SCREEN_WIDTH - 8.0f);
 
-        const Rectangle enemy_bounds = {enemy->position.x - 14.0f, enemy->position.y - 17.0f,
-                                        28.0f, 28.0f};
+        const Rectangle enemy_bounds =
+        {
+            enemy->position.x - 14.0f, enemy->position.y - 17.0f,
+                                         28.0f, 28.0f
+                                         }
+                                         ;
         for (int p = 0; p < PLAYER_COUNT; ++p)
         {
             Climber *player = &game->players[p];
@@ -389,8 +470,10 @@ static void update_game(GameState *game, float dt)
 {
     if (game->mode == SCREEN_TITLE_MODE)
     {
-        if (IsKeyPressed(KEY_C)) game->active_players = game->active_players == 1 ? 2 : 1;
-        if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE)) reset_round(game);
+        if (IsKeyPressed(KEY_C))
+            game->active_players = game->active_players == 1 ? 2 : 1;
+        if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE))
+            reset_round(game);
         return;
     }
     if (game->mode == SCREEN_GAME_OVER || game->mode == SCREEN_VICTORY)
@@ -404,7 +487,8 @@ static void update_game(GameState *game, float dt)
     }
 
     game->elapsed_time += dt;
-    for (int p = 0; p < PLAYER_COUNT; ++p) update_player(game, &game->players[p], dt);
+    for (int p = 0; p < PLAYER_COUNT; ++p)
+        update_player(game, &game->players[p], dt);
     update_enemies(game, dt);
 
     float highest = WORLD_BOTTOM;
@@ -414,8 +498,7 @@ static void update_game(GameState *game, float dt)
             highest = game->players[p].position.y;
     }
     const float camera_top = WORLD_BOTTOM - (FLOOR_COUNT - 1) * FLOOR_SPACING;
-    const float desired_camera = clampf(highest - SCREEN_HEIGHT * 0.62f,
-                                        camera_top, WORLD_TOP);
+    const float desired_camera = clampf(highest - SCREEN_HEIGHT * 0.62f, camera_top, WORLD_TOP);
     game->camera_y += (desired_camera - game->camera_y) * fminf(1.0f, dt * 5.0f);
     game->level = 1 + (int)((WORLD_BOTTOM - highest) / 680.0f);
 
@@ -425,63 +508,120 @@ static void update_game(GameState *game, float dt)
 
 static void draw_platform(const GameState *game, const Platform *platform, float y)
 {
-    if (platform->bounds.width <= 0.0f) return;
+    if (platform->bounds.width <= 0.0f)
+        return;
     const float tile = 48.0f;
-    const Rectangle source = platform->ice ? sprite_rect(0, 235, 16, 16) : sprite_rect(0, 283, 16, 16);
-    const Rectangle edge = platform->ice ? sprite_rect(32, 219, 16, 16) : sprite_rect(48, 283, 16, 16);
+    const Rectangle source =
+        platform->ice ? sprite_rect(0, 235, 16, 16) : sprite_rect(0, 283, 16, 16);
+    const Rectangle edge =
+        platform->ice ? sprite_rect(32, 219, 16, 16) : sprite_rect(48, 283, 16, 16);
     DrawRectangle((int)platform->bounds.x, (int)y, (int)platform->bounds.width,
-                  (int)platform->bounds.height, platform->ice ? (Color){125, 211, 255, 255} : (Color){111, 69, 34, 255});
+                  (int)platform->bounds.height,
+                  platform->ice ? (Color)
+                  {
+                      125, 211, 255, 255
+                  }
+                  : (Color)
+                  {
+                      111, 69, 34, 255
+                  }
+                  );
     for (float x = platform->bounds.x; x < platform->bounds.x + platform->bounds.width; x += tile)
     {
         const float width = fminf(tile, platform->bounds.x + platform->bounds.width - x);
         draw_sprite(game, x < platform->bounds.x + 2.0f ? edge : source,
-                    (Rectangle){x, y, width, tile}, WHITE);
+                    (Rectangle)
+                    {
+                        x, y, width, tile
+                    }
+                    , WHITE);
     }
 }
 
 static void draw_player(const GameState *game, const Climber *player)
 {
-    if (!player->active || (player->invulnerable_timer > 0.0f && ((int)(player->invulnerable_timer * 12.0f) & 1)))
+    if (!player->active ||
+        (player->invulnerable_timer > 0.0f && ((int)(player->invulnerable_timer * 12.0f) & 1)))
         return;
     const int frame = ((int)(player->animation_time * 8.0f) & 1);
     Rectangle source = sprite_rect(frame ? 38.0f : 0.0f, 0.0f, 30.0f, 38.0f);
-    Rectangle destination = {player->position.x - PLAYER_SIZE * 0.5f,
-                             player->position.y - PLAYER_SIZE, PLAYER_SIZE, PLAYER_SIZE};
-    if (player->facing < 0) source.width = -source.width;
+    Rectangle destination =
+    {
+        player->position.x - PLAYER_SIZE * 0.5f,
+                              player->position.y - PLAYER_SIZE, PLAYER_SIZE, PLAYER_SIZE
+                              }
+                              ;
+    if (player->facing < 0)
+        source.width = -source.width;
     if (player->hammer_timer > 0.0f)
     {
         destination.y -= 1.0f;
         destination.width += 8.0f;
     }
-    draw_sprite(game, source, destination, player->player_index == 0 ? WHITE : (Color){255, 255, 255, 255});
+    draw_sprite(game, source, destination,
+                player->player_index == 0 ? WHITE : (Color)
+                {
+                    255, 255, 255, 255
+                }
+                );
 }
 
 static void draw_enemy(const GameState *game, const Enemy *enemy)
 {
-    if (!enemy->active) return;
-    Rectangle source = sprite_rect(242.0f + (float)(((int)(enemy->animation_time * 6.0f) & 1) * 30), 91, 30, 36);
-    Rectangle destination = {enemy->position.x - 23, enemy->position.y - 30, 46, 40};
-    if (enemy->direction < 0) source.width = -source.width;
-    if (enemy->toppled) destination.y += 7.0f;
+    if (!enemy->active)
+        return;
+    Rectangle source =
+        sprite_rect(242.0f + (float)(((int)(enemy->animation_time * 6.0f) & 1) * 30), 91, 30, 36);
+    Rectangle destination =
+    {
+        enemy->position.x - 23, enemy->position.y - 30, 46, 40
+    }
+    ;
+    if (enemy->direction < 0)
+        source.width = -source.width;
+    if (enemy->toppled)
+        destination.y += 7.0f;
     draw_sprite(game, source, destination, WHITE);
 }
 
 static void draw_bonus(const GameState *game, Bonus *bonus)
 {
-    if (!bonus->active) return;
-    static const int source_x[8] = {112, 145, 178, 211, 244, 277, 310, 343};
-    static const int source_y[8] = {350, 350, 350, 350, 350, 350, 350, 350};
+    if (!bonus->active)
+        return;
+    static const int source_x[8] =
+    {
+        112, 145, 178, 211, 244, 277, 310, 343
+    }
+    ;
+    static const int source_y[8] =
+    {
+        350, 350, 350, 350, 350, 350, 350, 350
+    }
+    ;
     bonus->bob_time += GetFrameTime();
     const float y = bonus->position.y + sinf(bonus->bob_time * 4.0f) * 3.0f;
-    draw_sprite(game, sprite_rect((float)source_x[bonus->sprite], (float)source_y[bonus->sprite], 30, 35),
-                (Rectangle){bonus->position.x - 21, y - 24, 42, 42}, WHITE);
+    draw_sprite(game,
+                sprite_rect((float)source_x[bonus->sprite], (float)source_y[bonus->sprite], 30, 35),
+                (Rectangle)
+                {
+                    bonus->position.x - 21, y - 24, 42, 42
+                }
+                , WHITE);
 }
 
 static void draw_hud(const GameState *game)
 {
-    DrawRectangle(0, 0, SCREEN_WIDTH, 58, (Color){8, 28, 75, 225});
+    DrawRectangle(0, 0, SCREEN_WIDTH, 58, (Color)
+    {
+        8, 28, 75, 225
+    }
+    );
     DrawText(TextFormat("SCORE %06d", game->shared_score), 24, 14, 28, RAYWHITE);
-    DrawText(TextFormat("MOUNTAIN %02d", game->level), 376, 17, 23, (Color){126, 220, 255, 255});
+    DrawText(TextFormat("MOUNTAIN %02d", game->level), 376, 17, 23, (Color)
+    {
+        126, 220, 255, 255
+    }
+    );
     DrawText(TextFormat("TIME %03d", (int)game->elapsed_time), 694, 17, 23, RAYWHITE);
     for (int p = 0; p < game->active_players; ++p)
     {
@@ -490,22 +630,67 @@ static void draw_hud(const GameState *game)
         for (int life = 0; life < player->lives; ++life)
         {
             draw_sprite(game, sprite_rect(560, 425, 24, 28),
-                        (Rectangle){825 + p * 64 + life * 15.0f, 38, 17, 20}, WHITE);
+                        (Rectangle)
+                        {
+                            825 + p * 64 + life * 15.0f, 38, 17, 20
+                        }
+                        , WHITE);
         }
     }
 }
 
 static void draw_backdrop(void)
 {
-    ClearBackground((Color){102, 202, 249, 255});
-    DrawRectangleGradientV(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, (Color){79, 178, 238, 255}, (Color){226, 247, 255, 255});
+    ClearBackground((Color)
+    {
+        102, 202, 249, 255
+    }
+    );
+    DrawRectangleGradientV(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, (Color)
+    {
+        79, 178, 238, 255
+    }
+    ,
+                           (Color)
+                           {
+                               226, 247, 255, 255
+                           }
+                           );
     for (int i = 0; i < 4; ++i)
     {
         const int x = i * 280 - 70;
-        DrawTriangle((Vector2){(float)x, 530}, (Vector2){(float)(x + 180), 210},
-                     (Vector2){(float)(x + 380), 530}, (Color){185, 235, 255, 220});
-        DrawTriangle((Vector2){(float)(x + 120), 410}, (Vector2){(float)(x + 180), 210},
-                     (Vector2){(float)(x + 245), 410}, WHITE);
+        DrawTriangle((Vector2)
+        {
+            (float)x, 530
+        }
+        , (Vector2)
+        {
+            (float)(x + 180), 210
+        }
+        ,
+                     (Vector2)
+                     {
+                         (float)(x + 380), 530
+                     }
+                     , (Color)
+                     {
+                         185, 235, 255, 220
+                     }
+                     );
+        DrawTriangle((Vector2)
+        {
+            (float)(x + 120), 410
+        }
+        , (Vector2)
+        {
+            (float)(x + 180), 210
+        }
+        ,
+                     (Vector2)
+                     {
+                         (float)(x + 245), 410
+                     }
+                     , WHITE);
     }
 }
 
@@ -516,7 +701,8 @@ static void draw_game(GameState *game)
     {
         Platform *platform = &game->platforms[i];
         const float y = platform->bounds.y - game->camera_y;
-        if (y > -70.0f && y < SCREEN_HEIGHT + 70.0f) draw_platform(game, platform, y);
+        if (y > -70.0f && y < SCREEN_HEIGHT + 70.0f)
+            draw_platform(game, platform, y);
     }
     for (int i = 0; i < MAX_BONUSES; ++i)
     {
@@ -548,22 +734,50 @@ static void draw_game(GameState *game)
 static void draw_title(const GameState *game)
 {
     draw_backdrop();
-    draw_sprite(game, sprite_rect(0, 434, 440, 150), (Rectangle){100, 96, 550, 188}, WHITE);
-    DrawText("A MOUNTAIN CLIMBING ARCADE ADVENTURE", 148, 320, 22, (Color){16, 52, 123, 255});
+    draw_sprite(game, sprite_rect(0, 434, 440, 150), (Rectangle)
+    {
+        100, 96, 550, 188
+    }
+    , WHITE);
+    DrawText("A MOUNTAIN CLIMBING ARCADE ADVENTURE", 148, 320, 22, (Color)
+    {
+        16, 52, 123, 255
+    }
+    );
     DrawText("1 PLAYER", 345, 394, 28, game->active_players == 1 ? GOLD : WHITE);
     DrawText("2 PLAYERS", 480, 394, 28, game->active_players == 2 ? GOLD : WHITE);
     DrawText("PRESS C TO CHOOSE PLAYERS", 322, 438, 18, DARKBLUE);
     DrawText("ENTER / SPACE  START", 350, 492, 22, WHITE);
-    DrawText("P1: A/D MOVE   SPACE JUMP   Z HAMMER", 260, 555, 18, (Color){9, 50, 119, 255});
-    DrawText("P2: ARROWS MOVE   UP JUMP   ENTER HAMMER", 229, 583, 18, (Color){9, 50, 119, 255});
-    draw_sprite(game, sprite_rect(0, 0, 30, 38), (Rectangle){140, 581, 60, 70}, WHITE);
-    draw_sprite(game, sprite_rect(38, 0, 30, 38), (Rectangle){765, 571, 60, 70}, WHITE);
+    DrawText("P1: A/D MOVE   SPACE JUMP   Z HAMMER", 260, 555, 18, (Color)
+    {
+        9, 50, 119, 255
+    }
+    );
+    DrawText("P2: ARROWS MOVE   UP JUMP   ENTER HAMMER", 229, 583, 18, (Color)
+    {
+        9, 50, 119, 255
+    }
+    );
+    draw_sprite(game, sprite_rect(0, 0, 30, 38), (Rectangle)
+    {
+        140, 581, 60, 70
+    }
+    , WHITE);
+    draw_sprite(game, sprite_rect(38, 0, 30, 38), (Rectangle)
+    {
+        765, 571, 60, 70
+    }
+    , WHITE);
 }
 
 static void draw_end_screen(const GameState *game)
 {
     draw_backdrop();
-    DrawRectangle(130, 176, 700, 350, (Color){8, 33, 92, 225});
+    DrawRectangle(130, 176, 700, 350, (Color)
+    {
+        8, 33, 92, 225
+    }
+    );
     const char *title = game->mode == SCREEN_VICTORY ? "SUMMIT REACHED!" : "GAME OVER";
     DrawText(title, 248, 231, 48, game->mode == SCREEN_VICTORY ? GOLD : RAYWHITE);
     DrawText(TextFormat("FINAL SCORE  %06d", game->shared_score), 305, 324, 28, SKYBLUE);
@@ -574,16 +788,20 @@ static void draw_end_screen(const GameState *game)
 static void render_frame(GameState *game)
 {
     BeginDrawing();
-    if (game->mode == SCREEN_PLAYING) draw_game(game);
-    else if (game->mode == SCREEN_TITLE_MODE) draw_title(game);
-    else draw_end_screen(game);
+    if (game->mode == SCREEN_PLAYING)
+        draw_game(game);
+    else if (game->mode == SCREEN_TITLE_MODE)
+        draw_title(game);
+    else
+        draw_end_screen(game);
     EndDrawing();
 }
 
-static bool module_configure(int argc, char **argv, void *memory,
-                             pl_game_module_config_t *config)
+static bool module_configure(int argc, char **argv, void *memory, pl_game_module_config_t *config)
 {
-    (void)argc; (void)argv; (void)memory;
+    (void)argc;
+    (void)argv;
+    (void)memory;
     config->windowed = true;
     config->width = SCREEN_WIDTH;
     config->height = SCREEN_HEIGHT;
@@ -624,10 +842,18 @@ static int module_exit_code(const void *memory)
 }
 
 #ifdef PL_GAME_MODULE_BUILDING
-static const pl_game_module_api_t game_api = {
-    PL_GAME_MODULE_API_VERSION, 1, sizeof(GameState),
-    module_configure, module_init, module_frame, module_shutdown, module_exit_code
-};
+static const pl_game_module_api_t game_api =
+{
+    PL_GAME_MODULE_API_VERSION,
+                                               1,
+                                               sizeof(GameState),
+                                               module_configure,
+                                               module_init,
+                                               module_frame,
+                                               module_shutdown,
+                                               module_exit_code
+                                               }
+                                               ;
 PL_GAME_MODULE_DEFINE_ENTRY(&game_api)
 #else
 int main(void)
@@ -635,7 +861,11 @@ int main(void)
     SetConfigFlags(FLAG_VSYNC_HINT);
     InitWindow(SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_TITLE);
     SetTargetFPS(TARGET_FPS);
-    GameState game = {0};
+    GameState game =
+    {
+        0
+    }
+    ;
     if (!module_init(&game))
     {
         TraceLog(LOG_FATAL, "Could not load assets/ice_climber.png");

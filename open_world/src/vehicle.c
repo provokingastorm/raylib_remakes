@@ -22,36 +22,269 @@
 /* Models                                                                     */
 /* ========================================================================== */
 
-static const vehicle_def_t vehicle_defs[VEHICLE_COUNT] = {
-    [VEHICLE_COMPACT] = { "Pipit", { 1.75f, 1.45f, 3.9f }, 2.4f, 950.0f, 34.0f, 7.0f, 9.0f, 9.0f,
-                          90.0f, 2, 0.15f, -0.30f, 0.50f,
-                          { { 196, 60, 52, 255 }, { 70, 130, 180, 255 }, { 230, 220, 200, 255 },
-                            { 120, 170, 90, 255 } } },
-    [VEHICLE_SEDAN] = { "Corsair", { 1.85f, 1.5f, 4.6f }, 2.8f, 1400.0f, 40.0f, 7.5f, 10.0f, 9.5f,
-                        110.0f, 4, 0.18f, -0.28f, 0.50f,
-                        { { 40, 44, 52, 255 }, { 150, 150, 156, 255 }, { 110, 30, 40, 255 },
-                          { 30, 60, 110, 255 } } },
-    [VEHICLE_TAXI] = { "Calder Cab", { 1.85f, 1.5f, 4.6f }, 2.8f, 1400.0f, 39.0f, 7.5f, 10.0f,
-                       9.5f, 110.0f, 4, 0.18f, -0.28f, 0.50f,
-                       { { 236, 190, 40, 255 }, { 236, 190, 40, 255 }, { 236, 190, 40, 255 },
-                         { 236, 190, 40, 255 } } },
-    [VEHICLE_SPORTS] = { "Merlin GT", { 1.9f, 1.2f, 4.3f }, 2.6f, 1250.0f, 54.0f, 11.5f, 11.0f,
-                         11.5f, 100.0f, 2, 0.05f, -0.30f, 0.52f,
-                         { { 220, 40, 40, 255 }, { 250, 250, 250, 255 }, { 250, 160, 20, 255 },
-                           { 30, 30, 34, 255 } } },
-    [VEHICLE_VAN] = { "Hauler", { 2.0f, 2.3f, 5.0f }, 3.1f, 2100.0f, 32.0f, 5.5f, 8.0f, 8.0f,
-                      150.0f, 4, 0.48f, 0.20f, 0.42f,
-                      { { 230, 230, 226, 255 }, { 80, 96, 120, 255 }, { 150, 120, 80, 255 },
-                        { 60, 90, 60, 255 } } },
-    [VEHICLE_TRUCK] = { "Bricklayer", { 2.4f, 3.2f, 7.0f }, 3.8f, 5000.0f, 27.0f, 4.0f, 6.0f, 7.0f,
-                        240.0f, 2, 0.48f, 0.22f, 0.36f,
-                        { { 200, 120, 40, 255 }, { 50, 100, 150, 255 }, { 150, 40, 40, 255 },
-                          { 90, 90, 90, 255 } } },
-    [VEHICLE_POLICE] = { "Interceptor", { 1.9f, 1.5f, 4.8f }, 2.9f, 1500.0f, 50.0f, 10.0f, 11.0f,
-                         10.5f, 170.0f, 4, 0.18f, -0.28f, 0.50f,
-                         { { 30, 36, 60, 255 }, { 30, 36, 60, 255 }, { 30, 36, 60, 255 },
-                           { 30, 36, 60, 255 } } },
-};
+static const vehicle_def_t vehicle_defs[VEHICLE_COUNT] =
+{
+    [VEHICLE_COMPACT] =
+    {
+        "Pipit",
+                          {
+                              1.75f, 1.45f, 3.9f
+                          }
+                          ,
+                          2.4f,
+                          950.0f,
+                          34.0f,
+                          7.0f,
+                          9.0f,
+                          9.0f,
+                          90.0f,
+                          2,
+                          0.15f,
+                          -0.30f,
+                          0.50f,
+                          {
+                              {
+                                  196, 60, 52, 255
+                              }
+                              ,
+                            {
+                                70, 130, 180, 255
+                            }
+                            ,
+                            {
+                                230, 220, 200, 255
+                            }
+                            ,
+                            {
+                                120, 170, 90, 255
+                            }
+                            }
+                            }
+                            ,
+    [VEHICLE_SEDAN] =
+    {
+        "Corsair",
+                        {
+                            1.85f, 1.5f, 4.6f
+                        }
+                        ,
+                        2.8f,
+                        1400.0f,
+                        40.0f,
+                        7.5f,
+                        10.0f,
+                        9.5f,
+                        110.0f,
+                        4,
+                        0.18f,
+                        -0.28f,
+                        0.50f,
+                        {
+                            {
+                                40, 44, 52, 255
+                            }
+                            ,
+                          {
+                              150, 150, 156, 255
+                          }
+                          ,
+                          {
+                              110, 30, 40, 255
+                          }
+                          ,
+                          {
+                              30, 60, 110, 255
+                          }
+                          }
+                          }
+                          ,
+    [VEHICLE_TAXI] =
+    {
+        "Calder Cab",
+                       {
+                           1.85f, 1.5f, 4.6f
+                       }
+                       ,
+                       2.8f,
+                       1400.0f,
+                       39.0f,
+                       7.5f,
+                       10.0f,
+                       9.5f,
+                       110.0f,
+                       4,
+                       0.18f,
+                       -0.28f,
+                       0.50f,
+                       {
+                           {
+                               236, 190, 40, 255
+                           }
+                           ,
+                         {
+                             236, 190, 40, 255
+                         }
+                         ,
+                         {
+                             236, 190, 40, 255
+                         }
+                         ,
+                         {
+                             236, 190, 40, 255
+                         }
+                         }
+                         }
+                         ,
+    [VEHICLE_SPORTS] =
+    {
+        "Merlin GT",
+                         {
+                             1.9f, 1.2f, 4.3f
+                         }
+                         ,
+                         2.6f,
+                         1250.0f,
+                         54.0f,
+                         11.5f,
+                         11.0f,
+                         11.5f,
+                         100.0f,
+                         2,
+                         0.05f,
+                         -0.30f,
+                         0.52f,
+                         {
+                             {
+                                 220, 40, 40, 255
+                             }
+                             ,
+                           {
+                               250, 250, 250, 255
+                           }
+                           ,
+                           {
+                               250, 160, 20, 255
+                           }
+                           ,
+                           {
+                               30, 30, 34, 255
+                           }
+                           }
+                           }
+                           ,
+    [VEHICLE_VAN] =
+    {
+        "Hauler",
+                      {
+                          2.0f, 2.3f, 5.0f
+                      }
+                      ,
+                      3.1f,
+                      2100.0f,
+                      32.0f,
+                      5.5f,
+                      8.0f,
+                      8.0f,
+                      150.0f,
+                      4,
+                      0.48f,
+                      0.20f,
+                      0.42f,
+                      {
+                          {
+                              230, 230, 226, 255
+                          }
+                          ,
+                        {
+                            80, 96, 120, 255
+                        }
+                        ,
+                        {
+                            150, 120, 80, 255
+                        }
+                        ,
+                        {
+                            60, 90, 60, 255
+                        }
+                        }
+                        }
+                        ,
+    [VEHICLE_TRUCK] =
+    {
+        "Bricklayer",
+                        {
+                            2.4f, 3.2f, 7.0f
+                        }
+                        ,
+                        3.8f,
+                        5000.0f,
+                        27.0f,
+                        4.0f,
+                        6.0f,
+                        7.0f,
+                        240.0f,
+                        2,
+                        0.48f,
+                        0.22f,
+                        0.36f,
+                        {
+                            {
+                                200, 120, 40, 255
+                            }
+                            ,
+                          {
+                              50, 100, 150, 255
+                          }
+                          ,
+                          {
+                              150, 40, 40, 255
+                          }
+                          ,
+                          {
+                              90, 90, 90, 255
+                          }
+                          }
+                          }
+                          ,
+    [VEHICLE_POLICE] =
+    {
+        "Interceptor",
+                         {
+                             1.9f, 1.5f, 4.8f
+                         }
+                         ,
+                         2.9f,
+                         1500.0f,
+                         50.0f,
+                         10.0f,
+                         11.0f,
+                         10.5f,
+                         170.0f,
+                         4,
+                         0.18f,
+                         -0.28f,
+                         0.50f,
+                         {
+                             {
+                                 30, 36, 60, 255
+                             }
+                             ,
+                           {
+                               30, 36, 60, 255
+                           }
+                           ,
+                           {
+                               30, 36, 60, 255
+                           }
+                           ,
+                           {
+                               30, 36, 60, 255
+                           }
+                           }
+                           }
+                           ,
+}
+;
 
 const vehicle_def_t *vehicle_def(const vehicle_model_t model)
 {
@@ -90,11 +323,12 @@ entity_t *vehicle_spawn(game_t *const game, const vehicle_model_t model, const V
 typedef struct obb_s
 {
     float cx, cz;
-    float fx, fz;     /* forward axis */
-    float rx, rz;     /* right axis   */
-    float half_w;     /* along right  */
-    float half_l;     /* along forward */
-} obb_t;
+    float fx, fz; /* forward axis */
+    float rx, rz; /* right axis   */
+    float half_w; /* along right  */
+    float half_l; /* along forward */
+}
+obb_t;
 
 static obb_t vehicle_obb(const entity_t *const car)
 {
@@ -124,8 +358,25 @@ static float obb_project(const obb_t *const box, const float ax, const float az)
 static bool obb_overlap(const obb_t *const a, const obb_t *const b, float *const out_nx,
                         float *const out_nz, float *const out_depth)
 {
-    const float axes[4][2] = { { a->fx, a->fz }, { a->rx, a->rz }, { b->fx, b->fz },
-                               { b->rx, b->rz } };
+    const float axes[4][2] =
+    {
+        {
+            a->fx, a->fz
+        }
+        ,
+        {
+            a->rx, a->rz
+        }
+        ,
+        {
+            b->fx, b->fz
+        }
+        ,
+        {
+            b->rx, b->rz
+        }
+    }
+    ;
     const float dx = a->cx - b->cx;
     const float dz = a->cz - b->cz;
     float best = 1.0e9f;
@@ -175,11 +426,27 @@ bool vehicle_ray_hit(const entity_t *const car, const Vector3 origin, const Vect
     /* Into car space: x = right, y = up, z = forward. */
     const float ox = origin.x - box.cx;
     const float oz = origin.z - box.cz;
-    const float o[3] = { ox * box.rx + oz * box.rz, origin.y - car->position.y,
-                         ox * box.fx + oz * box.fz };
-    const float d[3] = { dir.x * box.rx + dir.z * box.rz, dir.y, dir.x * box.fx + dir.z * box.fz };
-    const float lo[3] = { -box.half_w, 0.15f, -box.half_l };
-    const float hi[3] = { box.half_w, def->size.y, box.half_l };
+    const float o[3] =
+    {
+        ox * box.rx + oz * box.rz, origin.y - car->position.y,
+                         ox * box.fx + oz * box.fz
+                         }
+                         ;
+    const float d[3] =
+    {
+        dir.x * box.rx + dir.z * box.rz, dir.y, dir.x * box.fx + dir.z * box.fz
+    }
+    ;
+    const float lo[3] =
+    {
+        -box.half_w, 0.15f, -box.half_l
+    }
+    ;
+    const float hi[3] =
+    {
+        box.half_w, def->size.y, box.half_l
+    }
+    ;
     float t_enter = 0.0f;
     float t_exit = max_distance;
     int axis_hit = -1;
@@ -218,18 +485,34 @@ bool vehicle_ray_hit(const entity_t *const car, const Vector3 origin, const Vect
         }
     }
     *out_distance = t_enter;
-    Vector3 normal = { 0.0f, 1.0f, 0.0f };
+    Vector3 normal =
+    {
+        0.0f, 1.0f, 0.0f
+    }
+    ;
     if (axis_hit == 0)
     {
-        normal = CLITERAL(Vector3){ box.rx * sign_hit, 0.0f, box.rz * sign_hit };
+        normal = CLITERAL(Vector3)
+        {
+            box.rx * sign_hit, 0.0f, box.rz * sign_hit
+        }
+        ;
     }
     else if (axis_hit == 2)
     {
-        normal = CLITERAL(Vector3){ box.fx * sign_hit, 0.0f, box.fz * sign_hit };
+        normal = CLITERAL(Vector3)
+        {
+            box.fx * sign_hit, 0.0f, box.fz * sign_hit
+        }
+        ;
     }
     else if (axis_hit == 1)
     {
-        normal = CLITERAL(Vector3){ 0.0f, sign_hit, 0.0f };
+        normal = CLITERAL(Vector3)
+        {
+            0.0f, sign_hit, 0.0f
+        }
+        ;
     }
     *out_normal = normal;
     return true;
@@ -276,8 +559,7 @@ int vehicle_occupant_count(const game_t *const game, const entity_t *const car)
     return count;
 }
 
-bool vehicle_enter(game_t *const game, entity_t *const car, entity_t *const person,
-                   const int seat)
+bool vehicle_enter(game_t *const game, entity_t *const car, entity_t *const person, const int seat)
 {
     if (seat < 0 || seat > MAX_SEATS || entity_from_handle(game, car->occupants[seat]) != NULL)
     {
@@ -287,7 +569,11 @@ bool vehicle_enter(game_t *const game, entity_t *const car, entity_t *const pers
     person->state = HUMAN_STATE_IN_VEHICLE;
     person->vehicle = entity_get_handle(game, car);
     person->seat = seat;
-    person->velocity = CLITERAL(Vector3){ 0.0f, 0.0f, 0.0f };
+    person->velocity = CLITERAL(Vector3)
+    {
+        0.0f, 0.0f, 0.0f
+    }
+    ;
     person->aiming = false;
     person->crouching = false;
     person->reload_timer = 0.0f;
@@ -308,7 +594,11 @@ static bool exit_spot_free(game_t *const game, const entity_t *const car, const 
     {
         return false;
     }
-    const Vector3 point = { x, 0.0f, z };
+    const Vector3 point =
+    {
+        x, 0.0f, z
+    }
+    ;
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
         const entity_t *const other = &game->entities[index];
@@ -342,17 +632,33 @@ void vehicle_exit(game_t *const game, entity_t *const person)
     const Vector3 forward = yaw_forward(car->yaw);
     const float side = def->size.x * 0.5f + 0.55f;
     /* Driver side is the left; try both sides, then behind, then in front. */
-    const float offsets[4][2] = { { -side, 0.4f }, { side, 0.4f },
-                                  { 0.0f, -(def->size.z * 0.5f + 0.7f) },
-                                  { 0.0f, def->size.z * 0.5f + 0.7f } };
+    const float offsets[4][2] =
+    {
+        {
+            -side, 0.4f
+        }
+        ,
+                                  {
+                                      side, 0.4f
+                                  }
+                                  ,
+                                  {
+                                      0.0f, -(def->size.z * 0.5f + 0.7f)
+                                  }
+                                  ,
+                                  {
+                                      0.0f, def->size.z * 0.5f + 0.7f
+                                  }
+                                  }
+                                  ;
     float x = car->position.x - right.x * side;
     float z = car->position.z - right.z * side;
     for (int index = 0; index < 4; ++index)
     {
-        const float cx = car->position.x + right.x * offsets[index][0] +
-                         forward.x * offsets[index][1];
-        const float cz = car->position.z + right.z * offsets[index][0] +
-                         forward.z * offsets[index][1];
+        const float cx =
+            car->position.x + right.x * offsets[index][0] + forward.x * offsets[index][1];
+        const float cz =
+            car->position.z + right.z * offsets[index][0] + forward.z * offsets[index][1];
         if (exit_spot_free(game, car, cx, cz))
         {
             x = cx;
@@ -360,7 +666,11 @@ void vehicle_exit(game_t *const game, entity_t *const person)
             break;
         }
     }
-    person->position = CLITERAL(Vector3){ x, city_base_height(x, z), z };
+    person->position = CLITERAL(Vector3)
+    {
+        x, city_base_height(x, z), z
+    }
+    ;
     person->prev_position = person->position;
     person->yaw = car->yaw;
     person->prev_yaw = car->yaw;
@@ -369,8 +679,12 @@ void vehicle_exit(game_t *const game, entity_t *const person)
     if (speed > CAR_BAIL_SPEED)
     {
         human_knock(game, person,
-                    CLITERAL(Vector3){ car->velocity.x * 0.6f - right.x * 3.0f, 2.5f,
-                                       car->velocity.z * 0.6f - right.z * 3.0f });
+                    CLITERAL(Vector3)
+                    {
+                        car->velocity.x * 0.6f - right.x * 3.0f, 2.5f,
+                                       car->velocity.z * 0.6f - right.z * 3.0f
+                                       }
+                                       );
         combat_damage_human(game, person, (speed - CAR_BAIL_SPEED) * 1.5f, ENTITY_HANDLE_NONE,
                             person->position, forward, false, DAMAGE_FALL);
     }
@@ -536,12 +850,20 @@ static void bounce(game_t *const game, entity_t *const car, const float nx, cons
     if (speed > 2.5f && car->impact_cooldown <= 0.0f)
     {
         car->impact_cooldown = 0.25f;
-        const Vector3 point = { contact_x, car->position.y + 0.6f, contact_z };
+        const Vector3 point =
+        {
+            contact_x, car->position.y + 0.6f, contact_z
+        }
+        ;
         audio_play_at(game, speed > 9.0f ? SFX_CRASH : SFX_BUMP, point, fminf(1.0f, speed / 14.0f),
                       0.1f);
         if (speed > 6.0f)
         {
-            particles_sparks(game, point, CLITERAL(Vector3){ nx, 0.3f, nz }, (int)speed);
+            particles_sparks(game, point, CLITERAL(Vector3)
+            {
+                nx, 0.3f, nz
+            }
+            , (int)speed);
             camera_shake(game, (vehicle_driver(game, car) != NULL &&
                                 (vehicle_driver(game, car)->flags & ENTITY_FLAG_PLAYER) != 0u)
                                    ? speed * 0.25f
@@ -588,9 +910,9 @@ static void collide_city(game_t *const game, entity_t *const car)
     for (int pass = 0; pass < 3; ++pass)
     {
         int boxes[64];
-        const int count = city_query_boxes(&game->city, car->position.x - reach,
-                                           car->position.z - reach, car->position.x + reach,
-                                           car->position.z + reach, boxes, 64);
+        const int count =
+            city_query_boxes(&game->city, car->position.x - reach, car->position.z - reach,
+                             car->position.x + reach, car->position.z + reach, boxes, 64);
         bool any = false;
         for (int index = 0; index < count; ++index)
         {
@@ -668,13 +990,14 @@ static void collide_cars(game_t *const game, entity_t *const car, const int self
         other->position.x -= nx * depth * share_b;
         other->position.z -= nz * depth * share_b;
 
-        const float relative = (car->velocity.x - other->velocity.x) * nx +
-                               (car->velocity.z - other->velocity.z) * nz;
+        const float relative =
+            (car->velocity.x - other->velocity.x) * nx + (car->velocity.z - other->velocity.z) * nz;
         if (relative >= 0.0f)
         {
             continue;
         }
-        const float impulse = -(1.0f + 0.2f) * relative / (1.0f / def->mass + 1.0f / other_def->mass);
+        const float impulse =
+            -(1.0f + 0.2f) * relative / (1.0f / def->mass + 1.0f / other_def->mass);
         car->velocity.x += nx * impulse / def->mass;
         car->velocity.z += nz * impulse / def->mass;
         other->velocity.x -= nx * impulse / other_def->mass;
@@ -684,17 +1007,22 @@ static void collide_cars(game_t *const game, entity_t *const car, const int self
         float cz;
         contact_corner(&a, nx, nz, &cx, &cz);
         const float inertia_a = (def->size.x * def->size.x + def->size.z * def->size.z) / 12.0f;
-        const float inertia_b = (other_def->size.x * other_def->size.x +
-                                 other_def->size.z * other_def->size.z) / 12.0f;
+        const float inertia_b =
+            (other_def->size.x * other_def->size.x + other_def->size.z * other_def->size.z) / 12.0f;
         const float ja = impulse / def->mass;
         car->yaw_rate += ((cz - car->position.z) * nx * ja - (cx - car->position.x) * nz * ja) /
                          inertia_a * 0.3f;
         const float jb = -impulse / other_def->mass;
-        other->yaw_rate += ((cz - other->position.z) * nx * jb -
-                            (cx - other->position.x) * nz * jb) / inertia_b * 0.3f;
+        other->yaw_rate +=
+            ((cz - other->position.z) * nx * jb - (cx - other->position.x) * nz * jb) / inertia_b *
+            0.3f;
 
         const float speed = -relative;
-        const Vector3 point = { cx, car->position.y + 0.6f, cz };
+        const Vector3 point =
+        {
+            cx, car->position.y + 0.6f, cz
+        }
+        ;
         if (speed > 2.0f && car->impact_cooldown <= 0.0f)
         {
             car->impact_cooldown = 0.25f;
@@ -703,21 +1031,23 @@ static void collide_cars(game_t *const game, entity_t *const car, const int self
                           fminf(1.0f, speed / 12.0f), 0.1f);
             if (speed > 6.0f)
             {
-                particles_sparks(game, point, CLITERAL(Vector3){ nx, 0.4f, nz }, (int)speed);
+                particles_sparks(game, point, CLITERAL(Vector3)
+                {
+                    nx, 0.4f, nz
+                }
+                , (int)speed);
             }
         }
         if (speed > CAR_CRASH_DAMAGE_SPEED)
         {
             const float damage = (speed - CAR_CRASH_DAMAGE_SPEED) * CAR_CRASH_DAMAGE;
             combat_damage_vehicle(game, car, damage * share_a * 1.4f,
-                                  vehicle_driver(game, other) != NULL
-                                      ? other->occupants[0]
-                                      : ENTITY_HANDLE_NONE,
+                                  vehicle_driver(game, other) != NULL ? other->occupants[0]
+                                                                      : ENTITY_HANDLE_NONE,
                                   point);
-            combat_damage_vehicle(game, other, damage * share_b * 1.4f,
-                                  vehicle_driver(game, car) != NULL ? car->occupants[0]
-                                                                    : ENTITY_HANDLE_NONE,
-                                  point);
+            combat_damage_vehicle(
+                game, other, damage * share_b * 1.4f,
+                vehicle_driver(game, car) != NULL ? car->occupants[0] : ENTITY_HANDLE_NONE, point);
         }
     }
 }
@@ -726,7 +1056,8 @@ static void collide_people(game_t *const game, entity_t *const car)
 {
     const vehicle_def_t *const def = vehicle_def(car->model);
     const float reach = def->size.z * 0.5f + 1.0f;
-    const float speed = sqrtf(car->velocity.x * car->velocity.x + car->velocity.z * car->velocity.z);
+    const float speed =
+        sqrtf(car->velocity.x * car->velocity.x + car->velocity.z * car->velocity.z);
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
         entity_t *const person = &game->entities[index];
@@ -737,8 +1068,7 @@ static void collide_people(game_t *const game, entity_t *const car)
         }
         const float dx = person->position.x - car->position.x;
         const float dz = person->position.z - car->position.z;
-        if (dx * dx + dz * dz > reach * reach ||
-            person->position.y > car->position.y + def->size.y)
+        if (dx * dx + dz * dz > reach * reach || person->position.y > car->position.y + def->size.y)
         {
             continue;
         }
@@ -789,12 +1119,20 @@ static void collide_people(game_t *const game, entity_t *const car)
         {
             const float hit_speed = -closing;
             human_knock(game, person,
-                        CLITERAL(Vector3){ car->velocity.x * 0.75f + nx * 2.0f,
+                        CLITERAL(Vector3)
+                        {
+                            car->velocity.x * 0.75f + nx * 2.0f,
                                            2.0f + hit_speed * 0.18f,
-                                           car->velocity.z * 0.75f + nz * 2.0f });
+                                           car->velocity.z * 0.75f + nz * 2.0f
+                                           }
+                                           );
             const entity_handle_t driver = car->occupants[0];
             combat_damage_human(game, person, hit_speed * hit_speed * 0.18f, driver,
-                                person->position, CLITERAL(Vector3){ nx, 0.0f, nz }, false,
+                                person->position, CLITERAL(Vector3)
+                                {
+                                    nx, 0.0f, nz
+                                }
+                                , false,
                                 DAMAGE_VEHICLE);
             car->velocity.x *= 0.92f;
             car->velocity.z *= 0.92f;
@@ -816,9 +1154,17 @@ static void explode(game_t *const game, entity_t *const car)
     car->flags |= ENTITY_FLAG_WRECKED;
     car->burn_timer = 0.0f;
     car->wreck_timer = CAR_WRECK_SECONDS;
-    car->paint = CLITERAL(Color){ 34, 30, 28, 255 };
+    car->paint = CLITERAL(Color)
+    {
+        34, 30, 28, 255
+    }
+    ;
     car->flags &= ~ENTITY_FLAG_SIREN;
-    const Vector3 center = { car->position.x, car->position.y + 0.8f, car->position.z };
+    const Vector3 center =
+    {
+        car->position.x, car->position.y + 0.8f, car->position.z
+    }
+    ;
     entity_t *const killer = entity_from_handle(game, car->last_attacker);
     vehicle_eject_all(game, car);
     combat_explosion(game, center, 7.5f, 140.0f,
@@ -858,16 +1204,25 @@ void vehicle_effects(game_t *const game, const entity_t *const car)
     {
         if (GetRandomValue(0, 9) == 0)
         {
-            particles_smoke(game, CLITERAL(Vector3){ car->position.x, car->position.y + 1.2f, car->position.z },
-                            0.9f, 1.2f);
+            particles_smoke(
+                game, CLITERAL(Vector3)
+                {
+                    car->position.x, car->position.y + 1.2f, car->position.z
+                }
+                ,
+                0.9f, 1.2f);
         }
         return;
     }
     if (car->burn_timer > 0.0f)
     {
-        const Vector3 hood = { car->position.x + sinf(car->yaw) * def->size.z * 0.3f,
+        const Vector3 hood =
+        {
+            car->position.x + sinf(car->yaw) * def->size.z * 0.3f,
                                car->position.y + def->size.y * 0.7f,
-                               car->position.z + cosf(car->yaw) * def->size.z * 0.3f };
+                               car->position.z + cosf(car->yaw) * def->size.z * 0.3f
+                               }
+                               ;
         if (GetRandomValue(0, 1) == 0)
         {
             particles_fire(game, hood, 0.9f);
@@ -880,9 +1235,13 @@ void vehicle_effects(game_t *const game, const entity_t *const car)
     }
     if (car->health < car->max_health * 0.35f && GetRandomValue(0, 5) == 0)
     {
-        const Vector3 hood = { car->position.x + sinf(car->yaw) * def->size.z * 0.35f,
+        const Vector3 hood =
+        {
+            car->position.x + sinf(car->yaw) * def->size.z * 0.35f,
                                car->position.y + def->size.y * 0.7f,
-                               car->position.z + cosf(car->yaw) * def->size.z * 0.35f };
+                               car->position.z + cosf(car->yaw) * def->size.z * 0.35f
+                               }
+                               ;
         particles_smoke(game, hood, car->health < car->max_health * 0.15f ? 0.8f : 0.35f, 0.8f);
     }
 }

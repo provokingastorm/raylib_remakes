@@ -24,18 +24,22 @@
 #include "render.h"
 #include "tracks.h"
 
-#define MESSAGE_SECONDS      5.0f
-#define FOLLOW_LEFT          200.0f   /* keep the cursor this far inside the */
-#define FOLLOW_RIGHT         420.0f   /* view (more room ahead for flights)  */
-#define JUMP_TO_FRACTION     0.35f    /* where a jump puts the cursor        */
-#define EDGE_SCROLL_ZONE     36.0f    /* dragging near an edge scrolls       */
-#define EDGE_SCROLL_SPEED    9.0f     /* px per frame                        */
-#define WHEEL_CELLS          3.0f
-#define FAST_MOVE_CELLS      8
-#define LAPS_MAX             5
-#define CHECK_SECONDS        120.0f   /* the check lap gives up after this */
+#define MESSAGE_SECONDS 5.0f
+#define FOLLOW_LEFT 200.0f     /* keep the cursor this far inside the */
+#define FOLLOW_RIGHT 420.0f    /* view (more room ahead for flights)  */
+#define JUMP_TO_FRACTION 0.35f /* where a jump puts the cursor        */
+#define EDGE_SCROLL_ZONE 36.0f /* dragging near an edge scrolls       */
+#define EDGE_SCROLL_SPEED 9.0f /* px per frame                        */
+#define WHEEL_CELLS 3.0f
+#define FAST_MOVE_CELLS 8
+#define LAPS_MAX 5
+#define CHECK_SECONDS 120.0f /* the check lap gives up after this */
 
-const float editor_jump_speeds[EDITOR_JUMP_SPEEDS] = { 300.0f, 360.0f, 430.0f, 480.0f, 540.0f };
+const float editor_jump_speeds[EDITOR_JUMP_SPEEDS] =
+{
+    300.0f, 360.0f, 430.0f, 480.0f, 540.0f
+}
+;
 
 /* ========================================================================== */
 /* Pieces                                                                     */
@@ -49,24 +53,69 @@ typedef struct editor_piece_s
 {
     const char *name;
     const char *heights;
-} editor_piece_t;
+}
+editor_piece_t;
 
-static const editor_piece_t pieces[] = {
-    { "Roller",       "0242" },
-    { "Rhythm",       "024202420242" },
-    { "Bumps",        "020202020202" },
-    { "Hop chain",    "012101210121" },
-    { "Steep roller", "036987654321" },
-    { "Kicker",       "036999987654321" },
-    { "Table",        "024666666666654321" },
-    { "Big table",    "02468888888887654321" },
-    { "Hill",         "02468aaaaaaa987654321" },
-    { "Butte",        "02468acegggggggggggggfedcba987654321" },
-    { "Double",       "048c84000048cba987654321" },
-    { "Turbo double", "048c840000000048cba987654321" },
-    { "Step up",      "0488888888888888888" },
-    { "Shelf drop",   "02468aaaaaaaa" },
-};
+static const editor_piece_t pieces[] =
+{
+    {
+        "Roller", "0242"
+    }
+    ,
+    {
+        "Rhythm", "024202420242"
+    }
+    ,
+    {
+        "Bumps", "020202020202"
+    }
+    ,
+    {
+        "Hop chain", "012101210121"
+    }
+    ,
+    {
+        "Steep roller", "036987654321"
+    }
+    ,
+    {
+        "Kicker", "036999987654321"
+    }
+    ,
+    {
+        "Table", "024666666666654321"
+    }
+    ,
+    {
+        "Big table", "02468888888887654321"
+    }
+    ,
+    {
+        "Hill", "02468aaaaaaa987654321"
+    }
+    ,
+    {
+        "Butte", "02468acegggggggggggggfedcba987654321"
+    }
+    ,
+    {
+        "Double", "048c84000048cba987654321"
+    }
+    ,
+    {
+        "Turbo double", "048c840000000048cba987654321"
+    }
+    ,
+    {
+        "Step up", "0488888888888888888"
+    }
+    ,
+    {
+        "Shelf drop", "02468aaaaaaaa"
+    }
+    ,
+}
+;
 
 #define PIECE_COUNT ((int)(sizeof(pieces) / sizeof(pieces[0])))
 
@@ -84,25 +133,111 @@ const char *editor_piece_name(const int piece)
 /* Toolbar                                                                    */
 /* ========================================================================== */
 
-#define TB_Y  ((float)EDITOR_TOOLBAR_TOP)
-#define TB_H  ((float)EDITOR_TOOLBAR_HEIGHT)
+#define TB_Y ((float)EDITOR_TOOLBAR_TOP)
+#define TB_H ((float)EDITOR_TOOLBAR_HEIGHT)
 
-static const editor_button_t buttons[] = {
-    { { 16.0f, TB_Y, 70.0f, TB_H },   EDITOR_CMD_BRUSH, SURFACE_DIRT,  "1", "DIRT" },
-    { { 90.0f, TB_Y, 70.0f, TB_H },   EDITOR_CMD_BRUSH, SURFACE_MUD,   "2", "MUD" },
-    { { 164.0f, TB_Y, 70.0f, TB_H },  EDITOR_CMD_BRUSH, SURFACE_ROUGH, "3", "RUTS" },
-    { { 238.0f, TB_Y, 70.0f, TB_H },  EDITOR_CMD_BRUSH, SURFACE_WATER, "4", "WATER" },
-    { { 312.0f, TB_Y, 70.0f, TB_H },  EDITOR_CMD_BRUSH, SURFACE_BALE,  "5", "BALE" },
-    { { 396.0f, TB_Y, 26.0f, TB_H },  EDITOR_CMD_PIECE, -1,            "Q", "<" },
-    { { 548.0f, TB_Y, 26.0f, TB_H },  EDITOR_CMD_PIECE, 1,             "E", ">" },
-    { { 578.0f, TB_Y, 80.0f, TB_H },  EDITOR_CMD_PLACE_PIECE, 0,       "P", "PLACE" },
-    { { 670.0f, TB_Y, 124.0f, TB_H }, EDITOR_CMD_JUMP_VIEW, 0,         "J", "JUMPS" },
-    { { 806.0f, TB_Y, 84.0f, TB_H },  EDITOR_CMD_PRACTICE, 0,          "F5", "RIDE" },
-    { { 894.0f, TB_Y, 84.0f, TB_H },  EDITOR_CMD_TIME_TRIAL, 0,        "F6", "TRIAL" },
-    { { 982.0f, TB_Y, 84.0f, TB_H },  EDITOR_CMD_RACE, 0,              "F7", "RACE" },
-    { { 1070.0f, TB_Y, 90.0f, TB_H }, EDITOR_CMD_WATCH, 0,             "F8", "WATCH" },
-    { { 1164.0f, TB_Y, 100.0f, TB_H }, EDITOR_CMD_CHECK, 0,            "C", "CHECK" },
-};
+static const editor_button_t buttons[] =
+{
+    {
+        {
+            16.0f, TB_Y, 70.0f, TB_H
+        }
+        , EDITOR_CMD_BRUSH, SURFACE_DIRT, "1", "DIRT"
+    }
+    ,
+    {
+        {
+            90.0f, TB_Y, 70.0f, TB_H
+        }
+        , EDITOR_CMD_BRUSH, SURFACE_MUD, "2", "MUD"
+    }
+    ,
+    {
+        {
+            164.0f, TB_Y, 70.0f, TB_H
+        }
+        , EDITOR_CMD_BRUSH, SURFACE_ROUGH, "3", "RUTS"
+    }
+    ,
+    {
+        {
+            238.0f, TB_Y, 70.0f, TB_H
+        }
+        , EDITOR_CMD_BRUSH, SURFACE_WATER, "4", "WATER"
+    }
+    ,
+    {
+        {
+            312.0f, TB_Y, 70.0f, TB_H
+        }
+        , EDITOR_CMD_BRUSH, SURFACE_BALE, "5", "BALE"
+    }
+    ,
+    {
+        {
+            396.0f, TB_Y, 26.0f, TB_H
+        }
+        , EDITOR_CMD_PIECE, -1, "Q", "<"
+    }
+    ,
+    {
+        {
+            548.0f, TB_Y, 26.0f, TB_H
+        }
+        , EDITOR_CMD_PIECE, 1, "E", ">"
+    }
+    ,
+    {
+        {
+            578.0f, TB_Y, 80.0f, TB_H
+        }
+        , EDITOR_CMD_PLACE_PIECE, 0, "P", "PLACE"
+    }
+    ,
+    {
+        {
+            670.0f, TB_Y, 124.0f, TB_H
+        }
+        , EDITOR_CMD_JUMP_VIEW, 0, "J", "JUMPS"
+    }
+    ,
+    {
+        {
+            806.0f, TB_Y, 84.0f, TB_H
+        }
+        , EDITOR_CMD_PRACTICE, 0, "F5", "RIDE"
+    }
+    ,
+    {
+        {
+            894.0f, TB_Y, 84.0f, TB_H
+        }
+        , EDITOR_CMD_TIME_TRIAL, 0, "F6", "TRIAL"
+    }
+    ,
+    {
+        {
+            982.0f, TB_Y, 84.0f, TB_H
+        }
+        , EDITOR_CMD_RACE, 0, "F7", "RACE"
+    }
+    ,
+    {
+        {
+            1070.0f, TB_Y, 90.0f, TB_H
+        }
+        , EDITOR_CMD_WATCH, 0, "F8", "WATCH"
+    }
+    ,
+    {
+        {
+            1164.0f, TB_Y, 100.0f, TB_H
+        }
+        , EDITOR_CMD_CHECK, 0, "C", "CHECK"
+    }
+    ,
+}
+;
 
 const editor_button_t *editor_buttons(int *const out_count)
 {
@@ -172,8 +307,7 @@ static int selection_count(const editor_state_t *const editor)
     return count < editor->track.cell_count ? count : editor->track.cell_count;
 }
 
-static void say_list(game_t *const game, const bool bad, const char *const format,
-                     va_list args)
+static void say_list(game_t *const game, const bool bad, const char *const format, va_list args)
 {
     editor_state_t *const editor = &game->editor;
     vsnprintf(editor->message, sizeof(editor->message), format, args);
@@ -204,11 +338,16 @@ static const char *surface_name(const int surface)
 {
     switch (surface)
     {
-        case SURFACE_MUD:   return "mud";
-        case SURFACE_ROUGH: return "ruts";
-        case SURFACE_WATER: return "water";
-        case SURFACE_BALE:  return "bales";
-        default:            return "dirt";
+    case SURFACE_MUD:
+        return "mud";
+    case SURFACE_ROUGH:
+        return "ruts";
+    case SURFACE_WATER:
+        return "water";
+    case SURFACE_BALE:
+        return "bales";
+    default:
+        return "dirt";
     }
 }
 
@@ -216,12 +355,18 @@ static const char *crash_text(const crash_cause_t cause)
 {
     switch (cause)
     {
-        case CRASH_LANDING: return "bad landing";
-        case CRASH_CASED:   return "cased a landing";
-        case CRASH_LOOPED:  return "looped out";
-        case CRASH_BALE:    return "hit a bale";
-        case CRASH_RIDER:   return "hit a rider";
-        default:            return "crashed";
+    case CRASH_LANDING:
+        return "bad landing";
+    case CRASH_CASED:
+        return "cased a landing";
+    case CRASH_LOOPED:
+        return "looped out";
+    case CRASH_BALE:
+        return "hit a bale";
+    case CRASH_RIDER:
+        return "hit a rider";
+    default:
+        return "crashed";
     }
 }
 
@@ -562,8 +707,8 @@ static void paste(game_t *const game)
     if (insert_at_cursor(game, editor->clip_count, relative,
                          (const unsigned char (*)[MAX_TRACK_CELLS])editor->clip_surfaces, &clipped))
     {
-        say(game, clipped, clipped ? "Pasted %d cells (some heights clipped at 0 or 20)."
-                                   : "Pasted %d cells.",
+        say(game, clipped,
+            clipped ? "Pasted %d cells (some heights clipped at 0 or 20)." : "Pasted %d cells.",
             editor->clip_count);
     }
 }
@@ -571,8 +716,8 @@ static void paste(game_t *const game)
 static void place_piece(game_t *const game)
 {
     editor_state_t *const editor = &game->editor;
-    const editor_piece_t *const piece = &pieces[((editor->piece % PIECE_COUNT) + PIECE_COUNT) %
-                                                PIECE_COUNT];
+    const editor_piece_t *const piece =
+        &pieces[((editor->piece % PIECE_COUNT) + PIECE_COUNT) % PIECE_COUNT];
     const int count = (int)strlen(piece->heights);
     int relative[64];
     for (int index = 0; index < count && index < 64; ++index)
@@ -583,8 +728,9 @@ static void place_piece(game_t *const game)
     bool clipped = false;
     if (insert_at_cursor(game, count, relative, NULL, &clipped))
     {
-        say(game, clipped, clipped ? "%s placed, but it hit the height limit: lower the ground first."
-                                   : "%s placed (%d cells).  Fly it in the preview, F5 to ride it.",
+        say(game, clipped,
+            clipped ? "%s placed, but it hit the height limit: lower the ground first."
+                    : "%s placed (%d cells).  Fly it in the preview, F5 to ride it.",
             piece->name, count);
         audio_play(game, SFX_LAND, 0.0f);
     }
@@ -605,7 +751,8 @@ static void raise_ground(game_t *const game, const int units)
     }
     for (int index = 0; index < boundaries; ++index)
     {
-        set_height(&editor->track, first + index, get_height(&editor->track, first + index) + units);
+        set_height(&editor->track, first + index,
+                   get_height(&editor->track, first + index) + units);
     }
     changed(game);
 }
@@ -649,7 +796,11 @@ static void paint(game_t *const game, const int surface, const bool every_lane)
     }
     editor->brush = surface;
     changed(game);
-    static const char *const lane_names[LANE_COUNT] = { "far lane", "middle lane", "near lane" };
+    static const char *const lane_names[LANE_COUNT] =
+    {
+        "far lane", "middle lane", "near lane"
+    }
+    ;
     say(game, false, "Painted %d cell%s with %s, %s.", count, count == 1 ? "" : "s",
         surface_name(surface), every_lane ? "across all lanes" : lane_names[editor->lane]);
 }
@@ -786,8 +937,8 @@ static void run_check(game_t *const game)
     }
     else if (check->crashes > 0)
     {
-        say(game, true, "Autopilot lap %.1f s with %d crash%s: first at cell %d (%s).",
-            check->time, check->crashes, check->crashes == 1 ? "" : "es",
+        say(game, true, "Autopilot lap %.1f s with %d crash%s: first at cell %d (%s).", check->time,
+            check->crashes, check->crashes == 1 ? "" : "es",
             check->mark_count > 0 ? check->marks[0].cell : 0,
             check->mark_count > 0 ? crash_text(check->marks[0].cause) : "?");
     }
@@ -809,8 +960,8 @@ static void next_problem(game_t *const game)
     char reason[96] = "";
     char lowest_reason[96] = "";
 
-    const int listed = editor->problem_count < EDITOR_MAX_PROBLEMS ? editor->problem_count
-                                                                   : EDITOR_MAX_PROBLEMS;
+    const int listed =
+        editor->problem_count < EDITOR_MAX_PROBLEMS ? editor->problem_count : EDITOR_MAX_PROBLEMS;
     for (int index = 0; index < listed + game->track.lip_count; ++index)
     {
         int cell = 0;
@@ -905,21 +1056,21 @@ void editor_start_ride(game_t *const game, const editor_command_t kind, const bo
     game->race.autopilot = autopilot;
     switch (kind)
     {
-        case EDITOR_CMD_PRACTICE:
-        {
-            int cell = editor_wrap_cell(editor, editor->cursor) - EDITOR_PRACTICE_RUNUP;
-            cell = cell < 0 ? 0 : cell;
-            game_start_practice(game, TRACK_CUSTOM, (float)cell * CELL_WIDTH + 4.0f, editor->lane);
-            break;
-        }
-        case EDITOR_CMD_RACE:
-            game_start_exhibition(game, TRACK_CUSTOM);
-            break;
-        case EDITOR_CMD_TIME_TRIAL:
-        case EDITOR_CMD_WATCH:
-        default:
-            game_start_time_trial(game, TRACK_CUSTOM);
-            break;
+    case EDITOR_CMD_PRACTICE:
+    {
+        int cell = editor_wrap_cell(editor, editor->cursor) - EDITOR_PRACTICE_RUNUP;
+        cell = cell < 0 ? 0 : cell;
+        game_start_practice(game, TRACK_CUSTOM, (float)cell * CELL_WIDTH + 4.0f, editor->lane);
+        break;
+    }
+    case EDITOR_CMD_RACE:
+        game_start_exhibition(game, TRACK_CUSTOM);
+        break;
+    case EDITOR_CMD_TIME_TRIAL:
+    case EDITOR_CMD_WATCH:
+    default:
+        game_start_time_trial(game, TRACK_CUSTOM);
+        break;
     }
 }
 
@@ -965,8 +1116,9 @@ void editor_return_from_ride(game_t *const game)
     }
     else if (finished)
     {
-        say(game, ride_crashes > 0, "%s %.2f s with %d crash%s.", practice ? "Test ride:" : "Ride:",
-            ride_time, ride_crashes, ride_crashes == 1 ? "" : "es");
+        say(game, ride_crashes > 0, "%s %.2f s with %d crash%s.",
+            practice ? "Test ride:" : "Ride:", ride_time, ride_crashes,
+            ride_crashes == 1 ? "" : "es");
     }
     else
     {
@@ -996,8 +1148,8 @@ static void follow_cursor(editor_state_t *const editor)
 /* After a jump across the track: the cursor a third of the way in. */
 static void center_cursor(editor_state_t *const editor)
 {
-    editor->view_target = (float)editor->cursor * CELL_WIDTH -
-                          (float)VIRTUAL_WIDTH * JUMP_TO_FRACTION;
+    editor->view_target =
+        (float)editor->cursor * CELL_WIDTH - (float)VIRTUAL_WIDTH * JUMP_TO_FRACTION;
 }
 
 static void exit_editor(game_t *const game)
@@ -1019,156 +1171,156 @@ void editor_command(game_t *const game, const editor_command_t command, const in
     const int cursor_before = editor->cursor;
     switch (command)
     {
-        case EDITOR_CMD_MOVE:
-            editor->cursor += argument;
-            editor->has_selection = false;
-            break;
-        case EDITOR_CMD_MOVE_TO:
-            editor->cursor = argument;
-            editor->has_selection = false;
-            center_cursor(editor);
-            break;
-        case EDITOR_CMD_SELECT:
-            if (!editor->has_selection)
-            {
-                editor->anchor = editor->cursor;
-                editor->has_selection = true;
-            }
-            editor->cursor += argument;
-            if (abs(editor->cursor - editor->anchor) >= track->cell_count)
-            {
-                editor->cursor = editor->anchor + (argument > 0 ? 1 : -1) * (track->cell_count - 1);
-            }
-            break;
-        case EDITOR_CMD_SELECT_ALL:
-            settle_lap(editor);
-            editor->anchor = 0;
-            editor->cursor = track->cell_count - 1;
-            editor->has_selection = true;
-            break;
-        case EDITOR_CMD_SELECT_NONE:
-            editor->has_selection = false;
-            break;
-        case EDITOR_CMD_LANE:
-            editor->lane = clamp_int(editor->lane + argument, 0, LANE_COUNT - 1);
-            break;
-        case EDITOR_CMD_RAISE:
-            raise_ground(game, argument);
-            break;
-        case EDITOR_CMD_LEVEL:
-            level(game);
-            break;
-        case EDITOR_CMD_PAINT:
-        case EDITOR_CMD_PAINT_ALL:
-            paint(game, clamp_int(argument, 0, SURFACE_COUNT - 1), command == EDITOR_CMD_PAINT_ALL);
-            break;
-        case EDITOR_CMD_BRUSH:
-            editor->brush = clamp_int(argument, 0, SURFACE_COUNT - 1);
-            say(game, false, "Brush: %s.  Drag on a lane to paint, right drag to clear.",
-                surface_name(editor->brush));
-            break;
-        case EDITOR_CMD_INSERT:
-            if (insert_at_cursor(game, 1, NULL, NULL, NULL))
-            {
-                editor->cursor -= 1; /* stay on the new cell */
-            }
-            break;
-        case EDITOR_CMD_DELETE:
-            delete_selection(game, !editor->has_selection);
-            break;
-        case EDITOR_CMD_BACKSPACE:
-            editor->has_selection = false;
-            editor->cursor -= 1;
-            delete_selection(game, true);
-            break;
-        case EDITOR_CMD_COPY:
-            copy_selection(game, false);
-            break;
-        case EDITOR_CMD_CUT:
-            copy_selection(game, true);
-            delete_selection(game, true);
-            say(game, false, "Cut %d cell%s.", editor->clip_count, editor->clip_count == 1 ? "" : "s");
-            break;
-        case EDITOR_CMD_PASTE:
-            paste(game);
-            break;
-        case EDITOR_CMD_PIECE:
-            editor->piece = ((editor->piece + argument) % PIECE_COUNT + PIECE_COUNT) % PIECE_COUNT;
-            say(game, false, "Piece: %s (%d cells).  P places it at the cursor.",
-                pieces[editor->piece].name, (int)strlen(pieces[editor->piece].heights));
-            break;
-        case EDITOR_CMD_PLACE_PIECE:
-            place_piece(game);
-            break;
-        case EDITOR_CMD_UNDO:
-        case EDITOR_CMD_REDO:
-            undo_or_redo(game, command == EDITOR_CMD_UNDO);
-            break;
-        case EDITOR_CMD_JUMP_VIEW:
-            editor->jump_view = (editor->jump_view + 1) % EDITOR_JUMPS_COUNT;
-            break;
-        case EDITOR_CMD_NEXT_PROBLEM:
-            next_problem(game);
-            center_cursor(editor);
-            break;
-        case EDITOR_CMD_VENUE:
-            begin_edit(editor);
-            track->venue = (track->venue + 1) % VENUE_COUNT;
-            changed(game);
-            background_prepare(game, track->venue);
-            say(game, false, "Venue: %s.", tracks_venue(track->venue)->name);
-            break;
-        case EDITOR_CMD_LAPS:
-            begin_edit(editor);
-            track->laps = track->laps % LAPS_MAX + 1;
-            changed(game);
-            say(game, false, "Races on this track run %d lap%s (time trials always %d).",
-                track->laps, track->laps == 1 ? "" : "s", TIME_TRIAL_LAPS);
-            break;
-        case EDITOR_CMD_RENAME:
-            editor->renaming = true;
-            snprintf(editor->rename_buffer, sizeof(editor->rename_buffer), "%s", track->name);
-            break;
-        case EDITOR_CMD_SAVE:
-            save_track(game, false);
-            break;
-        case EDITOR_CMD_EXPORT:
+    case EDITOR_CMD_MOVE:
+        editor->cursor += argument;
+        editor->has_selection = false;
+        break;
+    case EDITOR_CMD_MOVE_TO:
+        editor->cursor = argument;
+        editor->has_selection = false;
+        center_cursor(editor);
+        break;
+    case EDITOR_CMD_SELECT:
+        if (!editor->has_selection)
         {
-            if (game->save.disabled)
-            {
-                complain(game, "Export is off in this run (it never writes files).");
-                break;
-            }
-            char path[96];
-            if (custom_export_c(track, editor->slot, path, (int)sizeof(path)))
-            {
-                say(game, false, "Exported to %s: paste it into tracks.c.", path);
-                audio_play(game, SFX_MENU_CONFIRM, 0.0f);
-            }
-            else
-            {
-                complain(game, "Could not write %s.", path);
-            }
+            editor->anchor = editor->cursor;
+            editor->has_selection = true;
+        }
+        editor->cursor += argument;
+        if (abs(editor->cursor - editor->anchor) >= track->cell_count)
+        {
+            editor->cursor = editor->anchor + (argument > 0 ? 1 : -1) * (track->cell_count - 1);
+        }
+        break;
+    case EDITOR_CMD_SELECT_ALL:
+        settle_lap(editor);
+        editor->anchor = 0;
+        editor->cursor = track->cell_count - 1;
+        editor->has_selection = true;
+        break;
+    case EDITOR_CMD_SELECT_NONE:
+        editor->has_selection = false;
+        break;
+    case EDITOR_CMD_LANE:
+        editor->lane = clamp_int(editor->lane + argument, 0, LANE_COUNT - 1);
+        break;
+    case EDITOR_CMD_RAISE:
+        raise_ground(game, argument);
+        break;
+    case EDITOR_CMD_LEVEL:
+        level(game);
+        break;
+    case EDITOR_CMD_PAINT:
+    case EDITOR_CMD_PAINT_ALL:
+        paint(game, clamp_int(argument, 0, SURFACE_COUNT - 1), command == EDITOR_CMD_PAINT_ALL);
+        break;
+    case EDITOR_CMD_BRUSH:
+        editor->brush = clamp_int(argument, 0, SURFACE_COUNT - 1);
+        say(game, false, "Brush: %s.  Drag on a lane to paint, right drag to clear.",
+            surface_name(editor->brush));
+        break;
+    case EDITOR_CMD_INSERT:
+        if (insert_at_cursor(game, 1, NULL, NULL, NULL))
+        {
+            editor->cursor -= 1; /* stay on the new cell */
+        }
+        break;
+    case EDITOR_CMD_DELETE:
+        delete_selection(game, !editor->has_selection);
+        break;
+    case EDITOR_CMD_BACKSPACE:
+        editor->has_selection = false;
+        editor->cursor -= 1;
+        delete_selection(game, true);
+        break;
+    case EDITOR_CMD_COPY:
+        copy_selection(game, false);
+        break;
+    case EDITOR_CMD_CUT:
+        copy_selection(game, true);
+        delete_selection(game, true);
+        say(game, false, "Cut %d cell%s.", editor->clip_count, editor->clip_count == 1 ? "" : "s");
+        break;
+    case EDITOR_CMD_PASTE:
+        paste(game);
+        break;
+    case EDITOR_CMD_PIECE:
+        editor->piece = ((editor->piece + argument) % PIECE_COUNT + PIECE_COUNT) % PIECE_COUNT;
+        say(game, false, "Piece: %s (%d cells).  P places it at the cursor.",
+            pieces[editor->piece].name, (int)strlen(pieces[editor->piece].heights));
+        break;
+    case EDITOR_CMD_PLACE_PIECE:
+        place_piece(game);
+        break;
+    case EDITOR_CMD_UNDO:
+    case EDITOR_CMD_REDO:
+        undo_or_redo(game, command == EDITOR_CMD_UNDO);
+        break;
+    case EDITOR_CMD_JUMP_VIEW:
+        editor->jump_view = (editor->jump_view + 1) % EDITOR_JUMPS_COUNT;
+        break;
+    case EDITOR_CMD_NEXT_PROBLEM:
+        next_problem(game);
+        center_cursor(editor);
+        break;
+    case EDITOR_CMD_VENUE:
+        begin_edit(editor);
+        track->venue = (track->venue + 1) % VENUE_COUNT;
+        changed(game);
+        background_prepare(game, track->venue);
+        say(game, false, "Venue: %s.", tracks_venue(track->venue)->name);
+        break;
+    case EDITOR_CMD_LAPS:
+        begin_edit(editor);
+        track->laps = track->laps % LAPS_MAX + 1;
+        changed(game);
+        say(game, false, "Races on this track run %d lap%s (time trials always %d).", track->laps,
+            track->laps == 1 ? "" : "s", TIME_TRIAL_LAPS);
+        break;
+    case EDITOR_CMD_RENAME:
+        editor->renaming = true;
+        snprintf(editor->rename_buffer, sizeof(editor->rename_buffer), "%s", track->name);
+        break;
+    case EDITOR_CMD_SAVE:
+        save_track(game, false);
+        break;
+    case EDITOR_CMD_EXPORT:
+    {
+        if (game->save.disabled)
+        {
+            complain(game, "Export is off in this run (it never writes files).");
             break;
         }
-        case EDITOR_CMD_CHECK:
-            run_check(game);
-            break;
-        case EDITOR_CMD_PRACTICE:
-        case EDITOR_CMD_TIME_TRIAL:
-        case EDITOR_CMD_RACE:
-        case EDITOR_CMD_WATCH:
-            editor_start_ride(game, command, command == EDITOR_CMD_WATCH);
-            return;
-        case EDITOR_CMD_HELP:
-            editor->show_help = !editor->show_help;
-            break;
-        case EDITOR_CMD_EXIT:
-            exit_editor(game);
-            return;
-        case EDITOR_CMD_COUNT:
-        default:
-            break;
+        char path[96];
+        if (custom_export_c(track, editor->slot, path, (int)sizeof(path)))
+        {
+            say(game, false, "Exported to %s: paste it into tracks.c.", path);
+            audio_play(game, SFX_MENU_CONFIRM, 0.0f);
+        }
+        else
+        {
+            complain(game, "Could not write %s.", path);
+        }
+        break;
+    }
+    case EDITOR_CMD_CHECK:
+        run_check(game);
+        break;
+    case EDITOR_CMD_PRACTICE:
+    case EDITOR_CMD_TIME_TRIAL:
+    case EDITOR_CMD_RACE:
+    case EDITOR_CMD_WATCH:
+        editor_start_ride(game, command, command == EDITOR_CMD_WATCH);
+        return;
+    case EDITOR_CMD_HELP:
+        editor->show_help = !editor->show_help;
+        break;
+    case EDITOR_CMD_EXIT:
+        exit_editor(game);
+        return;
+    case EDITOR_CMD_COUNT:
+    default:
+        break;
     }
     if (editor->cursor != cursor_before || command == EDITOR_CMD_SELECT_ALL)
     {
@@ -1329,8 +1481,8 @@ static void preview_pick(const game_t *const game, const Vector2 mouse, int *con
     {
         const float z = track_lane_depth(lane);
         const float x = mouse.x + game->render.camera_x - z * DEPTH_SHEAR;
-        const float ground_y = TRACK_SCREEN_Y + z - track_height_at(&game->track, x) +
-                               game->render.camera_lift;
+        const float ground_y =
+            TRACK_SCREEN_Y + z - track_height_at(&game->track, x) + game->render.camera_lift;
         const float distance = fabsf(mouse.y - ground_y);
         if (distance < best)
         {
@@ -1382,7 +1534,8 @@ static void stroke_paint(game_t *const game, const int cell, const int surface)
     bool any = false;
     for (int at = from;; at += step)
     {
-        unsigned char *const target = &editor->track.surfaces[editor->lane][editor_wrap_cell(editor, at)];
+        unsigned char *const target =
+            &editor->track.surfaces[editor->lane][editor_wrap_cell(editor, at)];
         if (*target != (unsigned char)surface)
         {
             *target = (unsigned char)surface;
@@ -1474,8 +1627,8 @@ static void handle_mouse(game_t *const game)
                 editor->has_selection = false;
                 editor->cursor = boundary;
                 editor->drag_boundary = boundary;
-                editor->drag_units = right_pressed ? get_height(&editor->track, boundary)
-                                                   : mouse_units(mouse);
+                editor->drag_units =
+                    right_pressed ? get_height(&editor->track, boundary) : mouse_units(mouse);
                 begin_drag(game, right_pressed ? EDITOR_DRAG_LEVEL : EDITOR_DRAG_GROUND);
                 stroke_ground(game, boundary, editor->drag_units);
             }
@@ -1540,50 +1693,49 @@ static void handle_mouse(game_t *const game)
         }
         switch (editor->drag)
         {
-            case EDITOR_DRAG_GROUND:
-            case EDITOR_DRAG_LEVEL:
+        case EDITOR_DRAG_GROUND:
+        case EDITOR_DRAG_LEVEL:
+        {
+            const int boundary = mouse_boundary(editor, mouse);
+            stroke_ground(game, boundary, mouse_units(mouse));
+            editor->cursor = boundary;
+            break;
+        }
+        case EDITOR_DRAG_PAINT:
+        case EDITOR_DRAG_ERASE:
+        {
+            const int cell = mouse_cell(editor, mouse);
+            stroke_paint(game, cell,
+                         editor->drag == EDITOR_DRAG_ERASE ? SURFACE_DIRT : editor->brush);
+            editor->cursor = cell;
+            break;
+        }
+        case EDITOR_DRAG_SELECT:
+        {
+            const int cell =
+                over_profile(mouse) ? mouse_boundary(editor, mouse) : mouse_cell(editor, mouse);
+            if (abs(cell - editor->anchor) < editor->track.cell_count)
             {
-                const int boundary = mouse_boundary(editor, mouse);
-                stroke_ground(game, boundary, mouse_units(mouse));
-                editor->cursor = boundary;
-                break;
-            }
-            case EDITOR_DRAG_PAINT:
-            case EDITOR_DRAG_ERASE:
-            {
-                const int cell = mouse_cell(editor, mouse);
-                stroke_paint(game, cell, editor->drag == EDITOR_DRAG_ERASE ? SURFACE_DIRT
-                                                                           : editor->brush);
                 editor->cursor = cell;
-                break;
             }
-            case EDITOR_DRAG_SELECT:
-            {
-                const int cell = over_profile(mouse) ? mouse_boundary(editor, mouse)
-                                                     : mouse_cell(editor, mouse);
-                if (abs(cell - editor->anchor) < editor->track.cell_count)
-                {
-                    editor->cursor = cell;
-                }
-                break;
-            }
-            case EDITOR_DRAG_OVERVIEW:
-            {
-                const float fraction = (mouse.x - (float)EDITOR_OVERVIEW_LEFT) /
-                                       (float)EDITOR_OVERVIEW_WIDTH;
-                const int count = editor->track.cell_count;
-                const int cell = clamp_int((int)(fraction * (float)count), 0, count - 1);
-                const int lap = floor_div(editor->cursor, count);
-                editor_command(game, EDITOR_CMD_MOVE_TO, lap * count + cell);
-                /* Jump straight there rather than gliding across the lap. */
-                editor->view_target = (float)editor->cursor * CELL_WIDTH -
-                                      (float)VIRTUAL_WIDTH * 0.5f;
-                editor->view_x = editor->view_target;
-                break;
-            }
-            case EDITOR_DRAG_NONE:
-            default:
-                break;
+            break;
+        }
+        case EDITOR_DRAG_OVERVIEW:
+        {
+            const float fraction =
+                (mouse.x - (float)EDITOR_OVERVIEW_LEFT) / (float)EDITOR_OVERVIEW_WIDTH;
+            const int count = editor->track.cell_count;
+            const int cell = clamp_int((int)(fraction * (float)count), 0, count - 1);
+            const int lap = floor_div(editor->cursor, count);
+            editor_command(game, EDITOR_CMD_MOVE_TO, lap * count + cell);
+            /* Jump straight there rather than gliding across the lap. */
+            editor->view_target = (float)editor->cursor * CELL_WIDTH - (float)VIRTUAL_WIDTH * 0.5f;
+            editor->view_x = editor->view_target;
+            break;
+        }
+        case EDITOR_DRAG_NONE:
+        default:
+            break;
         }
     }
     else if (editor->drag != EDITOR_DRAG_NONE)
@@ -1723,8 +1875,12 @@ static void handle_keys(game_t *const game)
     {
         editor_command(game, EDITOR_CMD_RAISE, -1);
     }
-    static const int surface_keys[SURFACE_COUNT] = { KEY_ONE, KEY_TWO, KEY_THREE, KEY_FOUR,
-                                                     KEY_FIVE };
+    static const int surface_keys[SURFACE_COUNT] =
+    {
+        KEY_ONE, KEY_TWO, KEY_THREE, KEY_FOUR,
+                                                     KEY_FIVE
+                                                     }
+                                                     ;
     for (int surface = 0; surface < SURFACE_COUNT; ++surface)
     {
         if (IsKeyPressed(surface_keys[surface]))
@@ -1996,70 +2152,70 @@ void editor_update_slots(game_t *const game, const float delta_seconds)
     const int slot = editor->slot_cursor;
     switch (editor->slot_mode)
     {
-        case EDITOR_SLOTS_BROWSE:
-            if (input_pressed(game, INPUT_BUTTON_LEFT) || input_pressed(game, INPUT_BUTTON_RIGHT))
+    case EDITOR_SLOTS_BROWSE:
+        if (input_pressed(game, INPUT_BUTTON_LEFT) || input_pressed(game, INPUT_BUTTON_RIGHT))
+        {
+            const int step = input_pressed(game, INPUT_BUTTON_LEFT) ? -1 : 1;
+            editor->slot_cursor = (slot + step + CUSTOM_SLOT_COUNT) % CUSTOM_SLOT_COUNT;
+            audio_play(game, SFX_MENU_MOVE, 0.0f);
+        }
+        if (input_pressed(game, INPUT_BUTTON_UP) || input_pressed(game, INPUT_BUTTON_DOWN))
+        {
+            editor->slot_cursor = (slot + CUSTOM_SLOT_COUNT / 2) % CUSTOM_SLOT_COUNT;
+            audio_play(game, SFX_MENU_MOVE, 0.0f);
+        }
+        if (input_pressed(game, INPUT_BUTTON_CONFIRM))
+        {
+            audio_play(game, SFX_MENU_CONFIRM, 0.0f);
+            if (editor->slot_used[slot])
             {
-                const int step = input_pressed(game, INPUT_BUTTON_LEFT) ? -1 : 1;
-                editor->slot_cursor = (slot + step + CUSTOM_SLOT_COUNT) % CUSTOM_SLOT_COUNT;
-                audio_play(game, SFX_MENU_MOVE, 0.0f);
+                editor_open(game, slot);
             }
-            if (input_pressed(game, INPUT_BUTTON_UP) || input_pressed(game, INPUT_BUTTON_DOWN))
+            else
             {
-                editor->slot_cursor = (slot + CUSTOM_SLOT_COUNT / 2) % CUSTOM_SLOT_COUNT;
-                audio_play(game, SFX_MENU_MOVE, 0.0f);
+                editor->slot_mode = EDITOR_SLOTS_NEW;
+                editor->new_cursor = 0;
             }
-            if (input_pressed(game, INPUT_BUTTON_CONFIRM))
-            {
-                audio_play(game, SFX_MENU_CONFIRM, 0.0f);
-                if (editor->slot_used[slot])
-                {
-                    editor_open(game, slot);
-                }
-                else
-                {
-                    editor->slot_mode = EDITOR_SLOTS_NEW;
-                    editor->new_cursor = 0;
-                }
-            }
-            else if (input_pressed(game, INPUT_BUTTON_BACK))
-            {
-                audio_play(game, SFX_MENU_BACK, 0.0f);
-                game_return_to_title(game);
-            }
-            break;
+        }
+        else if (input_pressed(game, INPUT_BUTTON_BACK))
+        {
+            audio_play(game, SFX_MENU_BACK, 0.0f);
+            game_return_to_title(game);
+        }
+        break;
 
-        case EDITOR_SLOTS_NEW:
-            if (input_pressed(game, INPUT_BUTTON_UP) || input_pressed(game, INPUT_BUTTON_DOWN))
-            {
-                const int step = input_pressed(game, INPUT_BUTTON_UP) ? -1 : 1;
-                editor->new_cursor = (editor->new_cursor + step + TRACK_COUNT + 1) % (TRACK_COUNT + 1);
-                audio_play(game, SFX_MENU_MOVE, 0.0f);
-            }
-            if (input_pressed(game, INPUT_BUTTON_CONFIRM))
-            {
-                audio_play(game, SFX_MENU_CONFIRM, 0.0f);
-                editor_new_track(game, slot, editor->new_cursor);
-            }
-            else if (input_pressed(game, INPUT_BUTTON_BACK))
-            {
-                audio_play(game, SFX_MENU_BACK, 0.0f);
-                editor->slot_mode = EDITOR_SLOTS_BROWSE;
-            }
-            break;
+    case EDITOR_SLOTS_NEW:
+        if (input_pressed(game, INPUT_BUTTON_UP) || input_pressed(game, INPUT_BUTTON_DOWN))
+        {
+            const int step = input_pressed(game, INPUT_BUTTON_UP) ? -1 : 1;
+            editor->new_cursor = (editor->new_cursor + step + TRACK_COUNT + 1) % (TRACK_COUNT + 1);
+            audio_play(game, SFX_MENU_MOVE, 0.0f);
+        }
+        if (input_pressed(game, INPUT_BUTTON_CONFIRM))
+        {
+            audio_play(game, SFX_MENU_CONFIRM, 0.0f);
+            editor_new_track(game, slot, editor->new_cursor);
+        }
+        else if (input_pressed(game, INPUT_BUTTON_BACK))
+        {
+            audio_play(game, SFX_MENU_BACK, 0.0f);
+            editor->slot_mode = EDITOR_SLOTS_BROWSE;
+        }
+        break;
 
-        case EDITOR_SLOTS_CONFIRM_CLEAR:
-        default:
-            if (input_pressed(game, INPUT_BUTTON_CONFIRM))
-            {
-                slot_clear(game, slot);
-                audio_play(game, SFX_CRASH, 0.0f);
-                editor->slot_mode = EDITOR_SLOTS_BROWSE;
-            }
-            else if (input_pressed(game, INPUT_BUTTON_BACK))
-            {
-                audio_play(game, SFX_MENU_BACK, 0.0f);
-                editor->slot_mode = EDITOR_SLOTS_BROWSE;
-            }
-            break;
+    case EDITOR_SLOTS_CONFIRM_CLEAR:
+    default:
+        if (input_pressed(game, INPUT_BUTTON_CONFIRM))
+        {
+            slot_clear(game, slot);
+            audio_play(game, SFX_CRASH, 0.0f);
+            editor->slot_mode = EDITOR_SLOTS_BROWSE;
+        }
+        else if (input_pressed(game, INPUT_BUTTON_BACK))
+        {
+            audio_play(game, SFX_MENU_BACK, 0.0f);
+            editor->slot_mode = EDITOR_SLOTS_BROWSE;
+        }
+        break;
     }
 }

@@ -9,29 +9,29 @@
 
 #include "petelib_behavior.h"
 
-#define TEST_DELTA_SECONDS        0.1f
-#define TEST_STIMULUS_DAMAGED     0
-#define TEST_STIMULUS_DURATION    0.25f
-#define TEST_GRENADE_COOLDOWN     1.0f
-#define TEST_TIMEOUT_SECONDS      0.3f
-#define TEST_TAG_IDLE             (1u << 0)
-#define TEST_TAG_COMBAT           (1u << 1)
-#define TEST_ONE_OFF_CHILD_COUNT  3
-#define TEST_PATH_CAPACITY        8
-#define TEST_WALK_TICKS           2
+#define TEST_DELTA_SECONDS 0.1f
+#define TEST_STIMULUS_DAMAGED 0
+#define TEST_STIMULUS_DURATION 0.25f
+#define TEST_GRENADE_COOLDOWN 1.0f
+#define TEST_TIMEOUT_SECONDS 0.3f
+#define TEST_TAG_IDLE (1u << 0)
+#define TEST_TAG_COMBAT (1u << 1)
+#define TEST_ONE_OFF_CHILD_COUNT 3
+#define TEST_PATH_CAPACITY 8
+#define TEST_WALK_TICKS 2
 
 static int checks_run = 0;
 static int checks_failed = 0;
 
-#define CHECK(condition)                                                     \
-    do                                                                       \
-    {                                                                        \
-        checks_run += 1;                                                     \
-        if (!(condition))                                                    \
-        {                                                                    \
-            checks_failed += 1;                                              \
-            printf("  FAILED %s:%d: %s\n", __FILE__, __LINE__, #condition);  \
-        }                                                                    \
+#define CHECK(condition)                                                                           \
+    do                                                                                             \
+    {                                                                                              \
+        checks_run += 1;                                                                           \
+        if (!(condition))                                                                          \
+        {                                                                                          \
+            checks_failed += 1;                                                                    \
+            printf("  FAILED %s:%d: %s\n", __FILE__, __LINE__, #condition);                        \
+        }                                                                                          \
     } while (0)
 
 /* Fake "enemy" the callbacks read and write. */
@@ -39,16 +39,17 @@ typedef struct test_enemy_s
 {
     bool has_target;
     bool is_grenade_nearby;
-    int  idle_ticks;
-    int  attack_ticks;
-    int  flee_ticks;
-    int  grenade_throws;
-    int  idle_interrupted_count;
-    int  walk_ticks;
-    int  one_off_counts[TEST_ONE_OFF_CHILD_COUNT];
+    int idle_ticks;
+    int attack_ticks;
+    int flee_ticks;
+    int grenade_throws;
+    int idle_interrupted_count;
+    int walk_ticks;
+    int one_off_counts[TEST_ONE_OFF_CHILD_COUNT];
     char order[16];
-    int  order_length;
-} test_enemy_t;
+    int order_length;
+}
+test_enemy_t;
 
 static void record(test_enemy_t *const enemy, const char letter)
 {
@@ -170,7 +171,8 @@ typedef struct combat_tree_s
     int attack;
     int flee;
     int idle;
-} combat_tree_t;
+}
+combat_tree_t;
 
 /*  root (priority)
  *    flee_impulse   -> flee, while a grenade is nearby
@@ -185,43 +187,69 @@ static void build_combat_tree(combat_tree_t *const combat)
     pl_behavior_tree_t *const tree = &combat->tree;
     pl_behavior_tree_init(tree);
 
-    const pl_behavior_node_config_t root_config = { .name = "root" };
-    combat->root =
-        pl_behavior_add_decider(tree, PL_BEHAVIOR_NODE_PRIORITY, &root_config);
+    const pl_behavior_node_config_t root_config =
+    {
+        .name = "root"
+    }
+    ;
+    combat->root = pl_behavior_add_decider(tree, PL_BEHAVIOR_NODE_PRIORITY, &root_config);
 
-    const pl_behavior_node_config_t flee_config = {
-        .name = "flee", .update = flee_update, .relevance = is_grenade_nearby
-    };
+    const pl_behavior_node_config_t flee_config =
+    {
+        .name = "flee",
+                                                    .update = flee_update,
+                                                    .relevance = is_grenade_nearby
+                                                    }
+                                                    ;
     combat->flee = pl_behavior_add_action(tree, &flee_config);
 
-    const pl_behavior_node_config_t impulse_config = {
-        .name = "flee_impulse", .relevance = is_grenade_nearby
-    };
-    combat->flee_impulse =
-        pl_behavior_add_impulse(tree, combat->flee, &impulse_config);
+    const pl_behavior_node_config_t impulse_config =
+    {
+        .name = "flee_impulse",
+                                                       .relevance = is_grenade_nearby
+                                                       }
+                                                       ;
+    combat->flee_impulse = pl_behavior_add_impulse(tree, combat->flee, &impulse_config);
 
     /* Stimulus version: its own flee action without the grenade check. */
-    const pl_behavior_node_config_t damaged_config = {
-        .name = "flee_on_damage", .update = flee_update,
-        .stimulus_mask = 1u << TEST_STIMULUS_DAMAGED
-    };
+    const pl_behavior_node_config_t damaged_config =
+    {
+        .name = "flee_on_damage",
+                                                       .update = flee_update,
+                                                       .stimulus_mask = 1u
+                                                                        << TEST_STIMULUS_DAMAGED
+                                                                        }
+                                                                        ;
     combat->flee_on_damage = pl_behavior_add_action(tree, &damaged_config);
 
-    const pl_behavior_node_config_t grenade_config = {
-        .name = "grenade", .update = grenade_update, .relevance = has_target,
-        .tag_mask = TEST_TAG_COMBAT, .cooldown_seconds = TEST_GRENADE_COOLDOWN
-    };
+    const pl_behavior_node_config_t grenade_config =
+    {
+        .name = "grenade",
+                                                       .update = grenade_update,
+                                                       .relevance = has_target,
+                                                       .tag_mask = TEST_TAG_COMBAT,
+                                                       .cooldown_seconds = TEST_GRENADE_COOLDOWN
+                                                       }
+                                                       ;
     combat->grenade = pl_behavior_add_action(tree, &grenade_config);
 
-    const pl_behavior_node_config_t attack_config = {
-        .name = "attack", .update = attack_update, .relevance = has_target,
-        .tag_mask = TEST_TAG_COMBAT
-    };
+    const pl_behavior_node_config_t attack_config =
+    {
+        .name = "attack",
+                                                      .update = attack_update,
+                                                      .relevance = has_target,
+                                                      .tag_mask = TEST_TAG_COMBAT
+                                                      }
+                                                      ;
     combat->attack = pl_behavior_add_action(tree, &attack_config);
 
-    const pl_behavior_node_config_t idle_config = {
-        .name = "idle", .update = idle_update, .exit = idle_exit
-    };
+    const pl_behavior_node_config_t idle_config =
+    {
+        .name = "idle",
+                                                    .update = idle_update,
+                                                    .exit = idle_exit
+                                                    }
+                                                    ;
     combat->idle = pl_behavior_add_action(tree, &idle_config);
 
     pl_behavior_add_child(tree, combat->root, combat->flee_impulse);
@@ -239,7 +267,11 @@ static void test_priority_tags_and_cooldown(void)
 {
     static combat_tree_t combat;
     static pl_behavior_actor_t actor;
-    test_enemy_t enemy = { 0 };
+    test_enemy_t enemy =
+    {
+        0
+    }
+    ;
     build_combat_tree(&combat);
     pl_behavior_actor_init(&actor, &combat.tree, NULL, &enemy);
     pl_behavior_actor_set_tags(&actor, TEST_TAG_IDLE);
@@ -280,7 +312,11 @@ static void test_stimulus_and_impulse(void)
 {
     static combat_tree_t combat;
     static pl_behavior_actor_t actor;
-    test_enemy_t enemy = { 0 };
+    test_enemy_t enemy =
+    {
+        0
+    }
+    ;
     build_combat_tree(&combat);
     pl_behavior_actor_init(&actor, &combat.tree, NULL, &enemy);
     pl_behavior_actor_set_tags(&actor, TEST_TAG_COMBAT);
@@ -291,8 +327,7 @@ static void test_stimulus_and_impulse(void)
     CHECK(pl_behavior_actor_is_node_active(&actor, combat.attack));
 
     /* Getting shot inserts the stimulus behavior for its duration. */
-    pl_behavior_actor_post_stimulus(&actor, TEST_STIMULUS_DAMAGED,
-                                    TEST_STIMULUS_DURATION);
+    pl_behavior_actor_post_stimulus(&actor, TEST_STIMULUS_DAMAGED, TEST_STIMULUS_DURATION);
     pl_behavior_actor_tick(&actor, TEST_DELTA_SECONDS);
     CHECK(pl_behavior_actor_is_node_active(&actor, combat.flee_on_damage));
     for (int tick = 0; tick < 3; ++tick)
@@ -311,11 +346,10 @@ static void test_stimulus_and_impulse(void)
     CHECK(!pl_behavior_actor_is_node_active(&actor, combat.attack));
 
     int path[TEST_PATH_CAPACITY];
-    const int path_length =
-        pl_behavior_actor_get_active_path(&actor, path, TEST_PATH_CAPACITY);
+    const int path_length = pl_behavior_actor_get_active_path(&actor, path, TEST_PATH_CAPACITY);
     CHECK(path_length == 3);
-    CHECK(path_length == 3 && path[0] == combat.root &&
-          path[1] == combat.flee_impulse && path[2] == combat.flee);
+    CHECK(path_length == 3 && path[0] == combat.root && path[1] == combat.flee_impulse &&
+          path[2] == combat.flee);
 
     enemy.is_grenade_nearby = false;
     pl_behavior_actor_tick(&actor, TEST_DELTA_SECONDS);
@@ -329,17 +363,23 @@ static void test_styles(void)
     static pl_behavior_actor_t brave;
     static pl_behavior_style_t coward_style;
     static pl_behavior_style_t brave_style;
-    test_enemy_t coward_enemy = { 0 };
-    test_enemy_t brave_enemy = { 0 };
+    test_enemy_t coward_enemy =
+    {
+        0
+    }
+    ;
+    test_enemy_t brave_enemy =
+    {
+        0
+    }
+    ;
     build_combat_tree(&combat);
 
     /* "coward" never fights; "brave" inherits coward but re-enables attack
      * (grenades stay disabled through inheritance). */
     pl_behavior_style_init(&coward_style, NULL);
-    pl_behavior_style_set(&coward_style, combat.attack,
-                          PL_BEHAVIOR_STYLE_DISABLE);
-    pl_behavior_style_set(&coward_style, combat.grenade,
-                          PL_BEHAVIOR_STYLE_DISABLE);
+    pl_behavior_style_set(&coward_style, combat.attack, PL_BEHAVIOR_STYLE_DISABLE);
+    pl_behavior_style_set(&coward_style, combat.grenade, PL_BEHAVIOR_STYLE_DISABLE);
     pl_behavior_style_init(&brave_style, &coward_style);
     pl_behavior_style_set(&brave_style, combat.attack, PL_BEHAVIOR_STYLE_ENABLE);
 
@@ -361,28 +401,39 @@ static void test_sequence_and_timeout(void)
 {
     static pl_behavior_tree_t tree;
     static pl_behavior_actor_t actor;
-    test_enemy_t enemy = { 0 };
+    test_enemy_t enemy =
+    {
+        0
+    }
+    ;
     pl_behavior_tree_init(&tree);
 
     /* patrol (sequence): walk (2 ticks), look, taunt, then repeat. */
-    const pl_behavior_node_config_t patrol_config = { .name = "patrol" };
-    const int patrol = pl_behavior_add_decider(
-        &tree, PL_BEHAVIOR_NODE_SEQUENCE_LOOP, &patrol_config);
-    const pl_behavior_node_config_t walk_config = {
+    const pl_behavior_node_config_t patrol_config =
+    {
+        .name = "patrol"
+    }
+    ;
+    const int patrol =
+        pl_behavior_add_decider(&tree, PL_BEHAVIOR_NODE_SEQUENCE_LOOP, &patrol_config);
+    const pl_behavior_node_config_t walk_config =
+    {
         .name = "walk", .update = walk_update
-    };
-    const pl_behavior_node_config_t look_config = {
+    }
+    ;
+    const pl_behavior_node_config_t look_config =
+    {
         .name = "look", .update = look_update
-    };
-    const pl_behavior_node_config_t taunt_config = {
+    }
+    ;
+    const pl_behavior_node_config_t taunt_config =
+    {
         .name = "taunt", .update = taunt_update
-    };
-    pl_behavior_add_child(&tree, patrol, pl_behavior_add_action(&tree,
-                                                                &walk_config));
-    pl_behavior_add_child(&tree, patrol, pl_behavior_add_action(&tree,
-                                                                &look_config));
-    pl_behavior_add_child(&tree, patrol, pl_behavior_add_action(&tree,
-                                                                &taunt_config));
+    }
+    ;
+    pl_behavior_add_child(&tree, patrol, pl_behavior_add_action(&tree, &walk_config));
+    pl_behavior_add_child(&tree, patrol, pl_behavior_add_action(&tree, &look_config));
+    pl_behavior_add_child(&tree, patrol, pl_behavior_add_action(&tree, &taunt_config));
     pl_behavior_set_root(&tree, patrol);
     pl_behavior_actor_init(&actor, &tree, NULL, &enemy);
 
@@ -398,27 +449,35 @@ static void test_sequence_and_timeout(void)
     static pl_behavior_tree_t failing_tree;
     static pl_behavior_actor_t failing_actor;
     pl_behavior_tree_init(&failing_tree);
-    const pl_behavior_node_config_t sequence_config = { .name = "sequence" };
-    const int sequence = pl_behavior_add_decider(
-        &failing_tree, PL_BEHAVIOR_NODE_SEQUENCE, &sequence_config);
-    const pl_behavior_node_config_t fail_config = {
+    const pl_behavior_node_config_t sequence_config =
+    {
+        .name = "sequence"
+    }
+    ;
+    const int sequence =
+        pl_behavior_add_decider(&failing_tree, PL_BEHAVIOR_NODE_SEQUENCE, &sequence_config);
+    const pl_behavior_node_config_t fail_config =
+    {
         .name = "fail", .update = fail_update
-    };
+    }
+    ;
     pl_behavior_add_child(&failing_tree, sequence,
                           pl_behavior_add_action(&failing_tree, &fail_config));
     pl_behavior_set_root(&failing_tree, sequence);
     pl_behavior_actor_init(&failing_actor, &failing_tree, NULL, &enemy);
-    CHECK(pl_behavior_actor_tick(&failing_actor, TEST_DELTA_SECONDS) ==
-          PL_BEHAVIOR_STATUS_FAILED);
+    CHECK(pl_behavior_actor_tick(&failing_actor, TEST_DELTA_SECONDS) == PL_BEHAVIOR_STATUS_FAILED);
 
     /* max_run_seconds ends a behavior that would otherwise run forever. */
     static pl_behavior_tree_t timeout_tree;
     static pl_behavior_actor_t timeout_actor;
     pl_behavior_tree_init(&timeout_tree);
-    const pl_behavior_node_config_t search_config = {
-        .name = "search", .update = idle_update,
-        .max_run_seconds = TEST_TIMEOUT_SECONDS
-    };
+    const pl_behavior_node_config_t search_config =
+    {
+        .name = "search",
+                                                      .update = idle_update,
+                                                      .max_run_seconds = TEST_TIMEOUT_SECONDS
+                                                      }
+                                                      ;
     const int search = pl_behavior_add_action(&timeout_tree, &search_config);
     pl_behavior_set_root(&timeout_tree, search);
     pl_behavior_actor_init(&timeout_actor, &timeout_tree, NULL, &enemy);
@@ -437,22 +496,33 @@ static void test_one_off_random(void)
 {
     static pl_behavior_tree_t tree;
     static pl_behavior_actor_t actor;
-    test_enemy_t enemy = { 0 };
+    test_enemy_t enemy =
+    {
+        0
+    }
+    ;
     pl_behavior_tree_init(&tree);
 
-    const pl_behavior_node_config_t quip_config = { .name = "quip" };
-    const int quip = pl_behavior_add_decider(
-        &tree, PL_BEHAVIOR_NODE_ONE_OFF_RANDOM, &quip_config);
-    const pl_behavior_update_fn updates[TEST_ONE_OFF_CHILD_COUNT] = {
-        one_off_0, one_off_1, one_off_2
-    };
+    const pl_behavior_node_config_t quip_config =
+    {
+        .name = "quip"
+    }
+    ;
+    const int quip = pl_behavior_add_decider(&tree, PL_BEHAVIOR_NODE_ONE_OFF_RANDOM, &quip_config);
+    const pl_behavior_update_fn updates[TEST_ONE_OFF_CHILD_COUNT] =
+    {
+        one_off_0, one_off_1,
+                                                                      one_off_2
+                                                                      }
+                                                                      ;
     for (int index = 0; index < TEST_ONE_OFF_CHILD_COUNT; ++index)
     {
-        const pl_behavior_node_config_t config = {
+        const pl_behavior_node_config_t config =
+        {
             .name = "line", .update = updates[index]
-        };
-        pl_behavior_add_child(&tree, quip, pl_behavior_add_action(&tree,
-                                                                  &config));
+        }
+        ;
+        pl_behavior_add_child(&tree, quip, pl_behavior_add_action(&tree, &config));
     }
     pl_behavior_set_root(&tree, quip);
     pl_behavior_actor_init(&actor, &tree, NULL, &enemy);
@@ -475,21 +545,35 @@ static void test_non_interruptible(void)
 {
     static pl_behavior_tree_t tree;
     static pl_behavior_actor_t actor;
-    test_enemy_t enemy = { 0 };
+    test_enemy_t enemy =
+    {
+        0
+    }
+    ;
     pl_behavior_tree_init(&tree);
 
-    const pl_behavior_node_config_t root_config = { .name = "root" };
-    const int root =
-        pl_behavior_add_decider(&tree, PL_BEHAVIOR_NODE_PRIORITY, &root_config);
-    const pl_behavior_node_config_t attack_config = {
-        .name = "attack", .update = attack_update, .relevance = has_target
-    };
+    const pl_behavior_node_config_t root_config =
+    {
+        .name = "root"
+    }
+    ;
+    const int root = pl_behavior_add_decider(&tree, PL_BEHAVIOR_NODE_PRIORITY, &root_config);
+    const pl_behavior_node_config_t attack_config =
+    {
+        .name = "attack",
+                                                      .update = attack_update,
+                                                      .relevance = has_target
+                                                      }
+                                                      ;
     const int attack = pl_behavior_add_action(&tree, &attack_config);
-    const pl_behavior_node_config_t reload_config = {
-        .name = "reload", .update = idle_update,
-        .flags = PL_BEHAVIOR_FLAG_NON_INTERRUPTIBLE,
-        .max_run_seconds = TEST_TIMEOUT_SECONDS
-    };
+    const pl_behavior_node_config_t reload_config =
+    {
+        .name = "reload",
+                                                      .update = idle_update,
+                                                      .flags = PL_BEHAVIOR_FLAG_NON_INTERRUPTIBLE,
+                                                      .max_run_seconds = TEST_TIMEOUT_SECONDS
+                                                      }
+                                                      ;
     const int reload = pl_behavior_add_action(&tree, &reload_config);
     pl_behavior_add_child(&tree, root, attack);
     pl_behavior_add_child(&tree, root, reload);
@@ -515,20 +599,24 @@ static void test_builder_validation(void)
 {
     static pl_behavior_tree_t tree;
     pl_behavior_tree_init(&tree);
-    const pl_behavior_node_config_t empty_config = { .name = "empty" };
-    const pl_behavior_node_config_t action_config = {
+    const pl_behavior_node_config_t empty_config =
+    {
+        .name = "empty"
+    }
+    ;
+    const pl_behavior_node_config_t action_config =
+    {
         .name = "action", .update = idle_update
-    };
+    }
+    ;
 
-    CHECK(pl_behavior_add_action(&tree, &empty_config) ==
+    CHECK(pl_behavior_add_action(&tree, &empty_config) == PL_BEHAVIOR_INVALID_NODE);
+    CHECK(pl_behavior_add_decider(&tree, PL_BEHAVIOR_NODE_ACTION, &empty_config) ==
           PL_BEHAVIOR_INVALID_NODE);
-    CHECK(pl_behavior_add_decider(&tree, PL_BEHAVIOR_NODE_ACTION,
-                                  &empty_config) == PL_BEHAVIOR_INVALID_NODE);
     const int action = pl_behavior_add_action(&tree, &action_config);
     const int other = pl_behavior_add_action(&tree, &action_config);
     CHECK(!pl_behavior_add_child(&tree, action, other)); /* not a decider */
-    CHECK(pl_behavior_add_impulse(&tree, PL_BEHAVIOR_MAX_NODES, NULL) ==
-          PL_BEHAVIOR_INVALID_NODE);
+    CHECK(pl_behavior_add_impulse(&tree, PL_BEHAVIOR_MAX_NODES, NULL) == PL_BEHAVIOR_INVALID_NODE);
 }
 
 int main(void)

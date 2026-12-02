@@ -31,27 +31,29 @@
 #include "entity.h"
 #include "movement.h"
 
-#define SOLVER_FRAMES_PER_ACTION   6
-#define SOLVER_MAX_ACTIONS         4096
+#define SOLVER_FRAMES_PER_ACTION 6
+#define SOLVER_MAX_ACTIONS 4096
 
 typedef struct solver_bot_s
 {
-    bool          active;
-    int           action_count;
-    int           frame;            /* steps of input already handed out    */
+    bool active;
+    int action_count;
+    int frame; /* steps of input already handed out    */
     unsigned char actions[SOLVER_MAX_ACTIONS];
-} solver_bot_t;
+}
+solver_bot_t;
 
 typedef struct solver_result_s
 {
-    bool      solved;
-    int       segments_done;        /* goals collected (+1 for the gate)    */
-    int       segment_total;
-    int       action_count;
-    long long nodes;                /* states generated                     */
-    float     seconds;              /* length of the solution               */
-    char      failure[160];
-} solver_result_t;
+    bool solved;
+    int segments_done; /* goals collected (+1 for the gate)    */
+    int segment_total;
+    int action_count;
+    long long nodes; /* states generated                     */
+    float seconds;   /* length of the solution               */
+    char failure[160];
+}
+solver_result_t;
 
 /* Solves the stage currently loaded in `game` (call right after
  * level_load_stage).  On success the actions are written into `bot`

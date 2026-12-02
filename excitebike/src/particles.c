@@ -17,13 +17,37 @@
 #include "render.h"
 #include "track.h"
 
-#define BAND_EDGE_FAR    48.0f
-#define BAND_EDGE_NEAR   92.0f
+#define BAND_EDGE_FAR 48.0f
+#define BAND_EDGE_NEAR 92.0f
 
-static const Color CONFETTI_COLORS[] = {
-    { 255, 214, 64, 255 }, { 240, 90, 70, 255 }, { 90, 200, 255, 255 },
-    { 140, 230, 120, 255 }, { 255, 255, 255, 255 }, { 230, 120, 230, 255 },
-};
+static const Color CONFETTI_COLORS[] =
+{
+    {
+        255, 214, 64, 255
+    }
+    ,
+    {
+        240, 90, 70, 255
+    }
+    ,
+    {
+        90, 200, 255, 255
+    }
+    ,
+    {
+        140, 230, 120, 255
+    }
+    ,
+    {
+        255, 255, 255, 255
+    }
+    ,
+    {
+        230, 120, 230, 255
+    }
+    ,
+}
+;
 #define CONFETTI_COLOR_COUNT ((int)(sizeof(CONFETTI_COLORS) / sizeof(CONFETTI_COLORS[0])))
 
 static float random_range(const float low, const float high)
@@ -42,8 +66,7 @@ static Color vary(const Color color, const float amount)
 
 entity_t *particles_spawn(game_t *const game, const particle_type_t type, const float x,
                           const float z, const float h, const float vx, const float vz,
-                          const float vh, const Color color, const float size,
-                          const float lifetime)
+                          const float vh, const Color color, const float size, const float lifetime)
 {
     entity_t *const particle = entity_spawn(game, ENTITY_KIND_PARTICLE);
     if (particle == NULL)
@@ -136,14 +159,14 @@ void particles_splash(game_t *const game, const float x, const float z, const fl
 void particles_smoke(game_t *const game, const float x, const float z, const float h,
                      const Color color, const float size)
 {
-    entity_t *const puff = particles_spawn(
-        game, PARTICLE_SMOKE, x + random_range(-3.0f, 3.0f), z, h,
-        random_range(-40.0f, 10.0f), random_range(-6.0f, 6.0f), random_range(25.0f, 60.0f),
-        color, 4.0f * size, random_range(0.7f, 1.1f));
+    entity_t *const puff =
+        particles_spawn(game, PARTICLE_SMOKE, x + random_range(-3.0f, 3.0f), z, h,
+                        random_range(-40.0f, 10.0f), random_range(-6.0f, 6.0f),
+                        random_range(25.0f, 60.0f), color, 4.0f * size, random_range(0.7f, 1.1f));
     if (puff != NULL)
     {
         puff->drag = 1.0f;
-        puff->spin = 9.0f * size;   /* growth rate */
+        puff->spin = 9.0f * size; /* growth rate */
     }
 }
 
@@ -152,12 +175,20 @@ void particles_sparks(game_t *const game, const float x, const float z, const fl
 {
     for (int index = 0; index < count; ++index)
     {
-        const Color color = pl_random_chance(0.5f) ? (Color){ 255, 236, 160, 255 }
-                                                    : (Color){ 255, 170, 70, 255 };
-        entity_t *const spark = particles_spawn(
-            game, PARTICLE_SPARK, x, z + random_range(-6.0f, 6.0f), h,
-            random_range(-160.0f, 320.0f), random_range(-40.0f, 40.0f),
-            random_range(60.0f, 300.0f), color, 1.0f, random_range(0.25f, 0.5f));
+        const Color color =
+            pl_random_chance(0.5f) ? (Color)
+            {
+                255, 236, 160, 255
+            }
+            : (Color)
+            {
+                255, 170, 70, 255
+            }
+            ;
+        entity_t *const spark =
+            particles_spawn(game, PARTICLE_SPARK, x, z + random_range(-6.0f, 6.0f), h,
+                            random_range(-160.0f, 320.0f), random_range(-40.0f, 40.0f),
+                            random_range(60.0f, 300.0f), color, 1.0f, random_range(0.25f, 0.5f));
         if (spark != NULL)
         {
             spark->flags |= ENTITY_FLAG_GLOW;
@@ -171,12 +202,16 @@ void particles_debris(game_t *const game, const float x, const float z, const fl
 {
     for (int index = 0; index < count; ++index)
     {
-        const Color piece = index % 2 == 0 ? color : (Color){ 60, 62, 70, 255 };
-        entity_t *const chunk = particles_spawn(
-            game, PARTICLE_DEBRIS, x, z + random_range(-8.0f, 8.0f), h,
-            forward_speed * 0.5f + random_range(-80.0f, 160.0f), random_range(-80.0f, 80.0f),
-            random_range(150.0f, 380.0f), piece, random_range(4.0f, 8.0f),
-            random_range(1.4f, 2.0f));
+        const Color piece = index % 2 == 0 ? color : (Color)
+        {
+            60, 62, 70, 255
+        }
+        ;
+        entity_t *const chunk =
+            particles_spawn(game, PARTICLE_DEBRIS, x, z + random_range(-8.0f, 8.0f), h,
+                            forward_speed * 0.5f + random_range(-80.0f, 160.0f),
+                            random_range(-80.0f, 80.0f), random_range(150.0f, 380.0f), piece,
+                            random_range(4.0f, 8.0f), random_range(1.4f, 2.0f));
         if (chunk != NULL)
         {
             chunk->flags |= ENTITY_FLAG_GRAVITY;
@@ -191,7 +226,15 @@ void particles_straw(game_t *const game, const float x, const float z, const flo
 {
     for (int index = 0; index < count; ++index)
     {
-        const Color straw = render_mix((Color){ 232, 200, 110, 255 }, (Color){ 196, 160, 80, 255 },
+        const Color straw = render_mix((Color)
+        {
+            232, 200, 110, 255
+        }
+        , (Color)
+        {
+            196, 160, 80, 255
+        }
+        ,
                                        random_range(0.0f, 1.0f));
         entity_t *const bit = particles_spawn(
             game, PARTICLE_STRAW, x + random_range(-8.0f, 8.0f), z + random_range(-14.0f, 14.0f),
@@ -212,8 +255,8 @@ void particles_straw(game_t *const game, const float x, const float z, const flo
 void particles_text(game_t *const game, const float x, const float z, const float h,
                     const char *const text, const Color color)
 {
-    entity_t *const label = particles_spawn(game, PARTICLE_TEXT, x, z, h, 0.0f, 0.0f, 55.0f,
-                                            color, 1.0f, 1.3f);
+    entity_t *const label =
+        particles_spawn(game, PARTICLE_TEXT, x, z, h, 0.0f, 0.0f, 55.0f, color, 1.0f, 1.3f);
     if (label != NULL)
     {
         label->drag = 1.5f;
@@ -258,33 +301,33 @@ static void settle_on_ground(const track_state_t *const track, entity_t *const p
     particle->h = ground;
     switch (particle->particle_type)
     {
-        case PARTICLE_DEBRIS:
-            particle->vh = -particle->vh * 0.4f;
-            particle->vx *= 0.6f;
-            particle->vz *= 0.6f;
-            particle->spin *= 0.5f;
-            if (particle->vh < 30.0f)
-            {
-                particle->vh = 0.0f;
-                particle->vx *= 0.8f;
-            }
-            break;
-        case PARTICLE_CLOD:
-        case PARTICLE_DROP:
-            particle->vx = 0.0f;
-            particle->vz = 0.0f;
+    case PARTICLE_DEBRIS:
+        particle->vh = -particle->vh * 0.4f;
+        particle->vx *= 0.6f;
+        particle->vz *= 0.6f;
+        particle->spin *= 0.5f;
+        if (particle->vh < 30.0f)
+        {
             particle->vh = 0.0f;
-            if (particle->lifetime > 0.25f)
-            {
-                particle->lifetime = 0.25f;
-            }
-            break;
-        default:
-            particle->vx = 0.0f;
-            particle->vz = 0.0f;
-            particle->vh = 0.0f;
-            particle->spin = 0.0f;
-            break;
+            particle->vx *= 0.8f;
+        }
+        break;
+    case PARTICLE_CLOD:
+    case PARTICLE_DROP:
+        particle->vx = 0.0f;
+        particle->vz = 0.0f;
+        particle->vh = 0.0f;
+        if (particle->lifetime > 0.25f)
+        {
+            particle->lifetime = 0.25f;
+        }
+        break;
+    default:
+        particle->vx = 0.0f;
+        particle->vz = 0.0f;
+        particle->vh = 0.0f;
+        particle->spin = 0.0f;
+        break;
     }
 }
 
@@ -315,15 +358,15 @@ void particles_update(game_t *const game, const float delta_seconds)
 
         switch (particle->particle_type)
         {
-            case PARTICLE_DUST:
-                particle->size += 10.0f * delta_seconds;
-                break;
-            case PARTICLE_SMOKE:
-                particle->size += particle->spin * delta_seconds;
-                break;
-            default:
-                particle->angle += particle->spin * delta_seconds;
-                break;
+        case PARTICLE_DUST:
+            particle->size += 10.0f * delta_seconds;
+            break;
+        case PARTICLE_SMOKE:
+            particle->size += particle->spin * delta_seconds;
+            break;
+        default:
+            particle->angle += particle->spin * delta_seconds;
+            break;
         }
         if (entity_has_flag(particle, ENTITY_FLAG_GRAVITY))
         {
@@ -352,62 +395,96 @@ static int band_of(const entity_t *const particle)
 static void draw_particle(const game_t *const game, const entity_t *const particle)
 {
     const Vector2 at = render_project(game, particle->x, particle->z, particle->h);
-    const float life = particle->max_lifetime > 0.0f ? particle->lifetime / particle->max_lifetime
-                                                     : 1.0f;
+    const float life =
+        particle->max_lifetime > 0.0f ? particle->lifetime / particle->max_lifetime : 1.0f;
     const float size = particle->size;
     switch (particle->particle_type)
     {
-        case PARTICLE_CLOD:
-            DrawRectangleV((Vector2){ at.x - size * 0.5f, at.y - size * 0.5f },
-                           (Vector2){ size, size }, render_with_alpha(particle->color, life * 1.6f));
-            break;
-        case PARTICLE_DUST:
-            DrawCircleV(at, size, render_with_alpha(particle->color, life * 0.45f));
-            break;
-        case PARTICLE_DROP:
-            DrawCircleV(at, size, render_with_alpha(particle->color, life * 1.5f));
-            break;
-        case PARTICLE_SMOKE:
-            DrawCircleV(at, size, render_with_alpha(particle->color,
-                                                    life * (float)particle->color.a / 255.0f));
-            break;
-        case PARTICLE_SPARK:
+    case PARTICLE_CLOD:
+        DrawRectangleV((Vector2)
         {
-            const Vector2 tail = { at.x - particle->vx * 0.03f, at.y + particle->vh * 0.03f };
-            DrawLineEx(tail, at, 2.0f, render_with_alpha(particle->color, life * 1.5f));
-            break;
+            at.x - size * 0.5f, at.y - size * 0.5f
         }
-        case PARTICLE_DEBRIS:
-            DrawRectanglePro((Rectangle){ at.x, at.y, size * 1.4f, size * 0.7f },
-                             (Vector2){ size * 0.7f, size * 0.35f }, particle->angle * 57.3f,
-                             render_with_alpha(particle->color, life * 2.0f));
-            break;
-        case PARTICLE_STRAW:
-            DrawRectanglePro((Rectangle){ at.x, at.y, size, 1.6f }, (Vector2){ size * 0.5f, 0.8f },
-                             particle->angle * 57.3f,
-                             render_with_alpha(particle->color, life * 2.0f));
-            break;
-        case PARTICLE_CONFETTI:
+        , (Vector2)
         {
-            const float flutter = fabsf(cosf(particle->angle * 1.7f)) * 0.8f + 0.2f;
-            DrawRectanglePro((Rectangle){ at.x, at.y, size, size * 0.6f * flutter },
-                             (Vector2){ size * 0.5f, size * 0.3f * flutter },
-                             particle->angle * 57.3f,
-                             render_with_alpha(particle->color, life * 2.5f));
-            break;
+            size, size
         }
-        case PARTICLE_TEXT:
+        ,
+                       render_with_alpha(particle->color, life * 1.6f));
+        break;
+    case PARTICLE_DUST:
+        DrawCircleV(at, size, render_with_alpha(particle->color, life * 0.45f));
+        break;
+    case PARTICLE_DROP:
+        DrawCircleV(at, size, render_with_alpha(particle->color, life * 1.5f));
+        break;
+    case PARTICLE_SMOKE:
+        DrawCircleV(at, size,
+                    render_with_alpha(particle->color, life * (float)particle->color.a / 255.0f));
+        break;
+    case PARTICLE_SPARK:
+    {
+        const Vector2 tail =
         {
-            const float age = particle->max_lifetime - particle->lifetime;
-            const float pop = age < 0.15f ? 1.0f + (0.15f - age) * 3.0f : 1.0f;
-            const int font = (int)(30.0f * pop);
-            pl_draw_text_centered(particle->text, (int)at.x, (int)at.y - font / 2, font,
-                                  render_with_alpha(particle->color, life * 2.0f), 3,
-                                  render_with_alpha(BLACK, life * 1.2f));
-            break;
+            at.x - particle->vx * 0.03f, at.y + particle->vh * 0.03f
         }
-        default:
-            break;
+        ;
+        DrawLineEx(tail, at, 2.0f, render_with_alpha(particle->color, life * 1.5f));
+        break;
+    }
+    case PARTICLE_DEBRIS:
+        DrawRectanglePro((Rectangle)
+        {
+            at.x, at.y, size * 1.4f, size * 0.7f
+        }
+        ,
+                         (Vector2)
+                         {
+                             size * 0.7f, size * 0.35f
+                         }
+                         , particle->angle * 57.3f,
+                         render_with_alpha(particle->color, life * 2.0f));
+        break;
+    case PARTICLE_STRAW:
+        DrawRectanglePro((Rectangle)
+        {
+            at.x, at.y, size, 1.6f
+        }
+        , (Vector2)
+        {
+            size * 0.5f, 0.8f
+        }
+        ,
+                         particle->angle * 57.3f, render_with_alpha(particle->color, life * 2.0f));
+        break;
+    case PARTICLE_CONFETTI:
+    {
+        const float flutter = fabsf(cosf(particle->angle * 1.7f)) * 0.8f + 0.2f;
+        DrawRectanglePro((Rectangle)
+        {
+            at.x, at.y, size, size * 0.6f * flutter
+        }
+        ,
+                         (Vector2)
+                         {
+                             size * 0.5f, size * 0.3f * flutter
+                         }
+                         , particle->angle * 57.3f,
+                         render_with_alpha(particle->color, life * 2.5f));
+        break;
+    }
+    case PARTICLE_TEXT:
+    {
+        const float age = particle->max_lifetime - particle->lifetime;
+        const float pop = age < 0.15f ? 1.0f + (0.15f - age) * 3.0f : 1.0f;
+        const int font = (int)(30.0f * pop);
+        pl_draw_text_centered(particle->text, (int)at.x, (int)at.y - font / 2, font,
+                              render_with_alpha(particle->color, life * 2.0f), 3,
+                              render_with_alpha(BLACK, life * 1.2f));
+        break;
+    }
+    default:
+        break;
     }
 }
 

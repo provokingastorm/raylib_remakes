@@ -49,7 +49,8 @@ typedef enum sfx_id_e
     SFX_MENU_BACK,
     SFX_CLEAR,
     SFX_COUNT
-} sfx_id_t;
+}
+sfx_id_t;
 
 typedef enum music_id_e
 {
@@ -59,19 +60,21 @@ typedef enum music_id_e
     MUSIC_FESTIVAL,
     MUSIC_KEEP,
     MUSIC_COUNT
-} music_id_t;
+}
+music_id_t;
 
 typedef struct audio_state_s
 {
-    bool       ready;                 /* audio device opened successfully    */
-    Sound      sounds[SFX_COUNT];
-    Sound      voices[SFX_COUNT][AUDIO_VOICES_PER_SOUND];
-    int        next_voice[SFX_COUNT];
-    Sound      music[MUSIC_COUNT];
+    bool ready; /* audio device opened successfully    */
+    Sound sounds[SFX_COUNT];
+    Sound voices[SFX_COUNT][AUDIO_VOICES_PER_SOUND];
+    int next_voice[SFX_COUNT];
+    Sound music[MUSIC_COUNT];
     music_id_t current_music;
-    float      music_volume;
-    float      sfx_volume;
-} audio_state_t;
+    float music_volume;
+    float sfx_volume;
+}
+audio_state_t;
 
 void audio_init(game_t *game);
 void audio_shutdown(game_t *game);

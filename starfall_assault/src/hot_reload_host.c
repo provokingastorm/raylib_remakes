@@ -12,35 +12,44 @@
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
-static void wait_a_frame(void) { Sleep(16); }
+static void wait_a_frame(void)
+{
+    Sleep(16);
+}
 #else
 #include <time.h>
 static void wait_a_frame(void)
 {
-    const struct timespec delay = {0, 16000000L};
+    const struct timespec delay =
+    {
+        0, 16000000L
+    }
+    ;
     nanosleep(&delay, NULL);
 }
 #endif
 
-enum { host_state_capacity = 1024 * 1024 };
+enum
+{
+    host_state_capacity = 1024 * 1024
+}
+;
 
 static bool accept_game_api(const void *raw_api, void *user)
 {
     const StarfallGameApi *api = (const StarfallGameApi *)raw_api;
     const size_t capacity = *(const size_t *)user;
-    return api->version == STARFALL_GAME_API_VERSION &&
-           api->state_size > 0 && api->state_size <= capacity &&
-           api->start != NULL && api->frame != NULL && api->stop != NULL;
+    return api->version == STARFALL_GAME_API_VERSION && api->state_size > 0 &&
+           api->state_size <= capacity && api->start != NULL && api->frame != NULL &&
+           api->stop != NULL;
 }
 
-static bool make_module_path(const char *program_path, char *out_path,
-                             size_t out_size)
+static bool make_module_path(const char *program_path, char *out_path, size_t out_size)
 {
     const char *slash = strrchr(program_path, '/');
     const char *backslash = strrchr(program_path, '\\');
-    const char *separator = (slash == NULL || (backslash != NULL && backslash > slash))
-                                ? backslash
-                                : slash;
+    const char *separator =
+        (slash == NULL || (backslash != NULL && backslash > slash)) ? backslash : slash;
     if (separator == NULL)
     {
         return snprintf(out_path, out_size, "starfall_game.%s",
@@ -63,8 +72,7 @@ static bool make_module_path(const char *program_path, char *out_path,
         "so";
 #endif
     const int written = snprintf(out_path, out_size, "%.*s%cstarfall_game.%s",
-                                 (int)directory_length, program_path,
-                                 *separator, extension);
+                                 (int)directory_length, program_path, *separator, extension);
     return written > 0 && (size_t)written < out_size;
 }
 
@@ -81,8 +89,7 @@ int main(int argc, char **argv)
     pl_hot_module_t module;
     if (!pl_hot_module_load(&module, module_path, "starfall_game_api"))
     {
-        fprintf(stderr, "Could not load %s: %s\n", module_path,
-                pl_hot_module_get_last_error());
+        fprintf(stderr, "Could not load %s: %s\n", module_path, pl_hot_module_get_last_error());
         return EXIT_FAILURE;
     }
 
@@ -117,8 +124,7 @@ int main(int argc, char **argv)
 
         const int load_count_before_poll = module.load_count;
         const bool reloaded = pl_hot_module_poll(&module);
-        const bool build_rejected =
-            !reloaded && module.load_count != load_count_before_poll;
+        const bool build_rejected = !reloaded && module.load_count != load_count_before_poll;
         if (reloaded)
         {
             api = (const StarfallGameApi *)module.api;
@@ -132,8 +138,7 @@ int main(int argc, char **argv)
         }
         else if (build_rejected)
         {
-            fprintf(stderr, "Rejected game module update: %s\n",
-                    pl_hot_module_get_last_error());
+            fprintf(stderr, "Rejected game module update: %s\n", pl_hot_module_get_last_error());
             if (game_stopped_for_reload && !api->start(state))
             {
                 game_running = false;

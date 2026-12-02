@@ -25,14 +25,15 @@
 typedef enum tile_type_e
 {
     TILE_EMPTY = 0,
-    TILE_SOLID,             /* plaster and stone                             */
-    TILE_ONE_WAY,           /* wooden beam: stand on top, jump up through    */
-    TILE_SPIKES,            /* caltrops on the neighboring surface           */
-    TILE_CRUMBLE,           /* old roof tile that falls when stood on        */
-    TILE_DRUM,              /* taiko drum: launches whoever lands on it      */
-    TILE_TRAP,              /* solid block that fires arrows                 */
+    TILE_SOLID,   /* plaster and stone                             */
+    TILE_ONE_WAY, /* wooden beam: stand on top, jump up through    */
+    TILE_SPIKES,  /* caltrops on the neighboring surface           */
+    TILE_CRUMBLE, /* old roof tile that falls when stood on        */
+    TILE_DRUM,    /* taiko drum: launches whoever lands on it      */
+    TILE_TRAP,    /* solid block that fires arrows                 */
     TILE_TYPE_COUNT
-} tile_type_t;
+}
+tile_type_t;
 
 typedef enum direction_e
 {
@@ -40,22 +41,25 @@ typedef enum direction_e
     DIRECTION_RIGHT,
     DIRECTION_DOWN,
     DIRECTION_LEFT
-} direction_t;
+}
+direction_t;
 
 typedef enum crumble_state_e
 {
     CRUMBLE_INTACT = 0,
-    CRUMBLE_CRACKING,       /* stood on; falls when the timer runs out       */
-    CRUMBLE_GONE            /* respawns when the timer runs out              */
-} crumble_state_t;
+    CRUMBLE_CRACKING, /* stood on; falls when the timer runs out       */
+    CRUMBLE_GONE      /* respawns when the timer runs out              */
+}
+crumble_state_t;
 
 typedef struct trap_s
 {
-    int         tile_x;
-    int         tile_y;
-    direction_t direction;  /* the way its arrows fly                        */
-    float       phase;      /* seconds added to the stage clock              */
-} trap_t;
+    int tile_x;
+    int tile_y;
+    direction_t direction; /* the way its arrows fly                        */
+    float phase;           /* seconds added to the stage clock              */
+}
+trap_t;
 
 typedef struct level_state_s
 {
@@ -64,37 +68,38 @@ typedef struct level_state_s
     int district;
 
     /* ---- Geometry ------------------------------------------------------- */
-    unsigned char tiles[GRID_HEIGHT][GRID_WIDTH];      /* tile_type_t       */
-    unsigned char tile_dir[GRID_HEIGHT][GRID_WIDTH];   /* direction_t       */
-    unsigned char crumble[GRID_HEIGHT][GRID_WIDTH];    /* crumble_state_t   */
-    float         tile_timer[GRID_HEIGHT][GRID_WIDTH]; /* crumble / drum    */
-    int           anchor_count;
-    Vector2       anchors[MAX_ANCHORS];                /* rope ring centers */
-    int           trap_count;
-    trap_t        traps[MAX_TRAPS];
-    Vector2       spawn;                               /* player center     */
-    Rectangle     gate_rect;                           /* exit trigger      */
-    bool          has_gate;
+    unsigned char tiles[GRID_HEIGHT][GRID_WIDTH];    /* tile_type_t       */
+    unsigned char tile_dir[GRID_HEIGHT][GRID_WIDTH]; /* direction_t       */
+    unsigned char crumble[GRID_HEIGHT][GRID_WIDTH];  /* crumble_state_t   */
+    float tile_timer[GRID_HEIGHT][GRID_WIDTH];       /* crumble / drum    */
+    int anchor_count;
+    Vector2 anchors[MAX_ANCHORS]; /* rope ring centers */
+    int trap_count;
+    trap_t traps[MAX_TRAPS];
+    Vector2 spawn;       /* player center     */
+    Rectangle gate_rect; /* exit trigger      */
+    bool has_gate;
 
     /* ---- Objectives ----------------------------------------------------- */
-    int   lantern_total;
-    int   lanterns_lit;
-    int   charm_total;
-    int   charms_taken;
-    bool  gate_open;
-    float gate_open_time;           /* seconds since it opened               */
+    int lantern_total;
+    int lanterns_lit;
+    int charm_total;
+    int charms_taken;
+    bool gate_open;
+    float gate_open_time; /* seconds since it opened               */
 
     /* ---- Attempt -------------------------------------------------------- */
-    float           attempt_time;   /* stage clock, restarts on every try    */
-    int             deaths;         /* this visit                            */
-    int             attempts;
-    bool            cleared;
-    float           clear_timer;    /* seconds since stepping into the gate  */
-    float           clear_time;     /* attempt_time at the moment of exit    */
-    float           hint_timer;     /* the stage hint shows while > 0        */
+    float attempt_time; /* stage clock, restarts on every try    */
+    int deaths;         /* this visit                            */
+    int attempts;
+    bool cleared;
+    float clear_timer; /* seconds since stepping into the gate  */
+    float clear_time;  /* attempt_time at the moment of exit    */
+    float hint_timer;  /* the stage hint shows while > 0        */
     entity_handle_t player;
-    bool            tiles_dirty;    /* render must rebuild its tile cache    */
-} level_state_t;
+    bool tiles_dirty; /* render must rebuild its tile cache    */
+}
+level_state_t;
 
 /* Loads stage `stage_index` fresh (new visit: deaths reset) and spawns the
  * player and every stage object. */
@@ -129,8 +134,8 @@ bool level_line_of_sight(const level_state_t *level, Vector2 from, Vector2 to);
 
 /* Distance from `origin` along the unit vector `direction` to the first
  * blocking tile, capped at max_distance. */
-float level_raycast(const level_state_t *level, Vector2 origin,
-                    Vector2 direction, float max_distance);
+float level_raycast(const level_state_t *level, Vector2 origin, Vector2 direction,
+                    float max_distance);
 
 /* ---- Objective helpers (shared with the solver) ------------------------ */
 

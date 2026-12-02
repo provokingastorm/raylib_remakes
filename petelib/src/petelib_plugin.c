@@ -10,9 +10,9 @@
 
 #include "petelib_plugin.h"
 
-#define PL_PLUGIN_UNVISITED  0
-#define PL_PLUGIN_VISITING   1
-#define PL_PLUGIN_VISITED    2
+#define PL_PLUGIN_UNVISITED 0
+#define PL_PLUGIN_VISITING 1
+#define PL_PLUGIN_VISITED 2
 
 static void set_error(pl_plugin_registry_t *const registry, const char *const format, ...)
 {
@@ -55,12 +55,10 @@ static bool check_desc(pl_plugin_registry_t *const registry, const pl_plugin_des
     if (desc->abi_version != PL_PLUGIN_ABI_VERSION)
     {
         set_error(registry, "plugin '%s' has ABI version %d, expected %d",
-                  desc->name != NULL ? desc->name : "?", desc->abi_version,
-                  PL_PLUGIN_ABI_VERSION);
+                  desc->name != NULL ? desc->name : "?", desc->abi_version, PL_PLUGIN_ABI_VERSION);
         return false;
     }
-    if (desc->name == NULL || desc->name[0] == '\0' ||
-        strlen(desc->name) >= PL_PLUGIN_MAX_NAME)
+    if (desc->name == NULL || desc->name[0] == '\0' || strlen(desc->name) >= PL_PLUGIN_MAX_NAME)
     {
         set_error(registry, "plugin name missing or too long");
         return false;
@@ -242,7 +240,11 @@ bool pl_plugin_start_all(pl_plugin_registry_t *const registry)
         return false;
     }
 
-    unsigned char marks[PL_PLUGIN_MAX] = { 0 };
+    unsigned char marks[PL_PLUGIN_MAX] =
+    {
+        0
+    }
+    ;
     int order_count = 0;
     for (int index = 0; index < registry->plugin_count; ++index)
     {
@@ -314,7 +316,7 @@ int pl_plugin_poll(pl_plugin_registry_t *const registry, int *const failures)
         {
             if (plugin->module.load_count != load_count)
             {
-                failed += 1;   /* a new build was rejected by accept_build */
+                failed += 1; /* a new build was rejected by accept_build */
             }
             continue;
         }
@@ -359,8 +361,8 @@ pl_plugin_t *pl_plugin_find(pl_plugin_registry_t *const registry, const char *co
     return index >= 0 ? &registry->plugins[index] : NULL;
 }
 
-const void *pl_plugin_get_api(const pl_plugin_registry_t *const registry,
-                              const char *const name, const int min_version)
+const void *pl_plugin_get_api(const pl_plugin_registry_t *const registry, const char *const name,
+                              const int min_version)
 {
     const int index = find_index(registry, name);
     if (index < 0)

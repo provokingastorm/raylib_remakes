@@ -51,7 +51,11 @@ static bool binding_down(const pl_input_binding_t *const binding, bool *const fr
 /* Strongest left stick deflection across connected pads, per axis. */
 static Vector2 read_stick(const float deadzone)
 {
-    Vector2 best = { 0.0f, 0.0f };
+    Vector2 best =
+    {
+        0.0f, 0.0f
+    }
+    ;
     for (int gamepad = 0; gamepad < PL_INPUT_MAX_GAMEPADS; ++gamepad)
     {
         if (!IsGamepadAvailable(gamepad))
@@ -91,8 +95,8 @@ static float held_axis(const pl_input_t *const input, const pl_input_config_t *c
 }
 
 /* A stick flick across the threshold presses a direction button once. */
-static void flick(pl_input_t *const input, const pl_input_config_t *const config,
-                  const int button, const bool now_past, const bool was_past)
+static void flick(pl_input_t *const input, const pl_input_config_t *const config, const int button,
+                  const bool now_past, const bool was_past)
 {
     if (is_button(config, button) && now_past && !was_past)
     {
@@ -118,8 +122,12 @@ void pl_input_apply(pl_input_t *const input, const pl_input_config_t *const conf
     }
 
     /* The direction buttons, replaced per axis by a deflected stick. */
-    Vector2 move = { held_axis(input, config, config->left, config->right),
-                     held_axis(input, config, config->up, config->down) };
+    Vector2 move =
+    {
+        held_axis(input, config, config->left, config->right),
+                     held_axis(input, config, config->up, config->down)
+                     }
+                     ;
     const Vector2 stick = frame->stick;
     if (stick.x != 0.0f)
     {

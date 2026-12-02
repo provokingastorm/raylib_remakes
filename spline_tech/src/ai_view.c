@@ -5,16 +5,28 @@
 
 static const float step_time = 1.f / 60;
 static const float half_width = 58, half_depth = 20;
-static const Rectangle water = {40, 72, 720, 220};
+static const Rectangle water =
+{
+    40, 72, 720, 220
+}
+;
 static Vector2 screen(Vector3 p)
 {
-    return (Vector2){water.x + water.width * (0.5f + p.x / (2 * half_width)),
-                     water.y + water.height * (0.5f - p.z / (2 * half_depth))};
+    return (Vector2)
+    {
+        water.x + water.width * (0.5f + p.x / (2 * half_width)),
+                      water.y + water.height * (0.5f - p.z / (2 * half_depth))
+                      }
+                      ;
 }
 static void draw_board(const surf_board_t *board, Color color)
 {
     Vector2 center = screen(board->position);
-    Vector2 nose = {board->forward.x, -board->forward.z};
+    Vector2 nose =
+    {
+        board->forward.x, -board->forward.z
+    }
+    ;
     DrawCircleV(center, 5, color);
     DrawLineEx(center, Vector2Add(center, Vector2Scale(nose, 14)), 3, color);
 }
@@ -22,18 +34,18 @@ static const char *phase_name(surf_phase_t phase)
 {
     switch (phase)
     {
-        case SURF_PHASE_STAND:
-            return "Paddling";
-        case SURF_PHASE_RIDE:
-            return "Riding";
-        case SURF_PHASE_APPROACH:
-            return "Approaching lip";
-        case SURF_PHASE_LAUNCH:
-            return "Launching";
-        case SURF_PHASE_AIR:
-            return "Aerial";
-        case SURF_PHASE_LAND:
-            return "Aligning to land";
+    case SURF_PHASE_STAND:
+        return "Paddling";
+    case SURF_PHASE_RIDE:
+        return "Riding";
+    case SURF_PHASE_APPROACH:
+        return "Approaching lip";
+    case SURF_PHASE_LAUNCH:
+        return "Launching";
+    case SURF_PHASE_AIR:
+        return "Aerial";
+    case SURF_PHASE_LAND:
+        return "Aligning to land";
     }
     return "";
 }
@@ -60,25 +72,73 @@ static float surface_crest(const spline_t *surface)
     return best;
 }
 
-static const surf_aerial_t aerials[] = {
-    {SURF_DIRECTION_LEFT, SURF_BUTTON_ACTION, SURF_BUTTON_GRAB, false},
-    {SURF_DIRECTION_UP_RIGHT, SURF_BUTTON_ACTION, SURF_BUTTON_R1, true}};
+static const surf_aerial_t aerials[] =
+{
+    {
+        SURF_DIRECTION_LEFT, SURF_BUTTON_ACTION, SURF_BUTTON_GRAB, false
+    }
+    ,
+    {
+        SURF_DIRECTION_UP_RIGHT, SURF_BUTTON_ACTION, SURF_BUTTON_R1, true
+    }
+}
+;
 
 void rider_view_init(rider_view_t *view)
 {
-    *view = (rider_view_t){.wave = {{-47, 0, 0}, {45, 0, 0}, {52, 0, 0}, {66, 0, 0}, true}};
+    *view =
+        (rider_view_t)
+        {
+            .wave =
+            {
+                {
+                    -47, 0, 0
+                }
+                ,
+                {
+                    45, 0, 0
+                }
+                ,
+                {
+                    52, 0, 0
+                }
+                ,
+                {
+                    66, 0, 0
+                }
+                , true
+            }
+        }
+        ;
     surfer_ai_init(&view->ai, 937u, aerials, sizeof(aerials) / sizeof(aerials[0]));
     view->rider = surf_board_default();
     view->other = surf_board_default();
-    view->rider.position = (Vector3){16, 0, -8};
-    view->other.position = (Vector3){4, 0, -6};
+    view->rider.position = (Vector3)
+    {
+        16, 0, -8
+    }
+    ;
+    view->other.position = (Vector3)
+    {
+        4, 0, -6
+    }
+    ;
     view->other.pose = SURF_POSE_RIDING;
-    view->other.forward = (Vector3){-1, 0, 0};
+    view->other.forward = (Vector3)
+    {
+        -1, 0, 0
+    }
+    ;
 }
 
 static void rider_view_step(rider_view_t *view, const spline_t *surface, float crest, Vector2 stick)
 {
-    view->other.velocity = Vector3Add((Vector3){stick.x * 8, 0, stick.y * 8}, view->other.momentum);
+    view->other.velocity =
+        Vector3Add((Vector3)
+        {
+            stick.x * 8, 0, stick.y * 8
+        }
+        , view->other.momentum);
     view->other.position =
         Vector3Add(view->other.position, Vector3Scale(view->other.velocity, step_time));
     view->other.position.x = Clamp(view->other.position.x, -half_width, half_width);
@@ -99,7 +159,8 @@ static void rider_view_step(rider_view_t *view, const spline_t *surface, float c
     }
     surf_board_t observed = view->other;
     observed.momentum = observed.velocity;
-    surf_contact_t contact = surfer_ai_poll(&view->ai, step_time, &view->rider, &view->wave, &observed);
+    surf_contact_t contact =
+        surfer_ai_poll(&view->ai, step_time, &view->rider, &view->wave, &observed);
     if (contact.wipeout)
     {
         view->rider.pose = SURF_POSE_WIPEOUT;
@@ -116,7 +177,11 @@ static void rider_view_step(rider_view_t *view, const spline_t *surface, float c
         view->recovery -= step_time;
         if (view->recovery <= 0)
         {
-            view->rider.position = (Vector3){view->other.position.x > 0 ? -16.f : 16.f, 0, -8};
+            view->rider.position = (Vector3)
+            {
+                view->other.position.x > 0 ? -16.f : 16.f, 0, -8
+            }
+            ;
             view->rider.pose = SURF_POSE_PRONE;
             view->speed = 0;
         }
@@ -129,8 +194,16 @@ static void rider_view_step(rider_view_t *view, const spline_t *surface, float c
     }
     view->yaw += pad->steer * (view->rider.airborne ? 6.f : 2.8f) * step_time;
     Vector2 heading = pl_vector2_from_angle(view->yaw);
-    view->rider.forward = (Vector3){heading.y, 0, heading.x};
-    view->rider.right = (Vector3){view->rider.forward.z, 0, -view->rider.forward.x};
+    view->rider.forward = (Vector3)
+    {
+        heading.y, 0, heading.x
+    }
+    ;
+    view->rider.right = (Vector3)
+    {
+        view->rider.forward.z, 0, -view->rider.forward.x
+    }
+    ;
     if (view->rider.pose != SURF_POSE_RIDING)
     {
         return;
@@ -151,11 +224,13 @@ static void rider_view_step(rider_view_t *view, const spline_t *surface, float c
     const float desired_speed = 6 - pad->pitch * 3;
     view->speed += (desired_speed - view->speed) * 3 * step_time;
     const Vector3 old = view->rider.position;
-    view->rider.position = Vector3Add(old, Vector3Scale(view->rider.forward, view->speed * step_time));
+    view->rider.position =
+        Vector3Add(old, Vector3Scale(view->rider.forward, view->speed * step_time));
     view->rider.position.x = Clamp(view->rider.position.x, -half_width, half_width);
     view->rider.position.z = Clamp(view->rider.position.z, -half_depth, half_depth);
     view->rider.position.y = surface_height(surface, view->rider.position.z) + view->altitude;
-    view->rider.velocity = Vector3Scale(Vector3Subtract(view->rider.position, old), 1.f / step_time);
+    view->rider.velocity =
+        Vector3Scale(Vector3Subtract(view->rider.position, old), 1.f / step_time);
     view->rider.momentum = view->rider.velocity;
 }
 
@@ -164,19 +239,25 @@ static void rider_view_draw(const rider_view_t *view)
     const char *mode = view->ai.mode == SURF_MODE_PATROL  ? "Patrol"
                        : view->ai.mode == SURF_MODE_CHASE ? "Chase"
                                                           : "Avoid";
-    DrawText(TextFormat("%s   /   %s", mode,
-                        view->rider.pose == SURF_POSE_WIPEOUT ? "Wipeout" : phase_name(view->ai.phase)),
-             32, 16, 23, RAYWHITE);
-    DrawText(view->paused ? "Paused" : "Gold: AI rider     Mint: other rider", 32, 47, 16, LIGHTGRAY);
+    DrawText(
+        TextFormat("%s   /   %s", mode,
+                   view->rider.pose == SURF_POSE_WIPEOUT ? "Wipeout" : phase_name(view->ai.phase)),
+        32, 16, 23, RAYWHITE);
+    DrawText(view->paused ? "Paused" : "Gold: AI rider     Mint: other rider", 32, 47, 16,
+             LIGHTGRAY);
     const Vector2 goal = screen(view->ai.target);
     if (view->ai.phase == SURF_PHASE_RIDE)
     {
         DrawCircleLines((int)goal.x, (int)goal.y, 7, SKYBLUE);
     }
-    draw_board(&view->other, (Color){97, 221, 171, 255});
+    draw_board(&view->other, (Color)
+    {
+        97, 221, 171, 255
+    }
+    );
     draw_board(&view->rider, GOLD);
-    DrawText("1 Patrol   2 Chase   3 Avoid     Arrows move other rider     Space pause     R reset", 32,
-             303, 16, RAYWHITE);
+    DrawText("1 Patrol   2 Chase   3 Avoid     Arrows move other rider     Space pause     R reset",
+             32, 303, 16, RAYWHITE);
     DrawText("Tab   Edit wave profile", 32, 329, 16, LIGHTGRAY);
 }
 
@@ -194,9 +275,25 @@ void rider_view_frame(rider_view_t *view, const spline_t *surface, Vector2 stick
         rider_view_step(view, surface, crest, stick);
         view->remainder -= step_time;
     }
-    DrawRectangleRec(water, (Color){24, 68, 88, 255});
-    const float lip_y = screen((Vector3){0, 0, crest}).y;
-    DrawLineEx((Vector2){water.x, lip_y}, (Vector2){water.x + water.width, lip_y}, 1, SKYBLUE);
+    DrawRectangleRec(water, (Color)
+    {
+        24, 68, 88, 255
+    }
+    );
+    const float lip_y = screen((Vector3)
+    {
+        0, 0, crest
+    }
+    ).y;
+    DrawLineEx((Vector2)
+    {
+        water.x, lip_y
+    }
+    , (Vector2)
+    {
+        water.x + water.width, lip_y
+    }
+    , 1, SKYBLUE);
     DrawText("lip", 44, (int)lip_y - 14, 12, SKYBLUE);
     rider_view_draw(view);
 }

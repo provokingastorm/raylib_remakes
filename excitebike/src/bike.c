@@ -12,10 +12,10 @@
 #include <math.h>
 #include <string.h>
 
-#define PI_F                 3.14159265f
-#define AIR_LEAN_DEADZONE    0.05f
-#define AIR_LEAN_GAIN        3.0f    /* lean per radian of pitch error        */
-#define PREDICT_MAX_SECONDS  6.0f
+#define PI_F 3.14159265f
+#define AIR_LEAN_DEADZONE 0.05f
+#define AIR_LEAN_GAIN 3.0f /* lean per radian of pitch error        */
+#define PREDICT_MAX_SECONDS 6.0f
 
 /* ========================================================================== */
 /* Helpers                                                                    */
@@ -154,26 +154,26 @@ static void apply_surface(entity_t *const bike, const surface_t surface, const f
 {
     switch (surface)
     {
-        case SURFACE_MUD:
-            if (bike->speed > MUD_SPEED)
-            {
-                bike->speed = approach(bike->speed, MUD_SPEED, MUD_DECEL * delta_seconds);
-            }
-            break;
-        case SURFACE_WATER:
-            if (bike->speed > WATER_SPEED)
-            {
-                bike->speed = approach(bike->speed, WATER_SPEED, WATER_DECEL * delta_seconds);
-            }
-            break;
-        case SURFACE_ROUGH:
-            if (bike->wheelie < WHEELIE_SKIM && bike->speed > ROUGH_MIN_SPEED)
-            {
-                bike->speed = approach(bike->speed, ROUGH_MIN_SPEED, ROUGH_DECEL * delta_seconds);
-            }
-            break;
-        default:
-            break;
+    case SURFACE_MUD:
+        if (bike->speed > MUD_SPEED)
+        {
+            bike->speed = approach(bike->speed, MUD_SPEED, MUD_DECEL * delta_seconds);
+        }
+        break;
+    case SURFACE_WATER:
+        if (bike->speed > WATER_SPEED)
+        {
+            bike->speed = approach(bike->speed, WATER_SPEED, WATER_DECEL * delta_seconds);
+        }
+        break;
+    case SURFACE_ROUGH:
+        if (bike->wheelie < WHEELIE_SKIM && bike->speed > ROUGH_MIN_SPEED)
+        {
+            bike->speed = approach(bike->speed, ROUGH_MIN_SPEED, ROUGH_DECEL * delta_seconds);
+        }
+        break;
+    default:
+        break;
     }
 }
 
@@ -181,10 +181,14 @@ static unsigned int surface_event(const surface_t surface)
 {
     switch (surface)
     {
-        case SURFACE_MUD:   return BIKE_EVENT_ENTER_MUD;
-        case SURFACE_WATER: return BIKE_EVENT_ENTER_WATER;
-        case SURFACE_ROUGH: return BIKE_EVENT_ENTER_ROUGH;
-        default:            return 0u;
+    case SURFACE_MUD:
+        return BIKE_EVENT_ENTER_MUD;
+    case SURFACE_WATER:
+        return BIKE_EVENT_ENTER_WATER;
+    case SURFACE_ROUGH:
+        return BIKE_EVENT_ENTER_ROUGH;
+    default:
+        return 0u;
     }
 }
 
@@ -200,8 +204,7 @@ static void take_off(const track_state_t *const track, entity_t *const bike, con
     bike->pitch = atanf(slope_before) + bike->wheelie;
     bike->pitch_rate = 0.0f;
     bike->wheelie = 0.0f;
-    bike_predict_landing(track, bike, &bike->landing_x, &bike->landing_angle,
-                         &bike->landing_time);
+    bike_predict_landing(track, bike, &bike->landing_x, &bike->landing_angle, &bike->landing_time);
 }
 
 static unsigned int ground_step(const track_state_t *const track, entity_t *const bike,
@@ -235,8 +238,8 @@ static unsigned int ground_step(const track_state_t *const track, entity_t *cons
     }
     else
     {
-        bike->speed = approach(bike->speed, 0.0f,
-                               (stalled ? STALL_DECEL : COAST_DECEL) * delta_seconds);
+        bike->speed =
+            approach(bike->speed, 0.0f, (stalled ? STALL_DECEL : COAST_DECEL) * delta_seconds);
     }
     bike->speed -= SLOPE_DRAG * slope_before * delta_seconds;
     apply_surface(bike, surface_before, delta_seconds);
@@ -281,8 +284,8 @@ static unsigned int ground_step(const track_state_t *const track, entity_t *cons
     }
     const float target_z = track_lane_depth(bike->lane_target);
     bike->z = approach(bike->z, target_z, LANE_CHANGE_SPEED * delta_seconds);
-    bike->lane = fabsf(bike->z - target_z) < 0.01f ? bike->lane_target
-                                                    : track_lane_from_depth(bike->z);
+    bike->lane =
+        fabsf(bike->z - target_z) < 0.01f ? bike->lane_target : track_lane_from_depth(bike->z);
 
     /* ---- Move ------------------------------------------------------------ */
     const float old_x = bike->x;
@@ -343,8 +346,7 @@ static unsigned int ground_step(const track_state_t *const track, entity_t *cons
 /* Air and landing                                                            */
 /* ========================================================================== */
 
-static unsigned int land(const track_state_t *const track, entity_t *const bike,
-                         const float ground)
+static unsigned int land(const track_state_t *const track, entity_t *const bike, const float ground)
 {
     const float slope = track_slope_at(track, bike->x);
     const float angle = atanf(slope);
@@ -397,28 +399,27 @@ static unsigned int land(const track_state_t *const track, entity_t *const bike,
 
     switch (quality)
     {
-        case LANDING_PERFECT:
-        {
-            const float cap = TURBO_SPEED * bike->engine_power + PERFECT_BOOST;
-            bike->speed = bike->speed + PERFECT_BOOST < cap ? bike->speed + PERFECT_BOOST : cap;
-            bike->heat = bike->heat - PERFECT_COOL > 0.0f ? bike->heat - PERFECT_COOL : 0.0f;
-            break;
-        }
-        case LANDING_CLEAN:
-            bike->speed *= CLEAN_KEEP;
-            break;
-        case LANDING_ROUGH:
-            bike->speed *= ROUGH_KEEP;
-            bike->bobble_timer = BOBBLE_SECONDS;
-            break;
-        default:
-            break;
+    case LANDING_PERFECT:
+    {
+        const float cap = TURBO_SPEED * bike->engine_power + PERFECT_BOOST;
+        bike->speed = bike->speed + PERFECT_BOOST < cap ? bike->speed + PERFECT_BOOST : cap;
+        bike->heat = bike->heat - PERFECT_COOL > 0.0f ? bike->heat - PERFECT_COOL : 0.0f;
+        break;
+    }
+    case LANDING_CLEAN:
+        bike->speed *= CLEAN_KEEP;
+        break;
+    case LANDING_ROUGH:
+        bike->speed *= ROUGH_KEEP;
+        bike->bobble_timer = BOBBLE_SECONDS;
+        break;
+    default:
+        break;
     }
 
     /* Coming down tail first rides out as a short wheelie. */
-    bike->wheelie = difference > 0.0f ? fminf(difference * LANDING_WHEELIE_SHARE,
-                                              LANDING_WHEELIE_MAX)
-                                      : 0.0f;
+    bike->wheelie =
+        difference > 0.0f ? fminf(difference * LANDING_WHEELIE_SHARE, LANDING_WHEELIE_MAX) : 0.0f;
     bike->vh = bike->speed * slope;
     bike->pitch_rate = 0.0f;
     bike->last_landing = quality;
@@ -450,8 +451,8 @@ static unsigned int air_step(const track_state_t *const track, entity_t *const b
     /* A lane change already under way finishes in the air. */
     const float target_z = track_lane_depth(bike->lane_target);
     bike->z = approach(bike->z, target_z, LANE_CHANGE_SPEED * delta_seconds);
-    bike->lane = fabsf(bike->z - target_z) < 0.01f ? bike->lane_target
-                                                    : track_lane_from_depth(bike->z);
+    bike->lane =
+        fabsf(bike->z - target_z) < 0.01f ? bike->lane_target : track_lane_from_depth(bike->z);
 
     bike->x += bike->speed * delta_seconds;
     bike->h += bike->vh * delta_seconds;
@@ -502,8 +503,8 @@ unsigned int bike_step(const track_state_t *const track, entity_t *const bike,
     if (stalled)
     {
         bike->stall_timer -= delta_seconds;
-        const float remaining = bike->stall_timer > 0.0f ? bike->stall_timer / OVERHEAT_SECONDS
-                                                         : 0.0f;
+        const float remaining =
+            bike->stall_timer > 0.0f ? bike->stall_timer / OVERHEAT_SECONDS : 0.0f;
         bike->heat = OVERHEAT_RECOVER_HEAT + (1.0f - OVERHEAT_RECOVER_HEAT) * remaining;
         if (bike->stall_timer <= 0.0f)
         {
@@ -560,9 +561,9 @@ unsigned int bike_step(const track_state_t *const track, entity_t *const bike,
 /* Jump simulation                                                            */
 /* ========================================================================== */
 
-#define JUMP_SIM_SECONDS      4.0f
-#define JUMP_POINT_STRIDE     3       /* steps between recorded points       */
-#define JUMP_NO_AIR_SECONDS   0.2f
+#define JUMP_SIM_SECONDS 4.0f
+#define JUMP_POINT_STRIDE 3 /* steps between recorded points       */
+#define JUMP_NO_AIR_SECONDS 0.2f
 
 static void jump_add_point(bike_jump_t *const jump, const entity_t *const sim)
 {
@@ -581,8 +582,8 @@ static void jump_add_point(bike_jump_t *const jump, const entity_t *const sim)
     }
 }
 
-void bike_fly_lip(const track_state_t *const track, const track_lip_t *const lip,
-                  const float speed, bike_jump_t *const out_jump)
+void bike_fly_lip(const track_state_t *const track, const track_lip_t *const lip, const float speed,
+                  bike_jump_t *const out_jump)
 {
     bike_jump_t *const jump = out_jump;
     jump->flew = false;
@@ -601,7 +602,11 @@ void bike_fly_lip(const track_state_t *const track, const track_lip_t *const lip
     sim.vh = speed * lip->slope_before;
     sim.pitch = atanf(lip->slope_before);
 
-    const bike_controls_t ground = { true, false, 0.0f, 0 };
+    const bike_controls_t ground =
+    {
+        true, false, 0.0f, 0
+    }
+    ;
     int step = 0;
     for (float seconds = 0.0f; seconds < JUMP_SIM_SECONDS; seconds += FIXED_TIMESTEP, ++step)
     {

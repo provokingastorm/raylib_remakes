@@ -12,7 +12,8 @@ typedef struct moonstep_module_state_s
     devtools_mode_t mode;
     bool verification_done;
     int verification_result;
-} moonstep_module_state_t;
+}
+moonstep_module_state_t;
 
 static bool configure(int argc, char **argv, void *memory, pl_game_module_config_t *config)
 {
@@ -61,12 +62,24 @@ static bool frame(void *memory, float delta_seconds)
 }
 
 static void shutdown(void *memory)
-{ game_shutdown(&((moonstep_module_state_t *)memory)->game); }
+{
+    game_shutdown(&((moonstep_module_state_t *)memory)->game);
+}
 static int exit_code(const void *memory)
-{ return ((const moonstep_module_state_t *)memory)->verification_result; }
+{
+    return ((const moonstep_module_state_t *)memory)->verification_result;
+}
 
-static const pl_game_module_api_t api = {
-    PL_GAME_MODULE_API_VERSION, 1, sizeof(moonstep_module_state_t),
-    configure, init, frame, shutdown, exit_code
-};
+static const pl_game_module_api_t api =
+{
+    PL_GAME_MODULE_API_VERSION,
+                                          1,
+                                          sizeof(moonstep_module_state_t),
+                                          configure,
+                                          init,
+                                          frame,
+                                          shutdown,
+                                          exit_code
+                                          }
+                                          ;
 PL_GAME_MODULE_DEFINE_ENTRY(&api)

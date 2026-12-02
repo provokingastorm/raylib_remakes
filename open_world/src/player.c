@@ -26,10 +26,10 @@
 #include "vehicle.h"
 #include "weapon.h"
 
-#define CONTACT_RADIUS   2.6f
-#define SHOP_RADIUS      2.6f
-#define CAR_REACH        1.7f    /* meters from the car's side            */
-#define AIM_RANGE        300.0f
+#define CONTACT_RADIUS 2.6f
+#define SHOP_RADIUS 2.6f
+#define CAR_REACH 1.7f /* meters from the car's side            */
+#define AIM_RANGE 300.0f
 
 /* ========================================================================== */
 /* Spawning and loadout                                                       */
@@ -168,8 +168,8 @@ interaction_t player_interaction(game_t *const game, char *const prompt, const i
     return player_interaction_for(game, game_player_const(game), prompt, prompt_size);
 }
 
-interaction_t player_interaction_for(game_t *const game, const entity_t *const player, char *const prompt,
-                                     const int prompt_size)
+interaction_t player_interaction_for(game_t *const game, const entity_t *const player,
+                                     char *const prompt, const int prompt_size)
 {
     if (prompt_size > 0)
     {
@@ -191,7 +191,8 @@ interaction_t player_interaction_for(game_t *const game, const entity_t *const p
     for (int contact = 0; contact < CONTACT_COUNT; ++contact)
     {
         const int offered = mission_offered_by(game, (contact_t)contact);
-        if (offered >= 0 && near_spot(game, player, contact_spot((contact_t)contact), CONTACT_RADIUS))
+        if (offered >= 0 &&
+            near_spot(game, player, contact_spot((contact_t)contact), CONTACT_RADIUS))
         {
             snprintf(prompt, (size_t)prompt_size, "Talk to %s: \"%s\"",
                      contact_name((contact_t)contact), mission_def(offered)->title);
@@ -222,8 +223,13 @@ static void enter_car(game_t *const game, entity_t *const player, entity_t *cons
     if (driver != NULL)
     {
         vehicle_exit(game, driver);
-        human_knock(game, driver, CLITERAL(Vector3){ -yaw_right(car->yaw).x * 2.0f, 1.5f,
-                                                     -yaw_right(car->yaw).z * 2.0f });
+        human_knock(game, driver,
+                    CLITERAL(Vector3)
+                    {
+                        -yaw_right(car->yaw).x * 2.0f, 1.5f,
+                                       -yaw_right(car->yaw).z * 2.0f
+                                       }
+                                       );
         driver->danger_position = player->position;
         if (driver->faction == FACTION_POLICE)
         {
@@ -241,7 +247,8 @@ static void enter_car(game_t *const game, entity_t *const player, entity_t *cons
     }
     if (vehicle_enter(game, car, player, 0))
     {
-        game->progress.cars_stolen += driver != NULL || (car->flags & ENTITY_FLAG_PARKED) != 0u ? 1 : 0;
+        game->progress.cars_stolen +=
+            driver != NULL || (car->flags & ENTITY_FLAG_PARKED) != 0u ? 1 : 0;
         car->drive_mode = DRIVE_NONE;
         audio_play_at(game, SFX_DOOR, car->position, 0.8f, 0.1f);
     }
@@ -253,47 +260,47 @@ static void interact(game_t *const game, const int slot, entity_t *const player)
     const interaction_t interaction = player_interaction_for(game, player, prompt, sizeof(prompt));
     switch (interaction)
     {
-        case INTERACTION_EXIT_CAR:
+    case INTERACTION_EXIT_CAR:
+    {
+        entity_t *const car = entity_from_handle(game, player->vehicle);
+        vehicle_exit(game, player);
+        if (car != NULL)
         {
-            entity_t *const car = entity_from_handle(game, player->vehicle);
-            vehicle_exit(game, player);
-            if (car != NULL)
-            {
-                car->drive_mode = DRIVE_NONE;
-                car->ctl_throttle = 0.0f;
-            }
-            break;
+            car->drive_mode = DRIVE_NONE;
+            car->ctl_throttle = 0.0f;
         }
-        case INTERACTION_CONTACT:
-            for (int contact = 0; contact < CONTACT_COUNT; ++contact)
-            {
-                const int offered = mission_offered_by(game, (contact_t)contact);
-                if (offered >= 0 && near_spot(game, player, contact_spot((contact_t)contact),
-                                              CONTACT_RADIUS))
-                {
-                    mission_start(game, offered);
-                    break;
-                }
-            }
-            break;
-        case INTERACTION_SHOP:
-            /* A co-op client opens its own shop and sends what it buys. */
-            if (slot == game->local_slot)
-            {
-                game_set_screen(game, GAME_SCREEN_SHOP);
-            }
-            break;
-        case INTERACTION_ENTER_CAR:
+        break;
+    }
+    case INTERACTION_CONTACT:
+        for (int contact = 0; contact < CONTACT_COUNT; ++contact)
         {
-            entity_t *const car = nearest_car(game, player);
-            if (car != NULL)
+            const int offered = mission_offered_by(game, (contact_t)contact);
+            if (offered >= 0 &&
+                near_spot(game, player, contact_spot((contact_t)contact), CONTACT_RADIUS))
             {
-                enter_car(game, player, car);
+                mission_start(game, offered);
+                break;
             }
-            break;
         }
-        default:
-            break;
+        break;
+    case INTERACTION_SHOP:
+        /* A co-op client opens its own shop and sends what it buys. */
+        if (slot == game->local_slot)
+        {
+            game_set_screen(game, GAME_SCREEN_SHOP);
+        }
+        break;
+    case INTERACTION_ENTER_CAR:
+    {
+        entity_t *const car = nearest_car(game, player);
+        if (car != NULL)
+        {
+            enter_car(game, player, car);
+        }
+        break;
+    }
+    default:
+        break;
     }
 }
 
@@ -305,34 +312,47 @@ static void interact(game_t *const game, const int slot, entity_t *const player)
 static Vector3 crosshair_point(game_t *const game, const entity_t *const player,
                                const player_cmd_t *const cmd)
 {
-    const Vector3 origin = { player->position.x + cmd->aim_offset.x, player->position.y + cmd->aim_offset.y,
-                             player->position.z + cmd->aim_offset.z };
+    const Vector3 origin =
+    {
+        player->position.x + cmd->aim_offset.x,
+                             player->position.y + cmd->aim_offset.y,
+                             player->position.z + cmd->aim_offset.z
+                             }
+                             ;
     const Vector3 dir = cmd->aim_dir;
     /* Skip the stretch between the camera and the player's shoulder. */
     const float skip = fmaxf(0.0f, (player->position.x - origin.x) * dir.x +
                                        (player->position.y + 1.4f - origin.y) * dir.y +
                                        (player->position.z - origin.z) * dir.z);
-    const Vector3 start = { origin.x + dir.x * skip, origin.y + dir.y * skip,
-                            origin.z + dir.z * skip };
+    const Vector3 start =
+    {
+        origin.x + dir.x * skip, origin.y + dir.y * skip,
+                            origin.z + dir.z * skip
+                            }
+                            ;
     const combat_hit_t hit = combat_raycast(game, start, dir, AIM_RANGE, player);
     if (hit.hit)
     {
         return hit.point;
     }
-    return CLITERAL(Vector3){ start.x + dir.x * AIM_RANGE, start.y + dir.y * AIM_RANGE,
-                              start.z + dir.z * AIM_RANGE };
+    return CLITERAL(Vector3)
+    {
+        start.x + dir.x * AIM_RANGE, start.y + dir.y * AIM_RANGE,
+                              start.z + dir.z * AIM_RANGE
+                              }
+                              ;
 }
 
 /* ========================================================================== */
 /* Cover                                                                      */
 /* ========================================================================== */
 
-#define COVER_REACH       1.4f   /* a face this far from the player's edge  */
-#define COVER_GAP         0.06f  /* player's edge to the face when hugging  */
-#define COVER_EDGE_PEEK   0.25f  /* how far past a corner a slide can go    */
-#define COVER_MIN_HEIGHT  0.6f   /* lower than this hides nothing           */
-#define COVER_MAX_HEIGHT  1.6f   /* taller than this is a wall, not cover   */
-#define COVER_LOST        2.5f   /* blown further than this: out of cover   */
+#define COVER_REACH 1.4f      /* a face this far from the player's edge  */
+#define COVER_GAP 0.06f       /* player's edge to the face when hugging  */
+#define COVER_EDGE_PEEK 0.25f /* how far past a corner a slide can go    */
+#define COVER_MIN_HEIGHT 0.6f /* lower than this hides nothing           */
+#define COVER_MAX_HEIGHT 1.6f /* taller than this is a wall, not cover   */
+#define COVER_LOST 2.5f       /* blown further than this: out of cover   */
 
 /* Distance from the player to the face of `box` that `normal` points out
  * of, plus where along the face they are and the face's two ends. */
@@ -363,15 +383,16 @@ static int find_cover(const game_t *const game, const entity_t *const player, co
     const Vector3 p = player->position;
     const float reach = HUMAN_RADIUS + COVER_REACH;
     int boxes[64];
-    const int count = city_query_boxes(&game->city, p.x - reach, p.z - reach, p.x + reach, p.z + reach,
-                                       boxes, 64);
+    const int count = city_query_boxes(&game->city, p.x - reach, p.z - reach, p.x + reach,
+                                       p.z + reach, boxes, 64);
     int best = -1;
     float best_score = 1.0e9f;
     for (int index = 0; index < count; ++index)
     {
         const city_box_t *const box = &game->city.boxes[boxes[index]];
         const float height = box->max.y - p.y;
-        if ((box->flags & BOX_FLAG_COVER) == 0u || height < COVER_MIN_HEIGHT || height > COVER_MAX_HEIGHT)
+        if ((box->flags & BOX_FLAG_COVER) == 0u || height < COVER_MIN_HEIGHT ||
+            height > COVER_MAX_HEIGHT)
         {
             continue;
         }
@@ -384,7 +405,11 @@ static int find_cover(const game_t *const game, const entity_t *const player, co
         {
             continue;
         }
-        Vector3 normal = { 0.0f, 0.0f, 0.0f };
+        Vector3 normal =
+        {
+            0.0f, 0.0f, 0.0f
+        }
+        ;
         if (fabsf(dx) >= fabsf(dz))
         {
             normal.x = dx > 0.0f ? 1.0f : -1.0f;
@@ -415,12 +440,17 @@ static void leave_cover(entity_t *const player)
 
 /* Which way the player would like to take cover: where they are walking,
  * or else where the camera looks. */
-static Vector3 cover_preference(const player_cmd_t *const cmd, const float move_x, const float move_z)
+static Vector3 cover_preference(const player_cmd_t *const cmd, const float move_x,
+                                const float move_z)
 {
     const float length = sqrtf(move_x * move_x + move_z * move_z);
     if (length > 0.2f)
     {
-        return CLITERAL(Vector3){ move_x / length, 0.0f, move_z / length };
+        return CLITERAL(Vector3)
+        {
+            move_x / length, 0.0f, move_z / length
+        }
+        ;
     }
     return yaw_forward(cmd->yaw);
 }
@@ -463,10 +493,19 @@ static bool cover_step(game_t *const game, entity_t *const player, const player_
     }
 
     /* Slide along the face, a little way past either end to peek round. */
-    const Vector3 tangent = n.x != 0.0f ? CLITERAL(Vector3){ 0.0f, 0.0f, 1.0f }
-                                        : CLITERAL(Vector3){ 1.0f, 0.0f, 0.0f };
+    const Vector3 tangent =
+        n.x != 0.0f ? CLITERAL(Vector3)
+        {
+            0.0f, 0.0f, 1.0f
+        }
+        : CLITERAL(Vector3)
+        {
+            1.0f, 0.0f, 0.0f
+        }
+        ;
     float slide = move_x * tangent.x + move_z * tangent.z;
-    if ((along >= hi + COVER_EDGE_PEEK && slide > 0.0f) || (along <= lo - COVER_EDGE_PEEK && slide < 0.0f))
+    if ((along >= hi + COVER_EDGE_PEEK && slide > 0.0f) ||
+        (along <= lo - COVER_EDGE_PEEK && slide < 0.0f))
     {
         slide = 0.0f;
     }
@@ -474,7 +513,11 @@ static bool cover_step(game_t *const game, entity_t *const player, const player_
     /* Stay pressed against it (and dash in when just taking it). */
     const float target = HUMAN_RADIUS + COVER_GAP;
     const float pull = fmaxf(-1.0f, fminf(1.0f, (target - distance) * 5.0f));
-    Vector2 move = { tangent.x * slide + n.x * pull, tangent.z * slide + n.z * pull };
+    Vector2 move =
+    {
+        tangent.x * slide + n.x * pull, tangent.z * slide + n.z * pull
+    }
+    ;
     const float length = sqrtf(move.x * move.x + move.y * move.y);
     if (length > 1.0f)
     {
@@ -488,9 +531,16 @@ static bool cover_step(game_t *const game, entity_t *const player, const player_
 
     /* Keep the AI away from this spot when it hunts for cover itself. */
     const float clamped = fmaxf(lo, fminf(hi, along));
-    player->cover_point = n.x != 0.0f
-                              ? CLITERAL(Vector3){ player->position.x, player->position.y, clamped }
-                              : CLITERAL(Vector3){ clamped, player->position.y, player->position.z };
+    player->cover_point =
+        n.x != 0.0f ? CLITERAL(Vector3)
+        {
+            player->position.x, player->position.y, clamped
+        }
+                    : CLITERAL(Vector3)
+                    {
+                        clamped, player->position.y, player->position.z
+                    }
+                    ;
     return true;
 }
 
@@ -498,7 +548,8 @@ static bool cover_step(game_t *const game, entity_t *const player, const player_
 /* Human controls                                                             */
 /* ========================================================================== */
 
-static void drive_controls(game_t *const game, entity_t *const player, const player_cmd_t *const cmd)
+static void drive_controls(game_t *const game, entity_t *const player,
+                           const player_cmd_t *const cmd)
 {
     entity_t *const car = entity_from_handle(game, player->vehicle);
     if (car == NULL)
@@ -523,16 +574,25 @@ static void foot_controls(game_t *const game, entity_t *const player, const play
     const Vector3 right = yaw_right(yaw);
     const float move_x = forward.x * input->move.y + right.x * input->move.x;
     const float move_z = forward.z * input->move.y + right.z * input->move.x;
-    player->ctl_move = CLITERAL(Vector2){ move_x, move_z };
+    player->ctl_move = CLITERAL(Vector2)
+    {
+        move_x, move_z
+    }
+    ;
 
     /* Crouch next to something low takes cover behind it; crouch again
      * leaves.  Away from cover it just toggles crouching. */
     if (cmd->pressed[INPUT_BUTTON_CROUCH])
     {
-        Vector3 normal = { 0.0f, 0.0f, 0.0f };
-        const int box = player->in_cover
-                            ? -1
-                            : find_cover(game, player, cover_preference(cmd, move_x, move_z), &normal);
+        Vector3 normal =
+        {
+            0.0f, 0.0f, 0.0f
+        }
+        ;
+        const int box =
+            player->in_cover
+                ? -1
+                : find_cover(game, player, cover_preference(cmd, move_x, move_z), &normal);
         if (player->in_cover)
         {
             leave_cover(player);
@@ -558,13 +618,13 @@ static void foot_controls(game_t *const game, entity_t *const player, const play
     const bool moving = fabsf(input->move.x) + fabsf(input->move.y) > 0.1f;
     if (!(player->in_cover && cover_step(game, player, cmd, move_x, move_z)))
     {
-        player->sprinting = cmd->held[INPUT_BUTTON_SPRINT] && !player->aiming && moving &&
-                            input->move.y > 0.2f;
+        player->sprinting =
+            cmd->held[INPUT_BUTTON_SPRINT] && !player->aiming && moving && input->move.y > 0.2f;
         if (player->sprinting)
         {
             player->ctl_crouch = false;
         }
-        player->ctl_speed = player->aiming      ? AIM_MOVE_SPEED
+        player->ctl_speed = player->aiming       ? AIM_MOVE_SPEED
                             : player->ctl_crouch ? CROUCH_MOVE_SPEED
                             : player->sprinting  ? SPRINT_SPEED
                                                  : RUN_SPEED;
@@ -621,7 +681,11 @@ static void foot_controls(game_t *const game, entity_t *const player, const play
 
 static void clear_controls(entity_t *const player)
 {
-    player->ctl_move = CLITERAL(Vector2){ 0.0f, 0.0f };
+    player->ctl_move = CLITERAL(Vector2)
+    {
+        0.0f, 0.0f
+    }
+    ;
     player->ctl_fire = false;
     player->ctl_fire_pressed = false;
     player->ctl_jump = false;
@@ -654,8 +718,8 @@ static void bot_move_to(game_t *const game, entity_t *const player, const Vector
         player->repath_timer = 1.0f;
         player->path_goal = goal;
         player->path_index = 0;
-        player->path_count = nav_find_path(&game->nav, player->position, goal, player->path,
-                                           MAX_PATH_POINTS, NULL);
+        player->path_count =
+            nav_find_path(&game->nav, player->position, goal, player->path, MAX_PATH_POINTS, NULL);
         if (player->path_count == 0)
         {
             player->path[0] = goal;
@@ -663,7 +727,8 @@ static void bot_move_to(game_t *const game, entity_t *const player, const Vector
         }
     }
     Vector3 waypoint = player->path[player->path_index];
-    if (flat_distance(player->position, waypoint) < 0.8f && player->path_index < player->path_count - 1)
+    if (flat_distance(player->position, waypoint) < 0.8f &&
+        player->path_index < player->path_count - 1)
     {
         ++player->path_index;
         waypoint = player->path[player->path_index];
@@ -671,7 +736,12 @@ static void bot_move_to(game_t *const game, entity_t *const player, const Vector
     const float dx = waypoint.x - player->position.x;
     const float dz = waypoint.z - player->position.z;
     const float length = sqrtf(dx * dx + dz * dz) + 1.0e-4f;
-    player->ctl_move = human_steer_around_cars(game, player, CLITERAL(Vector2){ dx / length, dz / length });
+    player->ctl_move =
+        human_steer_around_cars(game, player, CLITERAL(Vector2)
+        {
+            dx / length, dz / length
+        }
+        );
     player->ctl_speed = speed;
     if (!player->aiming)
     {
@@ -740,8 +810,8 @@ static entity_t *bot_free_car(game_t *const game, const entity_t *const player, 
             continue;
         }
         const float distance = flat_distance(car->position, player->position);
-        if (distance < best_distance && nav_walkable(&game->nav, car->position.x + 2.0f,
-                                                     car->position.z))
+        if (distance < best_distance &&
+            nav_walkable(&game->nav, car->position.x + 2.0f, car->position.z))
         {
             best_distance = distance;
             best = car;
@@ -752,7 +822,8 @@ static entity_t *bot_free_car(game_t *const game, const entity_t *const player, 
         for (int index = 0; index < MAX_ENTITIES; ++index)
         {
             entity_t *const car = &game->entities[index];
-            if (entity_is_live(car) && car->kind == ENTITY_KIND_VEHICLE && vehicle_is_drivable(car) &&
+            if (entity_is_live(car) && car->kind == ENTITY_KIND_VEHICLE &&
+                vehicle_is_drivable(car) &&
                 (car->flags & (ENTITY_FLAG_LOCKED | ENTITY_FLAG_MISSION)) == 0u &&
                 city_on_road(car->position.x, car->position.z) &&
                 flat_distance(car->position, player->position) < best_distance)
@@ -774,11 +845,20 @@ static void bot_walk_to_car(game_t *const game, entity_t *const player, entity_t
     }
     const Vector3 right = yaw_right(car->yaw);
     const float side = vehicle_def(car->model)->size.x * 0.5f + 0.6f;
-    Vector3 door = { car->position.x - right.x * side, car->position.y, car->position.z - right.z * side };
+    Vector3 door =
+    {
+        car->position.x - right.x * side, car->position.y,
+                     car->position.z - right.z * side
+                     }
+                     ;
     if (!nav_walkable(&game->nav, door.x, door.z))
     {
-        door = CLITERAL(Vector3){ car->position.x + right.x * side, car->position.y,
-                                  car->position.z + right.z * side };
+        door = CLITERAL(Vector3)
+        {
+            car->position.x + right.x * side, car->position.y,
+                                  car->position.z + right.z * side
+                                  }
+                                  ;
     }
     bot_move_to(game, player, door, RUN_SPEED);
 }
@@ -786,8 +866,8 @@ static void bot_walk_to_car(game_t *const game, entity_t *const player, entity_t
 static void bot_shoot(game_t *const game, entity_t *const player, const Vector3 point)
 {
     player->aiming = true;
-    player->ctl_face_yaw = yaw_from_direction(point.x - player->position.x,
-                                              point.z - player->position.z);
+    player->ctl_face_yaw =
+        yaw_from_direction(point.x - player->position.x, point.z - player->position.z);
     player->ctl_face_now = true;
     player->ctl_aim_point = point;
     const float facing = fabsf(wrap_angle(player->ctl_face_yaw - player->yaw));
@@ -835,8 +915,9 @@ static const entity_t *bot_quarry(const game_t *const game, const Vector3 goal)
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
         const entity_t *const van = &game->entities[index];
-        if (entity_is_live(van) && van->kind == ENTITY_KIND_VEHICLE && van->group == game->mission.group &&
-            vehicle_is_drivable(van) && flat_distance(van->position, goal) < 1.0f)
+        if (entity_is_live(van) && van->kind == ENTITY_KIND_VEHICLE &&
+            van->group == game->mission.group && vehicle_is_drivable(van) &&
+            flat_distance(van->position, goal) < 1.0f)
         {
             return van;
         }
@@ -911,8 +992,8 @@ static void autopilot(game_t *const game, entity_t *const player)
             for (int index = 0; index < MAX_ENTITIES; ++index)
             {
                 const entity_t *const van = &game->entities[index];
-                if (!entity_is_live(van) || van->kind != ENTITY_KIND_VEHICLE || van->group != mission->group ||
-                    !vehicle_is_drivable(van))
+                if (!entity_is_live(van) || van->kind != ENTITY_KIND_VEHICLE ||
+                    van->group != mission->group || !vehicle_is_drivable(van))
                 {
                     continue;
                 }
@@ -928,8 +1009,8 @@ static void autopilot(game_t *const game, entity_t *const player)
         }
         combat_step = kind == STEP_CLEAR || kind == STEP_KILL_BOSS || kind == STEP_SURVIVE ||
                       kind == STEP_DESTROY_CARS;
-        mission_car = kind == STEP_DELIVER || (kind == STEP_ENTER_CAR &&
-                                               entity_from_handle(game, mission->car) != NULL);
+        mission_car = kind == STEP_DELIVER ||
+                      (kind == STEP_ENTER_CAR && entity_from_handle(game, mission->car) != NULL);
         wants_car = kind == STEP_ENTER_CAR || kind == STEP_DELIVER ||
                     (have_goal && flat_distance(player->position, goal) > 90.0f);
     }
@@ -941,7 +1022,8 @@ static void autopilot(game_t *const game, entity_t *const player)
         const float to_goal = flat_distance(player->position, goal);
         const bool in_mission_car = entity_handle_equals(player->vehicle, mission->car);
         const float stop_short = kind == STEP_DESTROY_CARS ? 28.0f : 45.0f;
-        bool keep_driving = have_goal && (kind == STEP_DELIVER || !combat_step || to_goal > stop_short) &&
+        bool keep_driving = have_goal &&
+                            (kind == STEP_DELIVER || !combat_step || to_goal > stop_short) &&
                             to_goal > 3.0f;
         if (mission_car && !in_mission_car)
         {
@@ -960,7 +1042,8 @@ static void autopilot(game_t *const game, entity_t *const player)
         }
         if (keep_driving && car != NULL)
         {
-            bot_drive(game, player, goal, kind == STEP_DESTROY_CARS ? bot_quarry(game, goal) : NULL);
+            bot_drive(game, player, goal,
+                      kind == STEP_DESTROY_CARS ? bot_quarry(game, goal) : NULL);
             return;
         }
         if (car != NULL && fabsf(car->forward_speed) > 2.0f)
@@ -985,11 +1068,20 @@ static void autopilot(game_t *const game, entity_t *const player)
     {
         bot_shoot(game, player, human_chest(enemy));
     }
-    else if (kind == STEP_DESTROY_CARS && have_goal && flat_distance(player->position, goal) < 60.0f &&
+    else if (kind == STEP_DESTROY_CARS && have_goal &&
+             flat_distance(player->position, goal) < 60.0f &&
              city_line_clear(&game->city, human_eye(player),
-                             CLITERAL(Vector3){ goal.x, goal.y + 0.8f, goal.z }, BOX_FLAG_SHOTS))
+                             CLITERAL(Vector3)
+                             {
+                                 goal.x, goal.y + 0.8f, goal.z
+                             }
+                             , BOX_FLAG_SHOTS))
     {
-        bot_shoot(game, player, CLITERAL(Vector3){ goal.x, goal.y + 0.8f, goal.z });
+        bot_shoot(game, player, CLITERAL(Vector3)
+        {
+            goal.x, goal.y + 0.8f, goal.z
+        }
+        );
     }
 
     /* Moving. */
@@ -1041,9 +1133,9 @@ static void autopilot(game_t *const game, entity_t *const player)
             {
                 continue;
             }
-            const bool crew = (other->flags & ENTITY_FLAG_HIDEOUT) != 0u ||
-                              ((other->flags & ENTITY_FLAG_MISSION) != 0u &&
-                               other->group == game->mission.group);
+            const bool crew =
+                (other->flags & ENTITY_FLAG_HIDEOUT) != 0u ||
+                ((other->flags & ENTITY_FLAG_MISSION) != 0u && other->group == game->mission.group);
             const float distance = flat_distance(other->position, goal);
             if (crew && distance < best)
             {
@@ -1077,10 +1169,16 @@ void player_local_cmd(game_t *const game, player_cmd_t *const cmd)
     if (player != NULL)
     {
         const Vector3 at = entity_lerp_position(player, game->alpha);
-        cmd->aim_offset = CLITERAL(Vector3){ camera->aim_origin.x - at.x, camera->aim_origin.y - at.y,
-                                             camera->aim_origin.z - at.z };
+        cmd->aim_offset =
+            CLITERAL(Vector3)
+            {
+                camera->aim_origin.x - at.x, camera->aim_origin.y - at.y,
+                               camera->aim_origin.z - at.z
+                               }
+                               ;
     }
-    cmd->active = game->screen == GAME_SCREEN_PLAYING && !game->paused && game->ending_timer <= 0.0f;
+    cmd->active =
+        game->screen == GAME_SCREEN_PLAYING && !game->paused && game->ending_timer <= 0.0f;
     if (!cmd->active)
     {
         return;

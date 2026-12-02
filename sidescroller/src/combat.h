@@ -51,44 +51,46 @@ typedef enum attack_pose_e
     POSE_SWING,
     POSE_TAUNT,
     POSE_SKATE
-} attack_pose_t;
+}
+attack_pose_t;
 
-#define ATTACK_FLAG_NONE           0u
-#define ATTACK_FLAG_KNOCKDOWN      (1u << 0)  /* sends the target flying     */
-#define ATTACK_FLAG_AREA           (1u << 1)  /* hits on both sides          */
-#define ATTACK_FLAG_AIR            (1u << 2)  /* ends when the user lands    */
-#define ATTACK_FLAG_SUPER_ARMOR    (1u << 3)  /* hits do not interrupt it    */
-#define ATTACK_FLAG_INVULNERABLE   (1u << 4)  /* cannot be hit until recovery*/
-#define ATTACK_FLAG_MULTI_HIT      (1u << 5)  /* rehits every rehit_interval */
-#define ATTACK_FLAG_HEAVY          (1u << 6)  /* big hitstop, shake, sound   */
-#define ATTACK_FLAG_STOP_ON_HIT    (1u << 7)  /* lunge ends on first hit     */
-#define ATTACK_FLAG_SPECIAL        (1u << 8)  /* costs meter (players)       */
+#define ATTACK_FLAG_NONE 0u
+#define ATTACK_FLAG_KNOCKDOWN (1u << 0)    /* sends the target flying     */
+#define ATTACK_FLAG_AREA (1u << 1)         /* hits on both sides          */
+#define ATTACK_FLAG_AIR (1u << 2)          /* ends when the user lands    */
+#define ATTACK_FLAG_SUPER_ARMOR (1u << 3)  /* hits do not interrupt it    */
+#define ATTACK_FLAG_INVULNERABLE (1u << 4) /* cannot be hit until recovery*/
+#define ATTACK_FLAG_MULTI_HIT (1u << 5)    /* rehits every rehit_interval */
+#define ATTACK_FLAG_HEAVY (1u << 6)        /* big hitstop, shake, sound   */
+#define ATTACK_FLAG_STOP_ON_HIT (1u << 7)  /* lunge ends on first hit     */
+#define ATTACK_FLAG_SPECIAL (1u << 8)      /* costs meter (players)       */
 
 typedef struct attack_def_s
 {
-    const char       *name;
-    attack_pose_t     pose;
-    float             startup;
-    float             active;
-    float             recovery;
-    float             reach_min;
-    float             reach_max;        /* <= 0 means no hitbox at all        */
-    float             depth;
-    float             z_min;
-    float             z_max;
-    int               damage;
-    float             knockback;        /* horizontal speed given to target   */
-    float             launch;           /* vertical speed on knockdown        */
-    float             hitstun;
-    float             hitstop;
-    float             lunge;            /* forward speed while active         */
-    float             rise;             /* vertical speed at active start     */
-    float             rehit_interval;   /* MULTI_HIT only                     */
-    float             meter_gain;       /* special meter per hit (players)    */
-    attack_id_t       chain_next;       /* next attack in a combo string      */
-    projectile_type_t projectile;       /* released when active starts        */
-    unsigned int      flags;            /* ATTACK_FLAG_*                      */
-} attack_def_t;
+    const char *name;
+    attack_pose_t pose;
+    float startup;
+    float active;
+    float recovery;
+    float reach_min;
+    float reach_max; /* <= 0 means no hitbox at all        */
+    float depth;
+    float z_min;
+    float z_max;
+    int damage;
+    float knockback; /* horizontal speed given to target   */
+    float launch;    /* vertical speed on knockdown        */
+    float hitstun;
+    float hitstop;
+    float lunge;                  /* forward speed while active         */
+    float rise;                   /* vertical speed at active start     */
+    float rehit_interval;         /* MULTI_HIT only                     */
+    float meter_gain;             /* special meter per hit (players)    */
+    attack_id_t chain_next;       /* next attack in a combo string      */
+    projectile_type_t projectile; /* released when active starts        */
+    unsigned int flags;           /* ATTACK_FLAG_*                      */
+}
+attack_def_t;
 
 typedef enum attack_phase_e
 {
@@ -96,22 +98,24 @@ typedef enum attack_phase_e
     ATTACK_PHASE_ACTIVE,
     ATTACK_PHASE_RECOVERY,
     ATTACK_PHASE_DONE
-} attack_phase_t;
+}
+attack_phase_t;
 
 /* Everything needed to apply one hit, whatever caused it. */
 typedef struct hit_desc_s
 {
-    entity_t *source;      /* fighter credited with the hit, may be NULL     */
-    int       damage;
-    float     knockback;
-    float     launch;
-    float     hitstun;
-    float     hitstop;
-    int       direction;   /* +1 pushes right, -1 pushes left                */
-    bool      knockdown;
-    bool      heavy;
-    float     meter_gain;
-} hit_desc_t;
+    entity_t *source; /* fighter credited with the hit, may be NULL     */
+    int damage;
+    float knockback;
+    float launch;
+    float hitstun;
+    float hitstop;
+    int direction; /* +1 pushes right, -1 pushes left                */
+    bool knockdown;
+    bool heavy;
+    float meter_gain;
+}
+hit_desc_t;
 
 const attack_def_t *combat_get_attack(attack_id_t attack);
 

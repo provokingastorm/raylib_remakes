@@ -26,41 +26,43 @@
 #include "raylib.h"
 #include "entity.h"
 
-#define HUD_MAX_NOTICES   4
-#define HUD_DAMAGE_ARCS   4
-#define MINIMAP_SIZE      210
+#define HUD_MAX_NOTICES 4
+#define HUD_DAMAGE_ARCS 4
+#define MINIMAP_SIZE 210
 
 typedef struct hud_notice_s
 {
-    char  text[96];
+    char text[96];
     Color color;
     float timer;
-} hud_notice_t;
+}
+hud_notice_t;
 
 typedef struct hud_state_s
 {
-    hud_notice_t    notices[HUD_MAX_NOTICES];
-    char            banner_title[32];
-    char            banner_text[96];
-    Color           banner_color;
-    float           banner_timer;
-    char            subtitle[192];
-    float           subtitle_timer;
-    float           hit_marker_timer;
-    bool            hit_marker_kill;
-    bool            hit_marker_head;
-    float           damage_angle[HUD_DAMAGE_ARCS];
-    float           damage_timer[HUD_DAMAGE_ARCS];
-    int             damage_next;
-    int             money_shown;
-    int             money_delta;
-    float           money_timer;
-    char            district_text[48];
-    float           district_timer;
-    int             particle_count;
+    hud_notice_t notices[HUD_MAX_NOTICES];
+    char banner_title[32];
+    char banner_text[96];
+    Color banner_color;
+    float banner_timer;
+    char subtitle[192];
+    float subtitle_timer;
+    float hit_marker_timer;
+    bool hit_marker_kill;
+    bool hit_marker_head;
+    float damage_angle[HUD_DAMAGE_ARCS];
+    float damage_timer[HUD_DAMAGE_ARCS];
+    int damage_next;
+    int money_shown;
+    int money_delta;
+    float money_timer;
+    char district_text[48];
+    float district_timer;
+    int particle_count;
     RenderTexture2D minimap;
-    bool            minimap_ready;
-} hud_state_t;
+    bool minimap_ready;
+}
+hud_state_t;
 
 void hud_init(game_t *game);
 void hud_shutdown(game_t *game);

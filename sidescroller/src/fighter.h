@@ -26,8 +26,7 @@
 
 /* Copies stats from the roster into a freshly spawned entity. */
 void fighter_setup_player(entity_t *entity, fighter_id_t fighter);
-void fighter_setup_enemy(entity_t *entity, enemy_type_t type,
-                         float health_scale);
+void fighter_setup_enemy(entity_t *entity, enemy_type_t type, float health_scale);
 
 /* Advances every fighter by one step. */
 void fighter_update(game_t *game, float delta_seconds);

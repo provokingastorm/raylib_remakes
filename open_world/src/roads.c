@@ -32,8 +32,12 @@ int road_node_j(const int node)
 
 Vector3 road_node_position(const int node)
 {
-    return CLITERAL(Vector3){ (float)road_node_i(node) * BLOCK_PITCH, 0.0f,
-                              (float)road_node_j(node) * BLOCK_PITCH };
+    return CLITERAL(Vector3)
+    {
+        (float)road_node_i(node) * BLOCK_PITCH, 0.0f,
+                              (float)road_node_j(node) * BLOCK_PITCH
+                              }
+                              ;
 }
 
 static int clamp_index(const int value, const int max_value)
@@ -53,8 +57,16 @@ int road_neighbors(const int node, int out_nodes[4])
     const int i = road_node_i(node);
     const int j = road_node_j(node);
     int count = 0;
-    const int di[4] = { 1, -1, 0, 0 };
-    const int dj[4] = { 0, 0, 1, -1 };
+    const int di[4] =
+    {
+        1, -1, 0, 0
+    }
+    ;
+    const int dj[4] =
+    {
+        0, 0, 1, -1
+    }
+    ;
     for (int dir = 0; dir < 4; ++dir)
     {
         const int next = road_node(i + di[dir], j + dj[dir]);
@@ -86,15 +98,27 @@ Vector3 road_direction(const int a, const int b)
     const float length = sqrtf(dx * dx + dz * dz);
     if (length < 1.0e-4f)
     {
-        return CLITERAL(Vector3){ 0.0f, 0.0f, 1.0f };
+        return CLITERAL(Vector3)
+        {
+            0.0f, 0.0f, 1.0f
+        }
+        ;
     }
-    return CLITERAL(Vector3){ dx / length, 0.0f, dz / length };
+    return CLITERAL(Vector3)
+    {
+        dx / length, 0.0f, dz / length
+    }
+    ;
 }
 
 /* Right hand side of a travel direction (see config.h). */
 static Vector3 right_of(const Vector3 dir)
 {
-    return CLITERAL(Vector3){ -dir.z, 0.0f, dir.x };
+    return CLITERAL(Vector3)
+    {
+        -dir.z, 0.0f, dir.x
+    }
+    ;
 }
 
 Vector3 road_lane_point(const int a, const int b, const float distance)
@@ -102,8 +126,12 @@ Vector3 road_lane_point(const int a, const int b, const float distance)
     const Vector3 pa = road_node_position(a);
     const Vector3 dir = road_direction(a, b);
     const Vector3 right = right_of(dir);
-    return CLITERAL(Vector3){ pa.x + dir.x * distance + right.x * LANE_OFFSET, 0.0f,
-                              pa.z + dir.z * distance + right.z * LANE_OFFSET };
+    return CLITERAL(Vector3)
+    {
+        pa.x + dir.x * distance + right.x * LANE_OFFSET, 0.0f,
+                              pa.z + dir.z * distance + right.z * LANE_OFFSET
+                              }
+                              ;
 }
 
 Vector3 road_turn_point(const int a, const int b, const int c)
@@ -113,18 +141,30 @@ Vector3 road_turn_point(const int a, const int b, const int c)
     const Vector3 r1 = right_of(d1);
     if (c < 0 || c == a)
     {
-        return CLITERAL(Vector3){ pb.x + r1.x * LANE_OFFSET, 0.0f, pb.z + r1.z * LANE_OFFSET };
+        return CLITERAL(Vector3)
+        {
+            pb.x + r1.x * LANE_OFFSET, 0.0f, pb.z + r1.z * LANE_OFFSET
+        }
+        ;
     }
     const Vector3 d2 = road_direction(b, c);
     const float straight = d1.x * d2.x + d1.z * d2.z;
     if (straight > 0.9f)
     {
-        return CLITERAL(Vector3){ pb.x + r1.x * LANE_OFFSET, 0.0f, pb.z + r1.z * LANE_OFFSET };
+        return CLITERAL(Vector3)
+        {
+            pb.x + r1.x * LANE_OFFSET, 0.0f, pb.z + r1.z * LANE_OFFSET
+        }
+        ;
     }
     /* Perpendicular lanes cross at b + (r1 + r2) * offset. */
     const Vector3 r2 = right_of(d2);
-    return CLITERAL(Vector3){ pb.x + (r1.x + r2.x) * LANE_OFFSET, 0.0f,
-                              pb.z + (r1.z + r2.z) * LANE_OFFSET };
+    return CLITERAL(Vector3)
+    {
+        pb.x + (r1.x + r2.x) * LANE_OFFSET, 0.0f,
+                              pb.z + (r1.z + r2.z) * LANE_OFFSET
+                              }
+                              ;
 }
 
 bool road_node_in_district(const city_t *const city, const int node, const district_t district)
@@ -230,7 +270,8 @@ Vector3 road_walk_waypoint(const Vector3 from, const Vector3 goal, const float d
             const float dx = at.x - from.x;
             const float dz = at.z - from.z;
             int route[MAX_ROUTE_NODES];
-            const int hops = node == target ? 0 : road_find_route(node, target, route, MAX_ROUTE_NODES);
+            const int hops =
+                node == target ? 0 : road_find_route(node, target, route, MAX_ROUTE_NODES);
             const float cost = sqrtf(dx * dx + dz * dz) + (float)hops * BLOCK_PITCH;
             if (cost < best_cost)
             {

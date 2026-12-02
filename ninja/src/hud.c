@@ -16,9 +16,21 @@
 #include "game.h"
 #include "stages.h"
 
-static const Color HUD_INK     = { 10, 8, 20, 255 };
-static const Color HUD_PAPER   = { 238, 230, 212, 255 };
-static const Color HUD_MUTED   = { 150, 146, 170, 255 };
+static const Color HUD_INK =
+{
+    10, 8, 20, 255
+}
+;
+static const Color HUD_PAPER =
+{
+    238, 230, 212, 255
+}
+;
+static const Color HUD_MUTED =
+{
+    150, 146, 170, 255
+}
+;
 
 static Color with_alpha(const Color color, const float alpha)
 {
@@ -45,48 +57,113 @@ void hud_format_time(const float seconds, char *const buffer, const int buffer_s
 
 void hud_draw_lantern_icon(const Vector2 center, const float scale, const bool lit)
 {
-    const Color paper = lit ? (Color){ 255, 178, 90, 255 } : (Color){ 90, 82, 96, 255 };
+    const Color paper = lit ? (Color)
+    {
+        255, 178, 90, 255
+    }
+    : (Color)
+    {
+        90, 82, 96, 255
+    }
+    ;
     if (lit)
     {
-        DrawCircleV(center, 11.0f * scale, (Color){ 255, 150, 60, 50 });
+        DrawCircleV(center, 11.0f * scale, (Color)
+        {
+            255, 150, 60, 50
+        }
+        );
     }
     DrawEllipse((int)center.x, (int)center.y, 6.0f * scale, 8.0f * scale, paper);
-    DrawRectangleRec((Rectangle){ center.x - 4.0f * scale, center.y - 10.0f * scale, 8.0f * scale,
-                                  2.5f * scale },
+    DrawRectangleRec((Rectangle)
+    {
+        center.x - 4.0f * scale, center.y - 10.0f * scale, 8.0f * scale,
+                                  2.5f * scale
+                                  }
+                                  ,
                      HUD_INK);
-    DrawRectangleRec((Rectangle){ center.x - 4.0f * scale, center.y + 7.5f * scale, 8.0f * scale,
-                                  2.5f * scale },
-                     HUD_INK);
+    DrawRectangleRec(
+        (Rectangle)
+        {
+            center.x - 4.0f * scale, center.y + 7.5f * scale, 8.0f * scale, 2.5f * scale
+        }
+        ,
+        HUD_INK);
     if (lit)
     {
         DrawEllipse((int)center.x, (int)center.y, 3.0f * scale, 5.0f * scale,
-                    (Color){ 255, 236, 170, 255 });
+                    (Color)
+                    {
+                        255, 236, 170, 255
+                    }
+                    );
     }
 }
 
 void hud_draw_charm_icon(const Vector2 center, const float scale, const bool taken)
 {
-    const Color jade = taken ? (Color){ 92, 204, 150, 255 } : (Color){ 60, 70, 80, 255 };
+    const Color jade = taken ? (Color)
+    {
+        92, 204, 150, 255
+    }
+    : (Color)
+    {
+        60, 70, 80, 255
+    }
+    ;
     DrawCircleV(center, 7.0f * scale, jade);
-    DrawRectangleRec((Rectangle){ center.x - 2.0f * scale, center.y - 2.0f * scale, 4.0f * scale,
-                                  4.0f * scale },
-                     HUD_INK);
+    DrawRectangleRec(
+        (Rectangle)
+        {
+            center.x - 2.0f * scale, center.y - 2.0f * scale, 4.0f * scale, 4.0f * scale
+        }
+        ,
+        HUD_INK);
 }
 
 void hud_draw_seal(const Vector2 center, const float radius, const bool earned)
 {
     if (earned)
     {
-        DrawCircleV(center, radius, (Color){ 196, 40, 50, 255 });
-        DrawRing(center, radius * 0.72f, radius * 0.82f, 0.0f, 360.0f, 32, (Color){ 255, 220, 200, 255 });
-        DrawCircleV((Vector2){ center.x + radius * 0.18f, center.y - radius * 0.1f }, radius * 0.42f,
-                    (Color){ 255, 220, 200, 255 });
-        DrawCircleV((Vector2){ center.x + radius * 0.34f, center.y - radius * 0.2f }, radius * 0.38f,
-                    (Color){ 196, 40, 50, 255 });
+        DrawCircleV(center, radius, (Color)
+        {
+            196, 40, 50, 255
+        }
+        );
+        DrawRing(center, radius * 0.72f, radius * 0.82f, 0.0f, 360.0f, 32,
+                 (Color)
+                 {
+                     255, 220, 200, 255
+                 }
+                 );
+        DrawCircleV((Vector2)
+        {
+            center.x + radius * 0.18f, center.y - radius * 0.1f
+        }
+        ,
+                    radius * 0.42f, (Color)
+                    {
+                        255, 220, 200, 255
+                    }
+                    );
+        DrawCircleV((Vector2)
+        {
+            center.x + radius * 0.34f, center.y - radius * 0.2f
+        }
+        ,
+                    radius * 0.38f, (Color)
+                    {
+                        196, 40, 50, 255
+                    }
+                    );
     }
     else
     {
-        DrawRing(center, radius * 0.86f, radius, 0.0f, 360.0f, 32, (Color){ 120, 110, 130, 160 });
+        DrawRing(center, radius * 0.86f, radius, 0.0f, 360.0f, 32, (Color)
+        {
+            120, 110, 130, 160
+        }
+        );
     }
 }
 
@@ -96,21 +173,31 @@ static void draw_band(const game_t *const game)
     const theme_t *const theme = background_theme(level->district);
     const stage_def_t *const stage = stages_get(level->stage_index);
 
-    DrawRectangleGradientV(0, 0, VIRTUAL_WIDTH, HUD_HEIGHT, (Color){ 18, 14, 30, 255 }, HUD_INK);
+    DrawRectangleGradientV(0, 0, VIRTUAL_WIDTH, HUD_HEIGHT, (Color)
+    {
+        18, 14, 30, 255
+    }
+    , HUD_INK);
     DrawRectangle(0, HUD_HEIGHT - 2, VIRTUAL_WIDTH, 2, with_alpha(theme->accent, 0.7f));
 
     /* Stage code and name. */
     char code[16];
     stages_code(level->stage_index, code, (int)sizeof(code));
     pl_draw_text_shadowed(code, 18, 14, 20, theme->accent, 2, BLACK);
-    pl_draw_text_shadowed(stage->name, 18 + MeasureText(code, 20) + 14, 14, 20, HUD_PAPER, 2, BLACK);
+    pl_draw_text_shadowed(stage->name, 18 + MeasureText(code, 20) + 14, 14, 20, HUD_PAPER, 2,
+                          BLACK);
 
     /* Lanterns. */
     const float spacing = 26.0f;
-    const float first = (float)VIRTUAL_WIDTH * 0.5f - spacing * (float)(level->lantern_total - 1) * 0.5f;
+    const float first =
+        (float)VIRTUAL_WIDTH * 0.5f - spacing * (float)(level->lantern_total - 1) * 0.5f;
     for (int index = 0; index < level->lantern_total; ++index)
     {
-        hud_draw_lantern_icon((Vector2){ first + spacing * (float)index, 24.0f }, 1.2f,
+        hud_draw_lantern_icon((Vector2)
+        {
+            first + spacing * (float)index, 24.0f
+        }
+        , 1.2f,
                               index < level->lanterns_lit);
     }
     if (level->gate_open && level->lantern_total > 0)
@@ -118,7 +205,11 @@ static void draw_band(const game_t *const game)
         const float pulse = 0.6f + 0.4f * sinf(game->time * 5.0f);
         pl_draw_text_centered("TO THE GATE", VIRTUAL_WIDTH / 2,
                               32 + (level->lantern_total > 0 ? 6 : 0), 10,
-                              with_alpha((Color){ 210, 228, 255, 255 }, pulse), 1, BLACK);
+                              with_alpha((Color)
+                              {
+                                  210, 228, 255, 255
+                              }
+                              , pulse), 1, BLACK);
     }
 
     /* Clock, par, charms, falls (right aligned, right to left). */
@@ -127,7 +218,11 @@ static void draw_band(const game_t *const game)
     hud_format_time(shown, clock, (int)sizeof(clock));
     const bool under_par = shown <= stage->par_seconds;
     pl_draw_text_right_aligned(clock, VIRTUAL_WIDTH - 18, 10, 30,
-                               under_par ? HUD_PAPER : (Color){ 255, 150, 130, 255 }, 2, BLACK);
+                               under_par ? HUD_PAPER : (Color)
+                               {
+                                   255, 150, 130, 255
+                               }
+                               , 2, BLACK);
 
     char par[32];
     char par_time[16];
@@ -145,7 +240,12 @@ static void draw_band(const game_t *const game)
 
     for (int index = level->charm_total - 1; index >= 0; --index)
     {
-        hud_draw_charm_icon((Vector2){ (float)cursor - 8.0f, 25.0f }, 1.1f, index < level->charms_taken);
+        hud_draw_charm_icon((Vector2)
+        {
+            (float)cursor - 8.0f, 25.0f
+        }
+        , 1.1f,
+                            index < level->charms_taken);
         cursor -= 22;
     }
 }
@@ -158,11 +258,16 @@ static void draw_hint(const game_t *const game)
     {
         return;
     }
-    const float alpha = fminf(1.0f, level->hint_timer) * fminf(1.0f, (6.0f - level->hint_timer) * 3.0f);
+    const float alpha =
+        fminf(1.0f, level->hint_timer) * fminf(1.0f, (6.0f - level->hint_timer) * 3.0f);
     const int width = MeasureText(stage->hint, 20) + 40;
     const int x = VIRTUAL_WIDTH / 2 - width / 2;
     const int y = VIRTUAL_HEIGHT - 64;
-    DrawRectangleRounded((Rectangle){ (float)x, (float)y, (float)width, 36.0f }, 0.4f, 8,
+    DrawRectangleRounded((Rectangle)
+    {
+        (float)x, (float)y, (float)width, 36.0f
+    }
+    , 0.4f, 8,
                          with_alpha(HUD_INK, 0.75f * alpha));
     pl_draw_text_centered(stage->hint, VIRTUAL_WIDTH / 2, y + 8, 20, with_alpha(HUD_PAPER, alpha),
                           2, with_alpha(BLACK, alpha));

@@ -28,11 +28,11 @@
 #include "particles.h"
 #include "player.h"
 
-#define STIMULUS_LOST_SIGHT   0
-#define SEARCH_TURN_SECONDS   0.6f
-#define EYE_HEIGHT            9.0f
-#define HAND_REACH            11.0f
-#define KNOCKOUT_SPIN         7.0f
+#define STIMULUS_LOST_SIGHT 0
+#define SEARCH_TURN_SECONDS 0.6f
+#define EYE_HEIGHT 9.0f
+#define HAND_REACH 11.0f
+#define KNOCKOUT_SPIN 7.0f
 
 typedef struct guard_nodes_s
 {
@@ -46,12 +46,13 @@ typedef struct guard_nodes_s
     int patrol;
     int walk;
     int turn;
-} guard_nodes_t;
+}
+guard_nodes_t;
 
 static pl_behavior_tree_t behavior_tree;
-static guard_nodes_t      nodes;
-static bool               behavior_ready;
-static game_t            *active_game;   /* valid only inside guard_update */
+static guard_nodes_t nodes;
+static bool behavior_ready;
+static game_t *active_game; /* valid only inside guard_update */
 
 /* ========================================================================== */
 /* Helpers                                                                    */
@@ -130,7 +131,11 @@ static bool can_see(const level_state_t *const level, const entity_t *const guar
     {
         return false;
     }
-    return level_line_of_sight(level, eye, (Vector2){ player->x, player->y });
+    return level_line_of_sight(level, eye, (Vector2)
+    {
+        player->x, player->y
+    }
+    );
 }
 
 /* ========================================================================== */
@@ -142,8 +147,7 @@ static bool knocked_out_relevant(void *const context)
     return entity_has_flag(as_guard(context), ENTITY_FLAG_KNOCKED_OUT);
 }
 
-static pl_behavior_status_t knocked_out_update(void *const context,
-                                               const float delta_seconds)
+static pl_behavior_status_t knocked_out_update(void *const context, const float delta_seconds)
 {
     entity_t *const guard = as_guard(context);
     guard->vx = 0.0f;
@@ -181,7 +185,7 @@ static pl_behavior_status_t windup_update(void *const context, const float delta
     guard->ai_timer += delta_seconds;
     face_point(guard, guard->ai_last_seen);
     return guard->ai_timer >= GUARD_WINDUP_SECONDS ? PL_BEHAVIOR_STATUS_SUCCEEDED
-                                                    : PL_BEHAVIOR_STATUS_RUNNING;
+                                                   : PL_BEHAVIOR_STATUS_RUNNING;
 }
 
 static pl_behavior_status_t throw_update(void *const context, const float delta_seconds)
@@ -192,7 +196,11 @@ static pl_behavior_status_t throw_update(void *const context, const float delta_
     {
         return PL_BEHAVIOR_STATUS_FAILED;
     }
-    const Vector2 hand = { guard->x + (float)guard->facing * HAND_REACH, guard->y - 6.0f };
+    const Vector2 hand =
+    {
+        guard->x + (float)guard->facing * HAND_REACH, guard->y - 6.0f
+    }
+    ;
     const float dx = guard->ai_last_seen.x - hand.x;
     const float dy = guard->ai_last_seen.y - hand.y;
     const float length = sqrtf(dx * dx + dy * dy);
@@ -200,9 +208,13 @@ static pl_behavior_status_t throw_update(void *const context, const float delta_
     {
         return PL_BEHAVIOR_STATUS_FAILED;
     }
-    hazards_spawn_projectile(active_game, PROJECTILE_SHURIKEN, hand,
-                             (Vector2){ dx / length * SHURIKEN_SPEED,
-                                        dy / length * SHURIKEN_SPEED });
+    hazards_spawn_projectile(
+        active_game, PROJECTILE_SHURIKEN, hand,
+        (Vector2)
+        {
+            dx / length * SHURIKEN_SPEED, dy / length * SHURIKEN_SPEED
+        }
+        );
     audio_play(active_game, SFX_THROW, 0.08f);
     guard->ai_timer = 0.0f;
     return PL_BEHAVIOR_STATUS_SUCCEEDED;
@@ -220,7 +232,7 @@ static pl_behavior_status_t recover_update(void *const context, const float delt
     guard->ai_timer += delta_seconds;
     face_point(guard, guard->ai_last_seen);
     return guard->ai_timer >= GUARD_RECOVER_SECONDS ? PL_BEHAVIOR_STATUS_SUCCEEDED
-                                                     : PL_BEHAVIOR_STATUS_RUNNING;
+                                                    : PL_BEHAVIOR_STATUS_RUNNING;
 }
 
 static void search_enter(void *const context)
@@ -299,51 +311,89 @@ void guard_init(void)
     pl_behavior_tree_t *const tree = &behavior_tree;
     pl_behavior_tree_init(tree);
 
-    const pl_behavior_node_config_t root_config = { .name = "watchman" };
+    const pl_behavior_node_config_t root_config =
+    {
+        .name = "watchman"
+    }
+    ;
     nodes.root = pl_behavior_add_decider(tree, PL_BEHAVIOR_NODE_PRIORITY, &root_config);
 
-    const pl_behavior_node_config_t knocked_out_config = {
-        .name = "knocked out", .relevance = knocked_out_relevant,
-        .update = knocked_out_update
-    };
+    const pl_behavior_node_config_t knocked_out_config =
+    {
+        .name = "knocked out",
+                                                           .relevance = knocked_out_relevant,
+                                                           .update = knocked_out_update
+                                                           }
+                                                           ;
     nodes.knocked_out = pl_behavior_add_action(tree, &knocked_out_config);
 
-    const pl_behavior_node_config_t engage_config = {
-        .name = "engage", .relevance = engage_relevant, .exit = engage_exit
-    };
-    nodes.engage = pl_behavior_add_decider(tree, PL_BEHAVIOR_NODE_SEQUENCE_LOOP,
-                                           &engage_config);
-    const pl_behavior_node_config_t windup_config = {
-        .name = "windup", .enter = windup_enter, .update = windup_update
-    };
+    const pl_behavior_node_config_t engage_config =
+    {
+        .name = "engage",
+                                                      .relevance = engage_relevant,
+                                                      .exit = engage_exit
+                                                      }
+                                                      ;
+    nodes.engage = pl_behavior_add_decider(tree, PL_BEHAVIOR_NODE_SEQUENCE_LOOP, &engage_config);
+    const pl_behavior_node_config_t windup_config =
+    {
+        .name = "windup",
+                                                      .enter = windup_enter,
+                                                      .update = windup_update
+                                                      }
+                                                      ;
     nodes.windup = pl_behavior_add_action(tree, &windup_config);
-    const pl_behavior_node_config_t throw_config = {
-        .name = "throw", .update = throw_update,
-        .flags = PL_BEHAVIOR_FLAG_NON_INTERRUPTIBLE
-    };
+    const pl_behavior_node_config_t throw_config =
+    {
+        .name = "throw",
+                                                     .update = throw_update,
+                                                     .flags = PL_BEHAVIOR_FLAG_NON_INTERRUPTIBLE
+                                                     }
+                                                     ;
     nodes.throw_star = pl_behavior_add_action(tree, &throw_config);
-    const pl_behavior_node_config_t recover_config = {
-        .name = "recover", .enter = timer_enter, .update = recover_update
-    };
+    const pl_behavior_node_config_t recover_config =
+    {
+        .name = "recover",
+                                                       .enter = timer_enter,
+                                                       .update = recover_update
+                                                       }
+                                                       ;
     nodes.recover = pl_behavior_add_action(tree, &recover_config);
 
-    const pl_behavior_node_config_t search_config = {
-        .name = "search", .enter = search_enter, .update = search_update,
-        .exit = search_exit, .stimulus_mask = 1u << STIMULUS_LOST_SIGHT,
-        .max_run_seconds = GUARD_SEARCH_SECONDS, .cooldown_seconds = 1.0f
-    };
+    const pl_behavior_node_config_t search_config =
+    {
+        .name = "search",
+                                                      .enter = search_enter,
+                                                      .update = search_update,
+                                                      .exit = search_exit,
+                                                      .stimulus_mask = 1u << STIMULUS_LOST_SIGHT,
+                                                      .max_run_seconds = GUARD_SEARCH_SECONDS,
+                                                      .cooldown_seconds = 1.0f
+                                                      }
+                                                      ;
     nodes.search = pl_behavior_add_action(tree, &search_config);
 
-    const pl_behavior_node_config_t patrol_config = { .name = "patrol" };
-    nodes.patrol = pl_behavior_add_decider(tree, PL_BEHAVIOR_NODE_SEQUENCE_LOOP,
-                                           &patrol_config);
-    const pl_behavior_node_config_t walk_config = {
-        .name = "walk", .update = walk_update, .exit = walk_exit
-    };
+    const pl_behavior_node_config_t patrol_config =
+    {
+        .name = "patrol"
+    }
+    ;
+    nodes.patrol = pl_behavior_add_decider(tree, PL_BEHAVIOR_NODE_SEQUENCE_LOOP, &patrol_config);
+    const pl_behavior_node_config_t walk_config =
+    {
+        .name = "walk",
+                                                    .update = walk_update,
+                                                    .exit = walk_exit
+                                                    }
+                                                    ;
     nodes.walk = pl_behavior_add_action(tree, &walk_config);
-    const pl_behavior_node_config_t turn_config = {
-        .name = "turn", .enter = timer_enter, .update = turn_update
-    };
+    const pl_behavior_node_config_t turn_config =
+    {
+        .name = "turn",
+                                                    .enter = timer_enter,
+                                                    .update = turn_update
+                                                    }
+                                                    ;
     nodes.turn = pl_behavior_add_action(tree, &turn_config);
 
     pl_behavior_add_child(tree, nodes.root, nodes.knocked_out);
@@ -396,8 +446,7 @@ void guard_spawn(game_t *const game, const int tile_x, const int tile_y)
     guard->brain_index = claim_brain(game);
     if (guard->brain_index >= 0)
     {
-        pl_behavior_actor_init(&game->brains[guard->brain_index], &behavior_tree, NULL,
-                               guard);
+        pl_behavior_actor_init(&game->brains[guard->brain_index], &behavior_tree, NULL, guard);
     }
 }
 
@@ -414,7 +463,11 @@ static void put_down(game_t *const game, entity_t *const guard)
     guard->ai_timer = 0.0f;
     guard->vx = 0.0f;
     guard->spin = KNOCKOUT_SPIN;
-    particles_stars(game, (Vector2){ guard->x, guard->y - guard->half_height }, 6);
+    particles_stars(game, (Vector2)
+    {
+        guard->x, guard->y - guard->half_height
+    }
+    , 6);
 }
 
 static void knock_out(game_t *const game, entity_t *const guard, entity_t *const player)
@@ -426,14 +479,22 @@ static void knock_out(game_t *const game, entity_t *const guard, entity_t *const
     player->on_ground = false;
     player->squash = 0.3f;
 
-    particles_text(game, (Vector2){ guard->x, guard->y - 40.0f }, "OUT COLD",
-                   (Color){ 255, 236, 180, 255 });
+    particles_text(game, (Vector2)
+    {
+        guard->x, guard->y - 40.0f
+    }
+    , "OUT COLD",
+                   (Color)
+                   {
+                       255, 236, 180, 255
+                   }
+                   );
     audio_play(game, SFX_STOMP, 0.05f);
 }
 
 /* Stomp from above, or a fatal brush from the side. */
-static void check_contact(game_t *const game, entity_t *const guard,
-                          entity_t *const player, const float delta_seconds)
+static void check_contact(game_t *const game, entity_t *const guard, entity_t *const player,
+                          const float delta_seconds)
 {
     if (player == NULL || player->player_state != PLAYER_STATE_ALIVE ||
         entity_has_flag(guard, ENTITY_FLAG_KNOCKED_OUT))
@@ -478,7 +539,11 @@ void guard_update(game_t *const game, const float delta_seconds)
         if (guard->ai_sees_player)
         {
             guard->ai_memory = GUARD_MEMORY_SECONDS;
-            guard->ai_last_seen = (Vector2){ player->x, player->y };
+            guard->ai_last_seen = (Vector2)
+            {
+                player->x, player->y
+            }
+            ;
         }
         else
         {
@@ -518,8 +583,8 @@ const char *guard_debug_state(const game_t *const game, const entity_t *const gu
         return "-";
     }
     int path[PL_BEHAVIOR_MAX_DEPTH];
-    const int depth = pl_behavior_actor_get_active_path(&game->brains[guard->brain_index],
-                                                        path, PL_BEHAVIOR_MAX_DEPTH);
+    const int depth = pl_behavior_actor_get_active_path(&game->brains[guard->brain_index], path,
+                                                        PL_BEHAVIOR_MAX_DEPTH);
     if (depth <= 0)
     {
         return "-";

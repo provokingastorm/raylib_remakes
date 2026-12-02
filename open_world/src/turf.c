@@ -64,14 +64,14 @@ static weapon_id_t crew_weapon(const faction_t faction, const int slot)
 {
     switch (faction)
     {
-        case FACTION_TIDEWATER:
-            return slot % 3 == 0 ? WEAPON_SHOTGUN : WEAPON_PISTOL;
-        case FACTION_CINDER:
-            return slot % 3 == 0 ? WEAPON_SHOTGUN : WEAPON_SMG;
-        case FACTION_VELVET:
-            return slot % 3 == 0 ? WEAPON_RIFLE : WEAPON_SMG;
-        default:
-            return WEAPON_PISTOL;
+    case FACTION_TIDEWATER:
+        return slot % 3 == 0 ? WEAPON_SHOTGUN : WEAPON_PISTOL;
+    case FACTION_CINDER:
+        return slot % 3 == 0 ? WEAPON_SHOTGUN : WEAPON_SMG;
+    case FACTION_VELVET:
+        return slot % 3 == 0 ? WEAPON_RIFLE : WEAPON_SMG;
+    default:
+        return WEAPON_PISTOL;
     }
 }
 
@@ -91,7 +91,8 @@ static void spawn_crew(game_t *const game, const int hideout_index)
         const ai_style_t style = weapon == WEAPON_SHOTGUN ? AI_STYLE_ENFORCER
                                  : weapon == WEAPON_RIFLE ? AI_STYLE_MARKSMAN
                                                           : AI_STYLE_GRUNT;
-        entity_t *const guard = crowd_spawn_combatant(game, faction, marker->position, weapon, style);
+        entity_t *const guard =
+            crowd_spawn_combatant(game, faction, marker->position, weapon, style);
         if (guard == NULL)
         {
             break;
@@ -103,10 +104,9 @@ static void spawn_crew(game_t *const game, const int hideout_index)
         ++count;
     }
     /* The lieutenant holds the middle. */
-    entity_t *const boss = crowd_spawn_combatant(game, faction, hideout->center,
-                                                 faction == FACTION_TIDEWATER ? WEAPON_SHOTGUN
-                                                                              : WEAPON_RIFLE,
-                                                 AI_STYLE_BOSS);
+    entity_t *const boss = crowd_spawn_combatant(
+        game, faction, hideout->center,
+        faction == FACTION_TIDEWATER ? WEAPON_SHOTGUN : WEAPON_RIFLE, AI_STYLE_BOSS);
     if (boss != NULL)
     {
         boss->flags |= ENTITY_FLAG_HIDEOUT | ENTITY_FLAG_ARMORED;
@@ -180,7 +180,11 @@ static void clear_hideout(game_t *const game, const int hideout_index)
     {
         snprintf(message, sizeof(message), "%s is free of the %s  +$%d", district_name(district),
                  faction_name(gang), DISTRICT_BONUS);
-        hud_notify(game, message, CLITERAL(Color){ 255, 220, 120, 255 });
+        hud_notify(game, message, CLITERAL(Color)
+        {
+            255, 220, 120, 255
+        }
+        );
         game_add_money(game, DISTRICT_BONUS);
     }
     game->faction_anger[gang] = 0.0f;

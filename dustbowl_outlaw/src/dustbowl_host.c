@@ -24,19 +24,20 @@
 #endif
 
 /* Plenty for game_t; the host refuses to run a build that needs more. */
-#define GAME_MEMORY_BYTES        (4 * 1024 * 1024)
-#define HOST_PATH_MAX            512
-#define FORCE_RESTART_KEY        KEY_F5   /* fresh game, keeps the code     */
+#define GAME_MEMORY_BYTES (4 * 1024 * 1024)
+#define HOST_PATH_MAX 512
+#define FORCE_RESTART_KEY KEY_F5 /* fresh game, keeps the code     */
 
 /* Zeroed, suitably aligned storage for the game state.  Static because it
  * is large and must live for the whole run. */
 typedef union game_memory_u
 {
     unsigned char bytes[GAME_MEMORY_BYTES];
-    long double   align_float;
-    long long     align_integer;
-    void         *align_pointer;
-} game_memory_t;
+    long double align_float;
+    long long align_integer;
+    void *align_pointer;
+}
+game_memory_t;
 
 static game_memory_t game_memory;
 
@@ -45,14 +46,14 @@ static bool is_api_usable(const dustbowl_api_t *const api)
 {
     if (api->api_version != DUSTBOWL_API_VERSION)
     {
-        TraceLog(LOG_ERROR, "HOST: game API version %d, host expects %d",
-                 api->api_version, DUSTBOWL_API_VERSION);
+        TraceLog(LOG_ERROR, "HOST: game API version %d, host expects %d", api->api_version,
+                 DUSTBOWL_API_VERSION);
         return false;
     }
     if (api->state_size > sizeof(game_memory.bytes))
     {
-        TraceLog(LOG_ERROR, "HOST: game needs %zu bytes, host has %zu",
-                 api->state_size, sizeof(game_memory.bytes));
+        TraceLog(LOG_ERROR, "HOST: game needs %zu bytes, host has %zu", api->state_size,
+                 sizeof(game_memory.bytes));
         return false;
     }
     return true;
@@ -70,12 +71,11 @@ int main(void)
     /* The library sits next to the executable.  raylib's
      * GetApplicationDirectory needs no window, so it is safe to call here. */
     char library_path[HOST_PATH_MAX];
-    snprintf(library_path, sizeof(library_path), "%s%s",
-             GetApplicationDirectory(), DUSTBOWL_GAME_LIBRARY_FILE);
+    snprintf(library_path, sizeof(library_path), "%s%s", GetApplicationDirectory(),
+             DUSTBOWL_GAME_LIBRARY_FILE);
 
     static pl_hot_module_t game_module;
-    if (!pl_hot_module_load(&game_module, library_path,
-                            DUSTBOWL_API_ENTRY_NAME))
+    if (!pl_hot_module_load(&game_module, library_path, DUSTBOWL_API_ENTRY_NAME))
     {
         TraceLog(LOG_FATAL, "HOST: %s", pl_hot_module_get_last_error());
         return 1;
@@ -112,8 +112,7 @@ int main(void)
 #if defined(DUSTBOWL_HOT_RELOAD)
         if (pl_hot_module_poll(&game_module))
         {
-            const dustbowl_api_t *const new_api =
-                (const dustbowl_api_t *)game_module.api;
+            const dustbowl_api_t *const new_api = (const dustbowl_api_t *)game_module.api;
             if (!is_api_usable(new_api))
             {
                 /* Cannot fall back: the old library is already unloaded. */
@@ -121,11 +120,9 @@ int main(void)
             }
             api = new_api;
 
-            if (api->state_size != state_size ||
-                api->state_version != state_version)
+            if (api->state_size != state_size || api->state_version != state_version)
             {
-                TraceLog(LOG_WARNING,
-                         "HOST: game state layout changed, starting a new game");
+                TraceLog(LOG_WARNING, "HOST: game state layout changed, starting a new game");
                 state_size = api->state_size;
                 state_version = api->state_version;
                 start_new_game(api);

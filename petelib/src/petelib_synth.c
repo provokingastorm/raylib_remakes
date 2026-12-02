@@ -26,12 +26,17 @@ static float oscillate(const pl_synth_oscillator_t oscillator, const float phase
 {
     switch (oscillator)
     {
-        case PL_SYNTH_OSCILLATOR_SQUARE:   return phase < 0.5f ? 1.0f : -1.0f;
-        case PL_SYNTH_OSCILLATOR_SAW:      return 2.0f * phase - 1.0f;
-        case PL_SYNTH_OSCILLATOR_TRIANGLE: return 1.0f - 4.0f * fabsf(phase - 0.5f);
-        case PL_SYNTH_OSCILLATOR_NOISE:    return pl_synth_noise_sample();
-        case PL_SYNTH_OSCILLATOR_SINE:
-        default:                           return sinf(phase * PL_SYNTH_TWO_PI);
+    case PL_SYNTH_OSCILLATOR_SQUARE:
+        return phase < 0.5f ? 1.0f : -1.0f;
+    case PL_SYNTH_OSCILLATOR_SAW:
+        return 2.0f * phase - 1.0f;
+    case PL_SYNTH_OSCILLATOR_TRIANGLE:
+        return 1.0f - 4.0f * fabsf(phase - 0.5f);
+    case PL_SYNTH_OSCILLATOR_NOISE:
+        return pl_synth_noise_sample();
+    case PL_SYNTH_OSCILLATOR_SINE:
+    default:
+        return sinf(phase * PL_SYNTH_TWO_PI);
     }
 }
 
@@ -48,12 +53,10 @@ static float envelope_at(const pl_synth_voice_t *const voice, const float t)
         {
             return 1.0f;
         }
-        const float release = 1.0f - (t - release_start) /
-                                      (voice->duration - release_start);
+        const float release = 1.0f - (t - release_start) / (voice->duration - release_start);
         return release > 0.0f ? release : 0.0f;
     }
-    const float decay = 1.0f - (t - voice->attack) /
-                                (voice->duration - voice->attack);
+    const float decay = 1.0f - (t - voice->attack) / (voice->duration - voice->attack);
     if (decay <= 0.0f)
     {
         return 0.0f;
@@ -62,10 +65,9 @@ static float envelope_at(const pl_synth_voice_t *const voice, const float t)
     return powf(decay, curve);
 }
 
-void pl_synth_render_voice(float *const buffer, const int sample_count,
-                           const int start_sample,
-                           const pl_synth_voice_t *const voice,
-                           const int sample_rate, const bool wrap)
+void pl_synth_render_voice(float *const buffer, const int sample_count, const int start_sample,
+                           const pl_synth_voice_t *const voice, const int sample_rate,
+                           const bool wrap)
 {
     if (buffer == NULL || voice == NULL || sample_count <= 0 || sample_rate <= 0 ||
         voice->duration <= 0.0f)
@@ -111,14 +113,13 @@ void pl_synth_render_voice(float *const buffer, const int sample_count,
         }
         if (voice->vibrato_depth > 0.0f)
         {
-            frequency *= 1.0f + voice->vibrato_depth *
-                                    sinf(PL_SYNTH_TWO_PI * voice->vibrato_rate * t);
+            frequency *=
+                1.0f + voice->vibrato_depth * sinf(PL_SYNTH_TWO_PI * voice->vibrato_rate * t);
         }
 
         phase += frequency / (float)sample_rate;
         phase -= floorf(phase);
-        float sample = frequency > 0.0f ||
-                               voice->oscillator == PL_SYNTH_OSCILLATOR_NOISE
+        float sample = frequency > 0.0f || voice->oscillator == PL_SYNTH_OSCILLATOR_NOISE
                            ? oscillate(voice->oscillator, phase)
                            : 0.0f;
         if (filtered)
@@ -130,10 +131,13 @@ void pl_synth_render_voice(float *const buffer, const int sample_count,
     }
 }
 
-Wave pl_synth_make_wave(const float *const buffer, const int sample_count,
-                        const int sample_rate)
+Wave pl_synth_make_wave(const float *const buffer, const int sample_count, const int sample_rate)
 {
-    Wave wave = { 0 };
+    Wave wave =
+    {
+        0
+    }
+    ;
     if (buffer == NULL || sample_count <= 0 || sample_rate <= 0)
     {
         return wave;
@@ -142,8 +146,8 @@ Wave pl_synth_make_wave(const float *const buffer, const int sample_count,
     wave.sampleRate = sample_rate;
     wave.sampleSize = 16;
     wave.channels = 1;
-    short *const samples = (short *)MemAlloc((unsigned int)sample_count *
-                                             (unsigned int)sizeof(short));
+    short *const samples =
+        (short *)MemAlloc((unsigned int)sample_count * (unsigned int)sizeof(short));
     if (samples == NULL)
     {
         wave.frameCount = 0;

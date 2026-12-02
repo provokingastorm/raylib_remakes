@@ -11,7 +11,8 @@ typedef struct rider_view_s
     surf_wave_t wave;
     float yaw, speed, altitude, vertical_speed, recovery, remainder;
     bool paused;
-} rider_view_t;
+}
+rider_view_t;
 
 void rider_view_init(rider_view_t *view);
 void rider_view_frame(rider_view_t *view, const spline_t *surface, Vector2 stick, float seconds);

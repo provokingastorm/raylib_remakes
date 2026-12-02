@@ -25,10 +25,11 @@
 
 typedef struct render_state_s
 {
-    bool            ready;
-    RenderTexture2D canvas;         /* VIRTUAL_WIDTH x VIRTUAL_HEIGHT        */
-    RenderTexture2D tile_cache;     /* WORLD_WIDTH x WORLD_HEIGHT            */
-} render_state_t;
+    bool ready;
+    RenderTexture2D canvas;     /* VIRTUAL_WIDTH x VIRTUAL_HEIGHT        */
+    RenderTexture2D tile_cache; /* WORLD_WIDTH x WORLD_HEIGHT            */
+}
+render_state_t;
 
 void render_init(game_t *game);
 void render_shutdown(game_t *game);

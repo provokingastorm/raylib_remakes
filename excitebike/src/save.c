@@ -16,8 +16,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#define SAVE_FILE_NAME   "roostertail_save.txt"
-#define SAVE_HEADER      "roostertail-save 1"
+#define SAVE_FILE_NAME "roostertail_save.txt"
+#define SAVE_HEADER "roostertail-save 1"
 
 void save_load(save_state_t *const save)
 {
@@ -72,8 +72,7 @@ void save_write(const save_state_t *const save)
     fprintf(file, "%s\n", SAVE_HEADER);
     for (int index = 0; index < TRACK_COUNT; ++index)
     {
-        fprintf(file, "track %d %.3f %.3f\n", index, save->best_lap[index],
-                save->best_time[index]);
+        fprintf(file, "track %d %.3f %.3f\n", index, save->best_lap[index], save->best_time[index]);
     }
     for (int venue = 0; venue < VENUE_COUNT; ++venue)
     {

@@ -16,33 +16,185 @@
 
 #include "game.h"
 
-#define STAR_COUNT     90
-#define CLOUD_COUNT    6
-#define PI_F           3.14159265f
+#define STAR_COUNT 90
+#define CLOUD_COUNT 6
+#define PI_F 3.14159265f
 
-static const theme_t themes[DISTRICT_COUNT] = {
-    { /* Outer Wall */
-      { 10, 14, 36, 255 }, { 44, 56, 104, 255 }, { 246, 238, 206, 255 },
-      { 30, 38, 78, 255 }, { 18, 22, 48, 255 }, { 120, 140, 200, 40 },
-      { 255, 196, 214, 220 },
-      { 66, 72, 102, 255 }, { 42, 46, 70, 255 }, { 22, 24, 40, 255 },
-      { 104, 116, 152, 255 }, { 255, 186, 96, 255 },
-      { 980.0f, 150.0f }, 70.0f },
-    { /* Festival Rooftops */
-      { 26, 10, 38, 255 }, { 104, 44, 78, 255 }, { 255, 218, 176, 255 },
-      { 60, 26, 58, 255 }, { 36, 14, 36, 255 }, { 230, 130, 100, 38 },
-      { 255, 170, 90, 230 },
-      { 92, 64, 78, 255 }, { 58, 38, 52, 255 }, { 30, 16, 26, 255 },
-      { 142, 72, 74, 255 }, { 255, 128, 84, 255 },
-      { 250.0f, 140.0f }, 58.0f },
-    { /* Inner Keep */
-      { 6, 18, 26, 255 }, { 28, 66, 72, 255 }, { 224, 244, 232, 255 },
-      { 16, 42, 48, 255 }, { 8, 24, 30, 255 }, { 150, 210, 196, 46 },
-      { 196, 176, 96, 220 },
-      { 62, 78, 80, 255 }, { 38, 50, 52, 255 }, { 16, 24, 26, 255 },
-      { 80, 108, 102, 255 }, { 150, 236, 204, 255 },
-      { 700.0f, 120.0f }, 84.0f },
-};
+static const theme_t themes[DISTRICT_COUNT] =
+{
+    {
+        /* Outer Wall */
+      {
+          10, 14, 36, 255
+      }
+      ,
+      {
+          44, 56, 104, 255
+      }
+      ,
+      {
+          246, 238, 206, 255
+      }
+      ,
+      {
+          30, 38, 78, 255
+      }
+      ,
+      {
+          18, 22, 48, 255
+      }
+      ,
+      {
+          120, 140, 200, 40
+      }
+      ,
+      {
+          255, 196, 214, 220
+      }
+      ,
+      {
+          66, 72, 102, 255
+      }
+      ,
+      {
+          42, 46, 70, 255
+      }
+      ,
+      {
+          22, 24, 40, 255
+      }
+      ,
+      {
+          104, 116, 152, 255
+      }
+      ,
+      {
+          255, 186, 96, 255
+      }
+      ,
+      {
+          980.0f, 150.0f
+      }
+      ,
+      70.0f
+      }
+      ,
+    {
+        /* Festival Rooftops */
+      {
+          26, 10, 38, 255
+      }
+      ,
+      {
+          104, 44, 78, 255
+      }
+      ,
+      {
+          255, 218, 176, 255
+      }
+      ,
+      {
+          60, 26, 58, 255
+      }
+      ,
+      {
+          36, 14, 36, 255
+      }
+      ,
+      {
+          230, 130, 100, 38
+      }
+      ,
+      {
+          255, 170, 90, 230
+      }
+      ,
+      {
+          92, 64, 78, 255
+      }
+      ,
+      {
+          58, 38, 52, 255
+      }
+      ,
+      {
+          30, 16, 26, 255
+      }
+      ,
+      {
+          142, 72, 74, 255
+      }
+      ,
+      {
+          255, 128, 84, 255
+      }
+      ,
+      {
+          250.0f, 140.0f
+      }
+      ,
+      58.0f
+      }
+      ,
+    {
+        /* Inner Keep */
+      {
+          6, 18, 26, 255
+      }
+      ,
+      {
+          28, 66, 72, 255
+      }
+      ,
+      {
+          224, 244, 232, 255
+      }
+      ,
+      {
+          16, 42, 48, 255
+      }
+      ,
+      {
+          8, 24, 30, 255
+      }
+      ,
+      {
+          150, 210, 196, 46
+      }
+      ,
+      {
+          196, 176, 96, 220
+      }
+      ,
+      {
+          62, 78, 80, 255
+      }
+      ,
+      {
+          38, 50, 52, 255
+      }
+      ,
+      {
+          16, 24, 26, 255
+      }
+      ,
+      {
+          80, 108, 102, 255
+      }
+      ,
+      {
+          150, 236, 204, 255
+      }
+      ,
+      {
+          700.0f, 120.0f
+      }
+      ,
+      84.0f
+      }
+      ,
+}
+;
 
 const theme_t *background_theme(int district)
 {
@@ -73,8 +225,7 @@ static Color with_alpha(const Color color, const float alpha)
 }
 
 /* raylib wants counter clockwise triangles; accept either winding. */
-static void fill_triangle(const Vector2 a, const Vector2 b, const Vector2 c,
-                          const Color color)
+static void fill_triangle(const Vector2 a, const Vector2 b, const Vector2 c, const Color color)
 {
     const float cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
     if (cross < 0.0f)
@@ -97,25 +248,77 @@ static void draw_pagoda(const float center_x, const float base_y, const float wi
         const float shrink = 1.0f - 0.16f * (float)tier;
         const float body_width = width * 0.62f * shrink;
         const float body_height = 22.0f * (tier == 0 ? 1.3f : 1.0f);
-        DrawRectangleRec((Rectangle){ center_x - body_width * 0.5f, y - body_height,
-                                      body_width, body_height },
-                         color);
+        DrawRectangleRec(
+            (Rectangle)
+            {
+                center_x - body_width * 0.5f, y - body_height, body_width, body_height
+            }
+            ,
+            color);
         y -= body_height;
 
         const float roof_width = width * shrink;
         const float left = center_x - roof_width * 0.5f;
         const float right = center_x + roof_width * 0.5f;
-        DrawRectangleRec((Rectangle){ left + 8.0f, y - 7.0f, roof_width - 16.0f, 7.0f }, color);
-        fill_triangle((Vector2){ left, y - 13.0f }, (Vector2){ left + 12.0f, y },
-                      (Vector2){ left + 12.0f, y - 7.0f }, color);
-        fill_triangle((Vector2){ right, y - 13.0f }, (Vector2){ right - 12.0f, y },
-                      (Vector2){ right - 12.0f, y - 7.0f }, color);
-        fill_triangle((Vector2){ left + 8.0f, y - 7.0f }, (Vector2){ right - 8.0f, y - 7.0f },
-                      (Vector2){ center_x, y - 20.0f }, color);
+        DrawRectangleRec((Rectangle)
+        {
+            left + 8.0f, y - 7.0f, roof_width - 16.0f, 7.0f
+        }
+        , color);
+        fill_triangle((Vector2)
+        {
+            left, y - 13.0f
+        }
+        , (Vector2)
+        {
+            left + 12.0f, y
+        }
+        ,
+                      (Vector2)
+                      {
+                          left + 12.0f, y - 7.0f
+                      }
+                      , color);
+        fill_triangle((Vector2)
+        {
+            right, y - 13.0f
+        }
+        , (Vector2)
+        {
+            right - 12.0f, y
+        }
+        ,
+                      (Vector2)
+                      {
+                          right - 12.0f, y - 7.0f
+                      }
+                      , color);
+        fill_triangle((Vector2)
+        {
+            left + 8.0f, y - 7.0f
+        }
+        , (Vector2)
+        {
+            right - 8.0f, y - 7.0f
+        }
+        ,
+                      (Vector2)
+                      {
+                          center_x, y - 20.0f
+                      }
+                      , color);
         y -= 12.0f;
     }
-    DrawRectangleRec((Rectangle){ center_x - 1.5f, y - 26.0f, 3.0f, 30.0f }, color);
-    DrawCircleV((Vector2){ center_x, y - 26.0f }, 3.0f, color);
+    DrawRectangleRec((Rectangle)
+    {
+        center_x - 1.5f, y - 26.0f, 3.0f, 30.0f
+    }
+    , color);
+    DrawCircleV((Vector2)
+    {
+        center_x, y - 26.0f
+    }
+    , 3.0f, color);
 }
 
 /* A run of gabled town roofs along the bottom. */
@@ -128,10 +331,26 @@ static void draw_town(const float base_y, const Color color, const int seed)
         const float width = 70.0f + hash01(seed + index * 3) * 90.0f;
         const float height = 30.0f + hash01(seed + index * 3 + 1) * 60.0f;
         const float top = base_y - height;
-        DrawRectangleRec((Rectangle){ x, top, width, (float)VIRTUAL_HEIGHT - top }, color);
-        fill_triangle((Vector2){ x - 10.0f, top + 2.0f }, (Vector2){ x + width + 10.0f, top + 2.0f },
-                      (Vector2){ x + width * 0.5f, top - 22.0f - hash01(seed + index) * 10.0f },
-                      color);
+        DrawRectangleRec((Rectangle)
+        {
+            x, top, width, (float)VIRTUAL_HEIGHT - top
+        }
+        , color);
+        fill_triangle(
+            (Vector2)
+            {
+                x - 10.0f, top + 2.0f
+            }
+            , (Vector2)
+            {
+                x + width + 10.0f, top + 2.0f
+            }
+            ,
+            (Vector2)
+            {
+                x + width * 0.5f, top - 22.0f - hash01(seed + index) * 10.0f
+            }
+            , color);
         x += width + 6.0f + hash01(seed + index * 3 + 2) * 30.0f;
         ++index;
     }
@@ -145,22 +364,51 @@ static void draw_lantern_strings(void)
         const float left_y = 210.0f + (float)string * 70.0f;
         const float right_y = 170.0f + (float)string * 90.0f;
         const float sag = 60.0f + (float)string * 10.0f;
-        Vector2 previous = { 0.0f, left_y };
+        Vector2 previous =
+        {
+            0.0f, left_y
+        }
+        ;
         for (int step = 1; step <= 32; ++step)
         {
             const float t = (float)step / 32.0f;
-            const Vector2 point = { t * (float)VIRTUAL_WIDTH,
-                                    left_y + (right_y - left_y) * t + sinf(t * PI_F) * sag };
-            DrawLineEx(previous, point, 1.5f, (Color){ 30, 12, 26, 255 });
+            const Vector2 point =
+            {
+                t * (float)VIRTUAL_WIDTH,
+                                    left_y + (right_y - left_y) * t + sinf(t * PI_F) * sag
+                                    }
+                                    ;
+            DrawLineEx(previous, point, 1.5f, (Color)
+            {
+                30, 12, 26, 255
+            }
+            );
             if (step % 3 == 0)
             {
                 /* Kept small and dusky so they never read as the stage's
                  * own lanterns. */
-                DrawCircleV((Vector2){ point.x, point.y + 8.0f }, 9.0f, (Color){ 200, 110, 90, 22 });
+                DrawCircleV((Vector2)
+                {
+                    point.x, point.y + 8.0f
+                }
+                , 9.0f,
+                            (Color)
+                            {
+                                200, 110, 90, 22
+                            }
+                            );
                 DrawEllipse((int)point.x, (int)(point.y + 8.0f), 3.5f, 4.5f,
-                            (Color){ 150, 70, 76, 255 });
+                            (Color)
+                            {
+                                150, 70, 76, 255
+                            }
+                            );
                 DrawEllipse((int)point.x, (int)(point.y + 8.0f), 1.8f, 2.8f,
-                            (Color){ 196, 120, 104, 255 });
+                            (Color)
+                            {
+                                196, 120, 104, 255
+                            }
+                            );
             }
             previous = point;
         }
@@ -170,15 +418,18 @@ static void draw_lantern_strings(void)
 static void paint_static_layers(const theme_t *const theme, const int district)
 {
     ClearBackground(theme->sky_bottom);
-    DrawRectangleGradientV(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, theme->sky_top,
-                           theme->sky_bottom);
+    DrawRectangleGradientV(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, theme->sky_top, theme->sky_bottom);
 
     /* Faint fixed stars (the twinkling ones are drawn live). */
     for (int star = 0; star < STAR_COUNT * 2; ++star)
     {
         const float x = hash01(district * 1000 + star * 2) * (float)VIRTUAL_WIDTH;
         const float y = hash01(district * 1000 + star * 2 + 1) * (float)VIRTUAL_HEIGHT * 0.45f;
-        DrawPixelV((Vector2){ x, y }, with_alpha(WHITE, 0.25f + 0.3f * hash01(star)));
+        DrawPixelV((Vector2)
+        {
+            x, y
+        }
+        , with_alpha(WHITE, 0.25f + 0.3f * hash01(star)));
     }
 
     /* Moon and halo. */
@@ -193,9 +444,17 @@ static void paint_static_layers(const theme_t *const theme, const int district)
     {
         const float angle = hash01(district * 50 + crater) * 2.0f * PI_F;
         const float distance = hash01(district * 50 + crater + 7) * theme->moon_radius * 0.6f;
-        const Vector2 at = { moon.x + cosf(angle) * distance, moon.y + sinf(angle) * distance };
+        const Vector2 at =
+        {
+            moon.x + cosf(angle) * distance, moon.y + sinf(angle) * distance
+        }
+        ;
         DrawCircleV(at, theme->moon_radius * (0.08f + 0.12f * hash01(crater + 3)),
-                    with_alpha((Color){ 0, 0, 0, 255 }, 0.06f));
+                    with_alpha((Color)
+                    {
+                        0, 0, 0, 255
+                    }
+                    , 0.06f));
     }
 
     if (district == 1)
@@ -211,7 +470,11 @@ static void paint_static_layers(const theme_t *const theme, const int district)
                              28.0f * sinf(x * 0.011f + 1.3f * (float)district) +
                              12.0f * sinf(x * 0.031f);
         const float top = (float)VIRTUAL_HEIGHT * 0.62f - height * 0.6f;
-        DrawRectangleRec((Rectangle){ x, top, 4.0f, (float)VIRTUAL_HEIGHT - top },
+        DrawRectangleRec((Rectangle)
+        {
+            x, top, 4.0f, (float)VIRTUAL_HEIGHT - top
+        }
+        ,
                          theme->far_hills);
     }
 
@@ -220,14 +483,17 @@ static void paint_static_layers(const theme_t *const theme, const int district)
                            with_alpha(theme->mist, 0.0f), theme->mist);
 
     /* Castle towers. */
-    const Color tower = { (unsigned char)((theme->far_hills.r + theme->near_roofs.r) / 2),
+    const Color tower =
+    {
+        (unsigned char)((theme->far_hills.r + theme->near_roofs.r) / 2),
                           (unsigned char)((theme->far_hills.g + theme->near_roofs.g) / 2),
-                          (unsigned char)((theme->far_hills.b + theme->near_roofs.b) / 2),
-                          255 };
+                          (unsigned char)((theme->far_hills.b + theme->near_roofs.b) / 2), 255
+                          }
+                          ;
     for (int pagoda = 0; pagoda < 3; ++pagoda)
     {
-        const float x = 160.0f + (float)pagoda * 420.0f +
-                        (hash01(district * 10 + pagoda) - 0.5f) * 160.0f;
+        const float x =
+            160.0f + (float)pagoda * 420.0f + (hash01(district * 10 + pagoda) - 0.5f) * 160.0f;
         const int tiers = 2 + (int)(hash01(district * 10 + pagoda + 5) * 3.0f);
         draw_pagoda(x, (float)VIRTUAL_HEIGHT * 0.78f, 90.0f + 30.0f * (float)tiers, tiers, tower);
     }
@@ -235,8 +501,8 @@ static void paint_static_layers(const theme_t *const theme, const int district)
     draw_town((float)VIRTUAL_HEIGHT * 0.86f, theme->near_roofs, district * 77);
 
     /* Gentle darkening toward the bottom so the floor reads clearly. */
-    DrawRectangleGradientV(0, VIRTUAL_HEIGHT - 220, VIRTUAL_WIDTH, 220,
-                           with_alpha(BLACK, 0.0f), with_alpha(BLACK, 0.35f));
+    DrawRectangleGradientV(0, VIRTUAL_HEIGHT - 220, VIRTUAL_WIDTH, 220, with_alpha(BLACK, 0.0f),
+                           with_alpha(BLACK, 0.35f));
 }
 
 /* ========================================================================== */
@@ -293,8 +559,8 @@ void background_update(game_t *const game, const float delta_seconds)
         petal->angle += petal->spin * delta_seconds;
         petal->position.x += (petal->drift + sinf(petal->phase) * 22.0f) * delta_seconds;
         petal->position.y += petal->fall_speed * delta_seconds;
-        if (petal->position.y > (float)VIRTUAL_HEIGHT + 20.0f ||
-            petal->position.x < -60.0f || petal->position.x > (float)VIRTUAL_WIDTH + 60.0f)
+        if (petal->position.y > (float)VIRTUAL_HEIGHT + 20.0f || petal->position.x < -60.0f ||
+            petal->position.x > (float)VIRTUAL_WIDTH + 60.0f)
         {
             reset_petal(petal, false);
         }
@@ -309,9 +575,21 @@ void background_draw(const game_t *const game, const float top)
 
     if (background->built)
     {
-        const Rectangle source = { 0.0f, 0.0f, (float)VIRTUAL_WIDTH, -(float)VIRTUAL_HEIGHT };
-        const Rectangle dest = { 0.0f, top, (float)VIRTUAL_WIDTH, (float)VIRTUAL_HEIGHT };
-        DrawTexturePro(background->texture.texture, source, dest, (Vector2){ 0.0f, 0.0f }, 0.0f,
+        const Rectangle source =
+        {
+            0.0f, 0.0f, (float)VIRTUAL_WIDTH, -(float)VIRTUAL_HEIGHT
+        }
+        ;
+        const Rectangle dest =
+        {
+            0.0f, top, (float)VIRTUAL_WIDTH, (float)VIRTUAL_HEIGHT
+        }
+        ;
+        DrawTexturePro(background->texture.texture, source, dest, (Vector2)
+        {
+            0.0f, 0.0f
+        }
+        , 0.0f,
                        WHITE);
     }
     else
@@ -324,11 +602,16 @@ void background_draw(const game_t *const game, const float top)
     for (int star = 0; star < STAR_COUNT; ++star)
     {
         const float x = hash01(district * 3000 + star * 2) * (float)VIRTUAL_WIDTH;
-        const float y = top + hash01(district * 3000 + star * 2 + 1) * (float)VIRTUAL_HEIGHT * 0.42f;
-        const float twinkle = 0.5f + 0.5f * sinf(background->time * (1.0f + hash01(star) * 3.0f) +
-                                                 (float)star);
+        const float y =
+            top + hash01(district * 3000 + star * 2 + 1) * (float)VIRTUAL_HEIGHT * 0.42f;
+        const float twinkle =
+            0.5f + 0.5f * sinf(background->time * (1.0f + hash01(star) * 3.0f) + (float)star);
         const float size = 0.8f + hash01(star + 11) * 1.2f;
-        DrawCircleV((Vector2){ x, y }, size, with_alpha(WHITE, 0.25f + 0.6f * twinkle));
+        DrawCircleV((Vector2)
+        {
+            x, y
+        }
+        , size, with_alpha(WHITE, 0.25f + 0.6f * twinkle));
     }
 
     /* Clouds sliding past the moon. */
@@ -336,8 +619,8 @@ void background_draw(const game_t *const game, const float top)
     {
         const float speed = 6.0f + hash01(cloud + district * 20) * 10.0f;
         const float span = (float)VIRTUAL_WIDTH + 400.0f;
-        const float x = fmodf(hash01(cloud * 3 + district) * span + background->time * speed, span) -
-                        200.0f;
+        const float x =
+            fmodf(hash01(cloud * 3 + district) * span + background->time * speed, span) - 200.0f;
         const float y = top + 60.0f + hash01(cloud * 5 + 1) * 200.0f;
         const Color shade = with_alpha(theme->sky_bottom, 0.35f);
         for (int puff = 0; puff < 4; ++puff)
@@ -351,9 +634,17 @@ void background_draw(const game_t *const game, const float top)
     for (int index = 0; index < BACKGROUND_PETALS; ++index)
     {
         const petal_t *const petal = &background->petals[index];
-        const Rectangle rect = { petal->position.x, top + petal->position.y, petal->size,
-                                 petal->size * 0.55f };
-        DrawRectanglePro(rect, (Vector2){ petal->size * 0.5f, petal->size * 0.27f },
+        const Rectangle rect =
+        {
+            petal->position.x, top + petal->position.y, petal->size,
+                                 petal->size * 0.55f
+                                 }
+                                 ;
+        DrawRectanglePro(rect, (Vector2)
+        {
+            petal->size * 0.5f, petal->size * 0.27f
+        }
+        ,
                          petal->angle * (180.0f / PI_F), theme->petal);
     }
 }

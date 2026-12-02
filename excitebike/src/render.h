@@ -32,11 +32,12 @@
 
 typedef struct render_state_s
 {
-    bool            ready;
-    RenderTexture2D canvas;           /* VIRTUAL_WIDTH x VIRTUAL_HEIGHT       */
-    float           camera_x;         /* world x at the left screen edge      */
-    float           camera_lift;      /* pushes the world down for big air    */
-} render_state_t;
+    bool ready;
+    RenderTexture2D canvas; /* VIRTUAL_WIDTH x VIRTUAL_HEIGHT       */
+    float camera_x;         /* world x at the left screen edge      */
+    float camera_lift;      /* pushes the world down for big air    */
+}
+render_state_t;
 
 void render_init(game_t *game);
 void render_shutdown(game_t *game);
@@ -58,15 +59,16 @@ void render_world(game_t *game);
 typedef struct rider_pose_s
 {
     float pitch;
-    float wheelie;         /* extra nose up around the rear wheel            */
-    float lean;            /* -1 back .. +1 forward                          */
+    float wheelie; /* extra nose up around the rear wheel            */
+    float lean;    /* -1 back .. +1 forward                          */
     float wheel_angle;
-    float suspension;      /* 0..1 compressed                                */
-    bool  standing;        /* off the seat (air, rough ground)               */
-    bool  stalled;         /* hands off the bars, waving smoke away          */
+    float suspension; /* 0..1 compressed                                */
+    bool standing;    /* off the seat (air, rough ground)               */
+    bool stalled;     /* hands off the bars, waving smoke away          */
     float alpha;
     float anim_time;
-} rider_pose_t;
+}
+rider_pose_t;
 
 void render_draw_rider_figure(Vector2 ground_point, const rider_pose_t *pose, int roster_id,
                               float scale, Color tint);
@@ -82,7 +84,7 @@ Vector2 render_window_to_canvas(Vector2 window_point);
 Color render_with_alpha(Color color, float alpha);
 Color render_shade(Color color, float factor);
 Color render_mix(Color a, Color b, float t);
-void  render_fill_triangle(Vector2 a, Vector2 b, Vector2 c, Color color);
-void  render_fill_quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color color);
+void render_fill_triangle(Vector2 a, Vector2 b, Vector2 c, Color color);
+void render_fill_quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color color);
 
 #endif /* RENDER_H */

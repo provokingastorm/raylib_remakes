@@ -74,12 +74,14 @@ const char *const shader_world_fs =
     "    vec3 emit = vec3(0.0);\n"
     "    if (mode > 3.5)\n"
     "    {\n"
-    "        vec2 g = fract(vec2(fragTexCoord.x + fragTexCoord.y, fragTexCoord.x - fragTexCoord.y) * 7.0);\n"
+    "        vec2 g = fract(vec2(fragTexCoord.x + fragTexCoord.y, fragTexCoord.x - fragTexCoord.y) "
+    "* 7.0);\n"
     "        if (g.x > 0.14 && g.y > 0.14) discard;\n"
     "    }\n"
     "    else if (mode > 2.5)\n"
     "    {\n"
-    "        float w = sin(fragPosition.x * 0.35 + time * 1.3) * cos(fragPosition.z * 0.28 - time * 1.1)\n"
+    "        float w = sin(fragPosition.x * 0.35 + time * 1.3) * cos(fragPosition.z * 0.28 - time "
+    "* 1.1)\n"
     "                + 0.5 * sin((fragPosition.x + fragPosition.z) * 0.9 + time * 2.2);\n"
     "        n = normalize(vec3(w * 0.10, 1.0, w * 0.07));\n"
     "        vec3 toEye = normalize(viewPos - fragPosition);\n"
@@ -112,16 +114,15 @@ const char *const shader_world_fs =
     "    finalColor = vec4(color, alpha);\n"
     "}\n";
 
-const char *const shader_sky_vs =
-    "#version 330\n"
-    "in vec3 vertexPosition;\n"
-    "in vec2 vertexTexCoord;\n"
-    "in vec4 vertexColor;\n"
-    "uniform mat4 mvp;\n"
-    "void main()\n"
-    "{\n"
-    "    gl_Position = mvp * vec4(vertexPosition, 1.0);\n"
-    "}\n";
+const char *const shader_sky_vs = "#version 330\n"
+                                  "in vec3 vertexPosition;\n"
+                                  "in vec2 vertexTexCoord;\n"
+                                  "in vec4 vertexColor;\n"
+                                  "uniform mat4 mvp;\n"
+                                  "void main()\n"
+                                  "{\n"
+                                  "    gl_Position = mvp * vec4(vertexPosition, 1.0);\n"
+                                  "}\n";
 
 const char *const shader_sky_fs =
     "#version 330\n"
@@ -146,7 +147,8 @@ const char *const shader_sky_fs =
     "void main()\n"
     "{\n"
     "    vec2 ndc = (gl_FragCoord.xy / resolution) * 2.0 - 1.0;\n"
-    "    vec3 dir = normalize(camForward + camRight * ndc.x * tanHalf.x + camUp * ndc.y * tanHalf.y);\n"
+    "    vec3 dir = normalize(camForward + camRight * ndc.x * tanHalf.x + camUp * ndc.y * "
+    "tanHalf.y);\n"
     "    float h = clamp(dir.y, -0.2, 1.0);\n"
     "    float t = pow(clamp(h, 0.0, 1.0), 0.55);\n"
     "    vec3 color = mix(skyHorizon, skyTop, t);\n"

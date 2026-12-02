@@ -14,8 +14,8 @@
 #include "camera.h"
 #include "game.h"
 
-#define LANDING_SPEED_FOR_BOUNCE   60.0f
-#define SEPARATION_RANGE_SCALE     1.6f
+#define LANDING_SPEED_FOR_BOUNCE 60.0f
+#define SEPARATION_RANGE_SCALE 1.6f
 
 /* Moves a value toward zero by `amount` without crossing it. */
 static float approach_zero(const float value, const float amount)
@@ -68,8 +68,7 @@ static void integrate_height(entity_t *const entity, const float delta_seconds)
 
 /* Keeps fighters on the floor band, inside the stage and, when flagged,
  * inside the camera view.  Knocked bodies bounce off the screen edges. */
-static void apply_bounds(const game_t *const game, entity_t *const entity,
-                         const float stage_length)
+static void apply_bounds(const game_t *const game, entity_t *const entity, const float stage_length)
 {
     if (entity_has_flag(entity, ENTITY_FLAG_CLAMP_TO_FLOOR))
     {
@@ -122,11 +121,9 @@ static void apply_bounds(const game_t *const game, entity_t *const entity,
 /* Can this entity be nudged by crowd separation right now? */
 static bool wants_separation(const entity_t *const entity)
 {
-    return entity_is_live(entity) &&
-           entity_has_flag(entity, ENTITY_FLAG_SEPARATE) &&
+    return entity_is_live(entity) && entity_has_flag(entity, ENTITY_FLAG_SEPARATE) &&
            entity->on_ground && entity->state != FIGHTER_STATE_KNOCKED &&
-           entity->state != FIGHTER_STATE_DEAD &&
-           entity->state != FIGHTER_STATE_DOWN;
+           entity->state != FIGHTER_STATE_DEAD && entity->state != FIGHTER_STATE_DOWN;
 }
 
 /* Soft push between enemies so a crowd spreads out instead of stacking
@@ -150,8 +147,8 @@ static void separate_crowd(game_t *const game, const float delta_seconds)
 
             const float dx = b->x - a->x;
             const float dy = (b->y - a->y) * SEPARATION_DEPTH_WEIGHT;
-            const float range = (a->radius * a->scale + b->radius * b->scale) *
-                                SEPARATION_RANGE_SCALE;
+            const float range =
+                (a->radius * a->scale + b->radius * b->scale) * SEPARATION_RANGE_SCALE;
             const float distance_squared = dx * dx + dy * dy;
             if (distance_squared >= range * range)
             {
@@ -188,8 +185,7 @@ void physics_update(game_t *const game, const float delta_seconds)
             continue;
         }
         /* Frozen fighters keep their landing flag until they thaw. */
-        if (entity_has_flag(entity, ENTITY_FLAG_FIGHTER) &&
-            entity->hitstop_time > 0.0f)
+        if (entity_has_flag(entity, ENTITY_FLAG_FIGHTER) && entity->hitstop_time > 0.0f)
         {
             continue;
         }

@@ -20,23 +20,134 @@
 /* Looks                                                                      */
 /* ========================================================================== */
 
-static const Color skin_tones[] = {
-    { 241, 204, 170, 255 }, { 224, 172, 130, 255 }, { 198, 140, 98, 255 },
-    { 150, 100, 66, 255 },  { 108, 70, 46, 255 },   { 84, 56, 38, 255 },
-};
-static const Color civilian_shirts[] = {
-    { 200, 60, 60, 255 },  { 60, 120, 190, 255 }, { 230, 200, 90, 255 }, { 90, 160, 100, 255 },
-    { 220, 220, 220, 255 }, { 150, 90, 170, 255 }, { 240, 140, 60, 255 }, { 70, 70, 80, 255 },
-    { 120, 170, 200, 255 }, { 190, 150, 120, 255 },
-};
-static const Color civilian_pants[] = {
-    { 40, 50, 80, 255 }, { 60, 60, 64, 255 }, { 110, 90, 70, 255 }, { 30, 30, 34, 255 },
-    { 150, 140, 120, 255 }, { 70, 80, 60, 255 },
-};
-static const Color hair_colors[] = {
-    { 30, 24, 20, 255 }, { 70, 46, 30, 255 }, { 150, 110, 60, 255 }, { 200, 170, 110, 255 },
-    { 120, 120, 120, 255 }, { 160, 60, 30, 255 },
-};
+static const Color skin_tones[] =
+{
+    {
+        241, 204, 170, 255
+    }
+    ,
+    {
+        224, 172, 130, 255
+    }
+    ,
+    {
+        198, 140, 98, 255
+    }
+    ,
+    {
+        150, 100, 66, 255
+    }
+    ,
+    {
+        108, 70, 46, 255
+    }
+    ,
+    {
+        84, 56, 38, 255
+    }
+    ,
+}
+;
+static const Color civilian_shirts[] =
+{
+    {
+        200, 60, 60, 255
+    }
+    ,
+    {
+        60, 120, 190, 255
+    }
+    ,
+    {
+        230, 200, 90, 255
+    }
+    ,
+    {
+        90, 160, 100, 255
+    }
+    ,
+    {
+        220, 220, 220, 255
+    }
+    ,
+    {
+        150, 90, 170, 255
+    }
+    ,
+    {
+        240, 140, 60, 255
+    }
+    ,
+    {
+        70, 70, 80, 255
+    }
+    ,
+    {
+        120, 170, 200, 255
+    }
+    ,
+    {
+        190, 150, 120, 255
+    }
+    ,
+}
+;
+static const Color civilian_pants[] =
+{
+    {
+        40, 50, 80, 255
+    }
+    ,
+    {
+        60, 60, 64, 255
+    }
+    ,
+    {
+        110, 90, 70, 255
+    }
+    ,
+    {
+        30, 30, 34, 255
+    }
+    ,
+    {
+        150, 140, 120, 255
+    }
+    ,
+    {
+        70, 80, 60, 255
+    }
+    ,
+}
+;
+static const Color hair_colors[] =
+{
+    {
+        30, 24, 20, 255
+    }
+    ,
+    {
+        70, 46, 30, 255
+    }
+    ,
+    {
+        150, 110, 60, 255
+    }
+    ,
+    {
+        200, 170, 110, 255
+    }
+    ,
+    {
+        120, 120, 120, 255
+    }
+    ,
+    {
+        160, 60, 30, 255
+    }
+    ,
+}
+;
 
 #define PICK(palette) (palette[GetRandomValue(0, (int)(sizeof(palette) / sizeof(palette[0])) - 1)])
 
@@ -44,12 +155,18 @@ const char *faction_name(const faction_t faction)
 {
     switch (faction)
     {
-        case FACTION_PLAYER:    return "You";
-        case FACTION_POLICE:    return "Calder PD";
-        case FACTION_TIDEWATER: return "Tidewater Kings";
-        case FACTION_CINDER:    return "Cinder Crew";
-        case FACTION_VELVET:    return "Velvet Syndicate";
-        default:                return "Civilian";
+    case FACTION_PLAYER:
+        return "You";
+    case FACTION_POLICE:
+        return "Calder PD";
+    case FACTION_TIDEWATER:
+        return "Tidewater Kings";
+    case FACTION_CINDER:
+        return "Cinder Crew";
+    case FACTION_VELVET:
+        return "Velvet Syndicate";
+    default:
+        return "Civilian";
     }
 }
 
@@ -57,12 +174,42 @@ Color faction_color(const faction_t faction)
 {
     switch (faction)
     {
-        case FACTION_PLAYER:    return CLITERAL(Color){ 250, 220, 90, 255 };
-        case FACTION_POLICE:    return CLITERAL(Color){ 70, 130, 255, 255 };
-        case FACTION_TIDEWATER: return CLITERAL(Color){ 30, 190, 175, 255 };
-        case FACTION_CINDER:    return CLITERAL(Color){ 240, 120, 30, 255 };
-        case FACTION_VELVET:    return CLITERAL(Color){ 170, 80, 230, 255 };
-        default:                return CLITERAL(Color){ 220, 220, 220, 255 };
+    case FACTION_PLAYER:
+        return CLITERAL(Color)
+        {
+            250, 220, 90, 255
+        }
+        ;
+    case FACTION_POLICE:
+        return CLITERAL(Color)
+        {
+            70, 130, 255, 255
+        }
+        ;
+    case FACTION_TIDEWATER:
+        return CLITERAL(Color)
+        {
+            30, 190, 175, 255
+        }
+        ;
+    case FACTION_CINDER:
+        return CLITERAL(Color)
+        {
+            240, 120, 30, 255
+        }
+        ;
+    case FACTION_VELVET:
+        return CLITERAL(Color)
+        {
+            170, 80, 230, 255
+        }
+        ;
+    default:
+        return CLITERAL(Color)
+        {
+            220, 220, 220, 255
+        }
+        ;
     }
 }
 
@@ -72,47 +219,109 @@ static void dress(entity_t *const person)
     person->hair = PICK(hair_colors);
     switch (person->faction)
     {
-        case FACTION_PLAYER:
-            person->shirt = CLITERAL(Color){ 118, 72, 44, 255 };    /* leather jacket */
-            person->pants = CLITERAL(Color){ 44, 52, 72, 255 };
-            person->hair = CLITERAL(Color){ 34, 26, 22, 255 };
-            person->skin = skin_tones[2];
-            person->outfit = 1;
-            break;
-        case FACTION_POLICE:
-            person->shirt = CLITERAL(Color){ 36, 48, 92, 255 };
-            person->pants = CLITERAL(Color){ 28, 30, 44, 255 };
-            person->hair = CLITERAL(Color){ 26, 30, 60, 255 };      /* the cap */
-            person->outfit = 2;
-            break;
-        case FACTION_TIDEWATER:
-            person->shirt = GetRandomValue(0, 1) == 0 ? CLITERAL(Color){ 26, 140, 132, 255 }
-                                                      : CLITERAL(Color){ 220, 220, 214, 255 };
-            person->pants = CLITERAL(Color){ 40, 56, 70, 255 };
-            person->hair = CLITERAL(Color){ 30, 180, 170, 255 };    /* bandana */
-            person->outfit = 3;
-            break;
-        case FACTION_CINDER:
-            person->shirt = GetRandomValue(0, 1) == 0 ? CLITERAL(Color){ 40, 38, 36, 255 }
-                                                      : CLITERAL(Color){ 210, 100, 30, 255 };
-            person->pants = CLITERAL(Color){ 70, 60, 50, 255 };
-            person->hair = CLITERAL(Color){ 235, 120, 30, 255 };    /* beanie */
-            person->outfit = 2;
-            break;
-        case FACTION_VELVET:
-            person->shirt = CLITERAL(Color){ 64, 36, 90, 255 };     /* suit */
-            person->pants = CLITERAL(Color){ 30, 24, 40, 255 };
-            person->outfit = 1;
-            break;
-        default:
-            person->shirt = PICK(civilian_shirts);
-            person->pants = PICK(civilian_pants);
-            person->outfit = GetRandomValue(0, 4) == 0 ? 2 : (GetRandomValue(0, 3) == 0 ? 1 : 0);
-            if (person->outfit == 2)
-            {
-                person->hair = PICK(civilian_shirts);   /* a colored cap */
-            }
-            break;
+    case FACTION_PLAYER:
+        person->shirt = CLITERAL(Color)
+        {
+            118, 72, 44, 255
+        }
+        ; /* leather jacket */
+        person->pants = CLITERAL(Color)
+        {
+            44, 52, 72, 255
+        }
+        ;
+        person->hair = CLITERAL(Color)
+        {
+            34, 26, 22, 255
+        }
+        ;
+        person->skin = skin_tones[2];
+        person->outfit = 1;
+        break;
+    case FACTION_POLICE:
+        person->shirt = CLITERAL(Color)
+        {
+            36, 48, 92, 255
+        }
+        ;
+        person->pants = CLITERAL(Color)
+        {
+            28, 30, 44, 255
+        }
+        ;
+        person->hair = CLITERAL(Color)
+        {
+            26, 30, 60, 255
+        }
+        ; /* the cap */
+        person->outfit = 2;
+        break;
+    case FACTION_TIDEWATER:
+        person->shirt = GetRandomValue(0, 1) == 0 ? CLITERAL(Color)
+        {
+            26, 140, 132, 255
+        }
+                                                  : CLITERAL(Color)
+                                                  {
+                                                      220, 220, 214, 255
+                                                  }
+                                                  ;
+        person->pants = CLITERAL(Color)
+        {
+            40, 56, 70, 255
+        }
+        ;
+        person->hair = CLITERAL(Color)
+        {
+            30, 180, 170, 255
+        }
+        ; /* bandana */
+        person->outfit = 3;
+        break;
+    case FACTION_CINDER:
+        person->shirt = GetRandomValue(0, 1) == 0 ? CLITERAL(Color)
+        {
+            40, 38, 36, 255
+        }
+                                                  : CLITERAL(Color)
+                                                  {
+                                                      210, 100, 30, 255
+                                                  }
+                                                  ;
+        person->pants = CLITERAL(Color)
+        {
+            70, 60, 50, 255
+        }
+        ;
+        person->hair = CLITERAL(Color)
+        {
+            235, 120, 30, 255
+        }
+        ; /* beanie */
+        person->outfit = 2;
+        break;
+    case FACTION_VELVET:
+        person->shirt = CLITERAL(Color)
+        {
+            64, 36, 90, 255
+        }
+        ; /* suit */
+        person->pants = CLITERAL(Color)
+        {
+            30, 24, 40, 255
+        }
+        ;
+        person->outfit = 1;
+        break;
+    default:
+        person->shirt = PICK(civilian_shirts);
+        person->pants = PICK(civilian_pants);
+        person->outfit = GetRandomValue(0, 4) == 0 ? 2 : (GetRandomValue(0, 3) == 0 ? 1 : 0);
+        if (person->outfit == 2)
+        {
+            person->hair = PICK(civilian_shirts); /* a colored cap */
+        }
+        break;
     }
 }
 
@@ -126,8 +335,8 @@ entity_t *human_spawn(game_t *const game, const faction_t faction, const Vector3
     }
     person->faction = faction;
     person->position = position;
-    person->position.y = city_ground_height(&game->city, position.x, position.z, HUMAN_RADIUS,
-                                            position.y + 0.3f);
+    person->position.y =
+        city_ground_height(&game->city, position.x, position.z, HUMAN_RADIUS, position.y + 0.3f);
     person->prev_position = person->position;
     person->yaw = yaw;
     person->prev_yaw = yaw;
@@ -138,10 +347,18 @@ entity_t *human_spawn(game_t *const game, const faction_t faction, const Vector3
     person->owned[WEAPON_NONE] = true;
     switch (faction)
     {
-        case FACTION_PLAYER:  person->max_health = PLAYER_HEALTH; break;
-        case FACTION_POLICE:  person->max_health = POLICE_HEALTH; break;
-        case FACTION_NONE:    person->max_health = CIVILIAN_HEALTH; break;
-        default:              person->max_health = GANG_HEALTH; break;
+    case FACTION_PLAYER:
+        person->max_health = PLAYER_HEALTH;
+        break;
+    case FACTION_POLICE:
+        person->max_health = POLICE_HEALTH;
+        break;
+    case FACTION_NONE:
+        person->max_health = CIVILIAN_HEALTH;
+        break;
+    default:
+        person->max_health = GANG_HEALTH;
+        break;
     }
     person->health = person->max_health;
     person->accuracy = 1.0f;
@@ -186,21 +403,32 @@ float human_height(const entity_t *const person)
 Vector3 human_eye(const entity_t *const person)
 {
     const float drop = HUMAN_HEIGHT - human_height(person);
-    return CLITERAL(Vector3){ person->position.x, person->position.y + HUMAN_EYE_HEIGHT - drop,
-                              person->position.z };
+    return CLITERAL(Vector3)
+    {
+        person->position.x, person->position.y + HUMAN_EYE_HEIGHT - drop,
+                              person->position.z
+                              }
+                              ;
 }
 
 Vector3 human_chest(const entity_t *const person)
 {
-    return CLITERAL(Vector3){ person->position.x,
-                              person->position.y + human_height(person) * 0.68f,
-                              person->position.z };
+    return CLITERAL(Vector3)
+    {
+        person->position.x, person->position.y + human_height(person) * 0.68f,
+                              person->position.z
+                              }
+                              ;
 }
 
 static bool ray_sphere(const Vector3 origin, const Vector3 dir, const Vector3 center,
                        const float radius, float *const out_t)
 {
-    const Vector3 oc = { origin.x - center.x, origin.y - center.y, origin.z - center.z };
+    const Vector3 oc =
+    {
+        origin.x - center.x, origin.y - center.y, origin.z - center.z
+    }
+    ;
     const float b = oc.x * dir.x + oc.y * dir.y + oc.z * dir.z;
     const float c = oc.x * oc.x + oc.y * oc.y + oc.z * oc.z - radius * radius;
     const float disc = b * b - c;
@@ -234,7 +462,11 @@ bool human_ray_hit(const entity_t *const person, const Vector3 origin, const Vec
     if (person->state == HUMAN_STATE_KNOCKED)
     {
         float t;
-        if (ray_sphere(origin, dir, CLITERAL(Vector3){ base.x, base.y + 0.35f, base.z }, 0.55f,
+        if (ray_sphere(origin, dir, CLITERAL(Vector3)
+        {
+            base.x, base.y + 0.35f, base.z
+        }
+        , 0.55f,
                        &t) &&
             t <= max_distance)
         {
@@ -246,7 +478,11 @@ bool human_ray_hit(const entity_t *const person, const Vector3 origin, const Vec
 
     const float height = human_height(person);
     const float head_radius = 0.17f;
-    const Vector3 head = { base.x, base.y + height - head_radius, base.z };
+    const Vector3 head =
+    {
+        base.x, base.y + height - head_radius, base.z
+    }
+    ;
     float best = max_distance;
     bool hit = false;
     float t;
@@ -303,8 +539,12 @@ Vector2 human_steer_around_cars(const game_t *const game, const entity_t *const 
                                 const Vector2 dir)
 {
     const float probe = 1.2f;
-    const Vector3 ahead = { person->position.x + dir.x * probe, person->position.y,
-                            person->position.z + dir.y * probe };
+    const Vector3 ahead =
+    {
+        person->position.x + dir.x * probe, person->position.y,
+                            person->position.z + dir.y * probe
+                            }
+                            ;
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
         const entity_t *const car = &game->entities[index];
@@ -314,7 +554,8 @@ Vector2 human_steer_around_cars(const game_t *const game, const entity_t *const 
         }
         const float dx = car->position.x - person->position.x;
         const float dz = car->position.z - person->position.z;
-        if (dx * dx + dz * dz > 7.0f * 7.0f || vehicle_distance_to(car, ahead) > HUMAN_RADIUS + 0.15f)
+        if (dx * dx + dz * dz > 7.0f * 7.0f ||
+            vehicle_distance_to(car, ahead) > HUMAN_RADIUS + 0.15f)
         {
             continue;
         }
@@ -322,11 +563,21 @@ Vector2 human_steer_around_cars(const game_t *const game, const entity_t *const 
          * going: the side the car's center is not on (or the other side,
          * after being stuck on this one). */
         const float cross = dir.x * dz - dir.y * dx;
-        const float sign = (cross > 0.0f ? -1.0f : 1.0f) * (person->avoid_side < 0.0f ? -1.0f : 1.0f);
-        const Vector2 side = { -dir.y * sign, dir.x * sign };
+        const float sign =
+            (cross > 0.0f ? -1.0f : 1.0f) * (person->avoid_side < 0.0f ? -1.0f : 1.0f);
+        const Vector2 side =
+        {
+            -dir.y * sign, dir.x * sign
+        }
+        ;
         const float length = sqrtf((side.x + dir.x * 0.2f) * (side.x + dir.x * 0.2f) +
                                    (side.y + dir.y * 0.2f) * (side.y + dir.y * 0.2f));
-        return CLITERAL(Vector2){ (side.x + dir.x * 0.2f) / length, (side.y + dir.y * 0.2f) / length };
+        return CLITERAL(Vector2)
+        {
+            (side.x + dir.x * 0.2f) / length,
+                                  (side.y + dir.y * 0.2f) / length
+                                  }
+                                  ;
     }
     return dir;
 }
@@ -434,9 +685,24 @@ static bool collide_city(const game_t *const game, entity_t *const person, const
                 float best = left;
                 nx = -1.0f;
                 nz = 0.0f;
-                if (right < best) { best = right; nx = 1.0f; nz = 0.0f; }
-                if (back < best) { best = back; nx = 0.0f; nz = -1.0f; }
-                if (front < best) { best = front; nx = 0.0f; nz = 1.0f; }
+                if (right < best)
+                {
+                    best = right;
+                    nx = 1.0f;
+                    nz = 0.0f;
+                }
+                if (back < best)
+                {
+                    best = back;
+                    nx = 0.0f;
+                    nz = -1.0f;
+                }
+                if (front < best)
+                {
+                    best = front;
+                    nx = 0.0f;
+                    nz = 1.0f;
+                }
                 push = best + radius;
             }
             person->position.x += nx * push;
@@ -460,7 +726,8 @@ static void settle_on_ground(const game_t *const game, entity_t *const person, c
     if (person->position.y <= ground)
     {
         /* Landed, or walked up a step. */
-        if (!person->on_ground && person->velocity.y < -14.0f && person->state == HUMAN_STATE_ACTIVE)
+        if (!person->on_ground && person->velocity.y < -14.0f &&
+            person->state == HUMAN_STATE_ACTIVE)
         {
             person->hit_flash = 0.1f;
         }
@@ -490,8 +757,8 @@ static void settle_on_ground(const game_t *const game, entity_t *const person, c
 static void move_active(game_t *const game, entity_t *const person, const float dt)
 {
     person->crouching = person->ctl_crouch && person->on_ground;
-    const float move_length = sqrtf(person->ctl_move.x * person->ctl_move.x +
-                                    person->ctl_move.y * person->ctl_move.y);
+    const float move_length =
+        sqrtf(person->ctl_move.x * person->ctl_move.x + person->ctl_move.y * person->ctl_move.y);
     float target_x = 0.0f;
     float target_z = 0.0f;
     if (move_length > 0.01f)
@@ -538,12 +805,12 @@ static void move_active(game_t *const game, entity_t *const person, const float 
     {
         const float error = wrap_angle(person->ctl_face_yaw - person->yaw);
         const float step = HUMAN_TURN_RATE * dt;
-        person->yaw = wrap_angle(person->yaw + (fabsf(error) <= step ? error
-                                                                     : (error > 0.0f ? step : -step)));
+        person->yaw = wrap_angle(person->yaw +
+                                 (fabsf(error) <= step ? error : (error > 0.0f ? step : -step)));
     }
 
-    const float speed = sqrtf(person->velocity.x * person->velocity.x +
-                              person->velocity.z * person->velocity.z);
+    const float speed =
+        sqrtf(person->velocity.x * person->velocity.x + person->velocity.z * person->velocity.z);
     person->move_speed = speed;
     person->anim_phase += speed * dt * 2.4f;
 
@@ -592,7 +859,11 @@ static void move_fallen(game_t *const game, entity_t *const person, const float 
         if (person->knock_timer <= 0.0f && person->on_ground)
         {
             person->state = HUMAN_STATE_ACTIVE;
-            person->velocity = CLITERAL(Vector3){ 0.0f, 0.0f, 0.0f };
+            person->velocity = CLITERAL(Vector3)
+            {
+                0.0f, 0.0f, 0.0f
+            }
+            ;
         }
     }
     else
@@ -635,7 +906,8 @@ static void separate_people(game_t *const game)
             const float dx = b->position.x - a->position.x;
             const float dz = b->position.z - a->position.z;
             const float distance_sq = dx * dx + dz * dz;
-            if (distance_sq >= min_distance * min_distance || fabsf(a->position.y - b->position.y) > 1.5f)
+            if (distance_sq >= min_distance * min_distance ||
+                fabsf(a->position.y - b->position.y) > 1.5f)
             {
                 continue;
             }

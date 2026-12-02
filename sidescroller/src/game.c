@@ -24,9 +24,9 @@
 #include "render.h"
 #include "screens.h"
 
-#define DEMO_LENGTH_SECONDS   50.0f
-#define LATE_JOIN_DELAY       0.05f
-#define MAX_FRAME_SECONDS     0.25f
+#define DEMO_LENGTH_SECONDS 50.0f
+#define LATE_JOIN_DELAY 0.05f
+#define MAX_FRAME_SECONDS 0.25f
 
 /* ========================================================================== */
 /* Seats                                                                      */
@@ -60,8 +60,7 @@ int game_joined_player_count(const game_t *const game)
     return count;
 }
 
-bool game_fighter_taken(const game_t *const game, const fighter_id_t fighter,
-                        const int except_slot)
+bool game_fighter_taken(const game_t *const game, const fighter_id_t fighter, const int except_slot)
 {
     for (int slot = 0; slot < MAX_PLAYERS; ++slot)
     {
@@ -297,36 +296,36 @@ static void step(game_t *const game, const float delta_seconds)
     game->screen_time += delta_seconds;
     switch (game->screen)
     {
-        case GAME_SCREEN_TITLE:
-            screens_update_title(game, delta_seconds);
-            break;
-        case GAME_SCREEN_SELECT:
-            screens_update_select(game, delta_seconds);
-            break;
-        case GAME_SCREEN_PLAYING:
-            if (game->paused)
-            {
-                screens_update_pause(game);
-            }
-            else
-            {
-                step_playing(game, delta_seconds);
-            }
-            break;
-        case GAME_SCREEN_STAGE_CLEAR:
-            /* The world keeps drifting (particles, corpses) behind the card. */
-            particles_update(game, delta_seconds);
-            entity_flush_destroyed(game);
-            screens_update_stage_clear(game, delta_seconds);
-            break;
-        case GAME_SCREEN_GAME_OVER:
-            screens_update_game_over(game, delta_seconds);
-            break;
-        case GAME_SCREEN_VICTORY:
-            screens_update_victory(game, delta_seconds);
-            break;
-        default:
-            break;
+    case GAME_SCREEN_TITLE:
+        screens_update_title(game, delta_seconds);
+        break;
+    case GAME_SCREEN_SELECT:
+        screens_update_select(game, delta_seconds);
+        break;
+    case GAME_SCREEN_PLAYING:
+        if (game->paused)
+        {
+            screens_update_pause(game);
+        }
+        else
+        {
+            step_playing(game, delta_seconds);
+        }
+        break;
+    case GAME_SCREEN_STAGE_CLEAR:
+        /* The world keeps drifting (particles, corpses) behind the card. */
+        particles_update(game, delta_seconds);
+        entity_flush_destroyed(game);
+        screens_update_stage_clear(game, delta_seconds);
+        break;
+    case GAME_SCREEN_GAME_OVER:
+        screens_update_game_over(game, delta_seconds);
+        break;
+    case GAME_SCREEN_VICTORY:
+        screens_update_victory(game, delta_seconds);
+        break;
+    default:
+        break;
     }
 }
 
@@ -345,23 +344,23 @@ static void handle_window_keys(game_t *const game)
     {
         switch (game->screen)
         {
-            case GAME_SCREEN_TITLE:
-                game->quit_requested = true;
-                break;
-            case GAME_SCREEN_PLAYING:
-                if (game->demo_mode)
-                {
-                    game_return_to_title(game);
-                }
-                else
-                {
-                    game->paused = !game->paused;
-                    game->pause_selection = 0;
-                }
-                break;
-            default:
+        case GAME_SCREEN_TITLE:
+            game->quit_requested = true;
+            break;
+        case GAME_SCREEN_PLAYING:
+            if (game->demo_mode)
+            {
                 game_return_to_title(game);
-                break;
+            }
+            else
+            {
+                game->paused = !game->paused;
+                game->pause_selection = 0;
+            }
+            break;
+        default:
+            game_return_to_title(game);
+            break;
         }
     }
 }
@@ -372,35 +371,35 @@ static void draw(game_t *const game)
     ClearBackground(BLACK);
     switch (game->screen)
     {
-        case GAME_SCREEN_TITLE:
-            screens_draw_title(game);
-            break;
-        case GAME_SCREEN_SELECT:
-            screens_draw_select(game);
-            break;
-        case GAME_SCREEN_PLAYING:
-            render_world(game);
-            hud_draw(game);
-            if (game->paused)
-            {
-                screens_draw_pause(game);
-            }
-            break;
-        case GAME_SCREEN_STAGE_CLEAR:
-            render_world(game);
-            hud_draw(game);
-            screens_draw_stage_clear(game);
-            break;
-        case GAME_SCREEN_GAME_OVER:
-            render_world(game);
-            hud_draw(game);
-            screens_draw_game_over(game);
-            break;
-        case GAME_SCREEN_VICTORY:
-            screens_draw_victory(game);
-            break;
-        default:
-            break;
+    case GAME_SCREEN_TITLE:
+        screens_draw_title(game);
+        break;
+    case GAME_SCREEN_SELECT:
+        screens_draw_select(game);
+        break;
+    case GAME_SCREEN_PLAYING:
+        render_world(game);
+        hud_draw(game);
+        if (game->paused)
+        {
+            screens_draw_pause(game);
+        }
+        break;
+    case GAME_SCREEN_STAGE_CLEAR:
+        render_world(game);
+        hud_draw(game);
+        screens_draw_stage_clear(game);
+        break;
+    case GAME_SCREEN_GAME_OVER:
+        render_world(game);
+        hud_draw(game);
+        screens_draw_game_over(game);
+        break;
+    case GAME_SCREEN_VICTORY:
+        screens_draw_victory(game);
+        break;
+    default:
+        break;
     }
     EndTextureMode();
 
@@ -443,8 +442,7 @@ void game_frame(game_t *const game, const float frame_seconds)
     handle_window_keys(game);
     input_poll(game);
 
-    game->accumulator += frame_seconds < MAX_FRAME_SECONDS ? frame_seconds
-                                                           : MAX_FRAME_SECONDS;
+    game->accumulator += frame_seconds < MAX_FRAME_SECONDS ? frame_seconds : MAX_FRAME_SECONDS;
     int steps = 0;
     while (game->accumulator >= FIXED_TIMESTEP && steps < MAX_STEPS_PER_FRAME)
     {

@@ -20,9 +20,9 @@
 #include "traffic.h"
 #include "weapon.h"
 
-#define POLICE_WITNESS_RADIUS   45.0f
-#define CIVILIAN_REPORT_DELAY   7.0f
-#define DISPATCH_INTERVAL       7.0f
+#define POLICE_WITNESS_RADIUS 45.0f
+#define CIVILIAN_REPORT_DELAY 7.0f
+#define DISPATCH_INTERVAL 7.0f
 
 void heat_reset(game_t *const game)
 {
@@ -47,8 +47,17 @@ static bool police_witness(game_t *const game, const Vector3 position)
         {
             continue;
         }
-        const Vector3 eye = { officer->position.x, officer->position.y + 1.5f, officer->position.z };
-        const Vector3 at = { position.x, position.y + 1.0f, position.z };
+        const Vector3 eye =
+        {
+            officer->position.x, officer->position.y + 1.5f,
+                              officer->position.z
+                              }
+                              ;
+        const Vector3 at =
+        {
+            position.x, position.y + 1.0f, position.z
+        }
+        ;
         if (distance_sq < 15.0f * 15.0f || city_line_clear(&game->city, eye, at, BOX_FLAG_SHOTS))
         {
             return true;
@@ -109,48 +118,48 @@ void heat_crime(game_t *const game, const crime_t crime, const Vector3 position)
     const int level = heat->level;
     switch (crime)
     {
-        case CRIME_COP_ASSAULT:
-            heat_raise_to(game, level < 1 ? 1 : level);
+    case CRIME_COP_ASSAULT:
+        heat_raise_to(game, level < 1 ? 1 : level);
+        heat_player_seen(game, position);
+        break;
+    case CRIME_COP_KILL:
+        heat_raise_to(game, (level < 1 ? 1 : level) + 1);
+        heat_player_seen(game, position);
+        break;
+    case CRIME_MURDER:
+        if (police_witness(game, position))
+        {
+            heat_raise_to(game, level + 1);
             heat_player_seen(game, position);
-            break;
-        case CRIME_COP_KILL:
-            heat_raise_to(game, (level < 1 ? 1 : level) + 1);
+        }
+        else if (level == 0 && civilian_witness(game, position) && heat->report_timer <= 0.0f)
+        {
+            heat->report_timer = CIVILIAN_REPORT_DELAY;
+            heat->report_level = 1;
+        }
+        break;
+    case CRIME_ASSAULT:
+        if (police_witness(game, position))
+        {
+            heat_raise_to(game, 1);
             heat_player_seen(game, position);
-            break;
-        case CRIME_MURDER:
-            if (police_witness(game, position))
-            {
-                heat_raise_to(game, level + 1);
-                heat_player_seen(game, position);
-            }
-            else if (level == 0 && civilian_witness(game, position) && heat->report_timer <= 0.0f)
-            {
-                heat->report_timer = CIVILIAN_REPORT_DELAY;
-                heat->report_level = 1;
-            }
-            break;
-        case CRIME_ASSAULT:
-            if (police_witness(game, position))
-            {
-                heat_raise_to(game, 1);
-                heat_player_seen(game, position);
-            }
-            else if (level == 0 && civilian_witness(game, position) && heat->report_timer <= 0.0f &&
-                     pl_random_chance(0.4f))
-            {
-                heat->report_timer = CIVILIAN_REPORT_DELAY * 1.5f;
-                heat->report_level = 1;
-            }
-            break;
-        case CRIME_GUNFIRE:
-        case CRIME_CAR_THEFT:
-        default:
-            if (police_witness(game, position))
-            {
-                heat_raise_to(game, 1);
-                heat_player_seen(game, position);
-            }
-            break;
+        }
+        else if (level == 0 && civilian_witness(game, position) && heat->report_timer <= 0.0f &&
+                 pl_random_chance(0.4f))
+        {
+            heat->report_timer = CIVILIAN_REPORT_DELAY * 1.5f;
+            heat->report_level = 1;
+        }
+        break;
+    case CRIME_GUNFIRE:
+    case CRIME_CAR_THEFT:
+    default:
+        if (police_witness(game, position))
+        {
+            heat_raise_to(game, 1);
+            heat_player_seen(game, position);
+        }
+        break;
     }
 }
 
@@ -222,10 +231,14 @@ static void dispatch(game_t *const game, const entity_t *const player)
         }
         for (int count = 0; count < 2; ++count)
         {
-            const Vector3 at = { spot.x + (float)count * 0.9f, spot.y, spot.z };
+            const Vector3 at =
+            {
+                spot.x + (float)count * 0.9f, spot.y, spot.z
+            }
+            ;
             const weapon_id_t weapon = heat->level >= 3 ? WEAPON_RIFLE : WEAPON_PISTOL;
-            entity_t *const officer = crowd_spawn_combatant(game, FACTION_POLICE, at, weapon,
-                                                            AI_STYLE_POLICE);
+            entity_t *const officer =
+                crowd_spawn_combatant(game, FACTION_POLICE, at, weapon, AI_STYLE_POLICE);
             if (officer == NULL)
             {
                 break;
@@ -255,7 +268,11 @@ void heat_update(game_t *const game, const float dt)
         if (heat->report_timer <= 0.0f)
         {
             heat_raise_to(game, heat->report_level);
-            hud_notify(game, "Someone called the police", CLITERAL(Color){ 120, 160, 255, 255 });
+            hud_notify(game, "Someone called the police", CLITERAL(Color)
+            {
+                120, 160, 255, 255
+            }
+            );
         }
     }
 
@@ -279,7 +296,11 @@ void heat_update(game_t *const game, const float dt)
         heat->level = 0;
         heat->evade_timer = 0.0f;
         traffic_stand_down_police(game);
-        hud_notify(game, "You lost the police", CLITERAL(Color){ 140, 200, 255, 255 });
+        hud_notify(game, "You lost the police", CLITERAL(Color)
+        {
+            140, 200, 255, 255
+        }
+        );
         audio_play(game, SFX_HEAT_CLEAR, 0.0f);
         return;
     }

@@ -21,16 +21,16 @@
 #include "roster.h"
 #include "tracks.h"
 
-#define BUMP_COOLDOWN        0.4f
-#define BLOCKED_SECONDS      0.35f
-#define WRECK_BOUNCE         0.35f
-#define WRECK_SLIDE_DECEL    520.0f
-#define HEARING_DISTANCE     900.0f
-#define RIVAL_EVENT_VOLUME   0.55f
-#define ROOST_INTERVAL       0.045f
+#define BUMP_COOLDOWN 0.4f
+#define BLOCKED_SECONDS 0.35f
+#define WRECK_BOUNCE 0.35f
+#define WRECK_SLIDE_DECEL 520.0f
+#define HEARING_DISTANCE 900.0f
+#define RIVAL_EVENT_VOLUME 0.55f
+#define ROOST_INTERVAL 0.045f
 #define ROOST_TURBO_INTERVAL 0.028f
-#define EFFECT_DISTANCE      1100.0f   /* skip particles for far riders      */
-#define REMOUNT_MAX_HEAT     0.6f
+#define EFFECT_DISTANCE 1100.0f /* skip particles for far riders      */
+#define REMOUNT_MAX_HEAT 0.6f
 
 /* ========================================================================== */
 /* Helpers                                                                    */
@@ -78,10 +78,14 @@ static Color surface_color(const game_t *const game, const surface_t surface)
     const venue_def_t *const venue = tracks_venue(game->track.venue);
     switch (surface)
     {
-        case SURFACE_MUD:   return venue->mud;
-        case SURFACE_WATER: return venue->water;
-        case SURFACE_ROUGH: return venue->rocks;
-        default:            return venue->soil_groove;
+    case SURFACE_MUD:
+        return venue->mud;
+    case SURFACE_WATER:
+        return venue->water;
+    case SURFACE_ROUGH:
+        return venue->rocks;
+    default:
+        return venue->soil_groove;
     }
 }
 
@@ -89,12 +93,18 @@ const char *rider_crash_text(const crash_cause_t cause)
 {
     switch (cause)
     {
-        case CRASH_LANDING: return "WIPEOUT";
-        case CRASH_CASED:   return "CASED IT";
-        case CRASH_LOOPED:  return "LOOPED OUT";
-        case CRASH_BALE:    return "HAY BALE!";
-        case CRASH_RIDER:   return "TANGLED UP";
-        default:            return "DOWN";
+    case CRASH_LANDING:
+        return "WIPEOUT";
+    case CRASH_CASED:
+        return "CASED IT";
+    case CRASH_LOOPED:
+        return "LOOPED OUT";
+    case CRASH_BALE:
+        return "HAY BALE!";
+    case CRASH_RIDER:
+        return "TANGLED UP";
+    default:
+        return "DOWN";
     }
 }
 
@@ -102,8 +112,8 @@ const char *rider_crash_text(const crash_cause_t cause)
 /* Spawning and controls                                                      */
 /* ========================================================================== */
 
-entity_t *rider_spawn(game_t *const game, const int roster_id, const int grid_slot,
-                      const float x, const int lane, const bool player)
+entity_t *rider_spawn(game_t *const game, const int roster_id, const int grid_slot, const float x,
+                      const int lane, const bool player)
 {
     entity_t *const rider = entity_spawn(game, ENTITY_KIND_RIDER);
     if (rider == NULL)
@@ -173,8 +183,8 @@ static bool lane_occupied(game_t *const game, const entity_t *const rider, const
         {
             continue;
         }
-        const bool in_lane = fabsf(other->z - lane_z) < SAME_LANE_DEPTH ||
-                             other->lane_target == lane;
+        const bool in_lane =
+            fabsf(other->z - lane_z) < SAME_LANE_DEPTH || other->lane_target == lane;
         if (in_lane && fabsf(other->x - rider->x) < BIKE_LENGTH + 4.0f &&
             fabsf(other->h - rider->h) < RIDER_HEIGHT)
         {
@@ -252,7 +262,11 @@ static void start_crash(game_t *const game, entity_t *const rider)
     {
         game_shake(game, SHAKE_CRASH);
         particles_text(game, rider->x, rider->z, rider->h + 70.0f,
-                       rider_crash_text(rider->crash_cause), (Color){ 255, 96, 80, 255 });
+                       rider_crash_text(rider->crash_cause), (Color)
+                       {
+                           255, 96, 80, 255
+                       }
+                       );
     }
 }
 
@@ -289,7 +303,7 @@ static void tumble(const track_state_t *const track, float *const x, float *cons
             *vh = 0.0f;
         }
         *vx = *vx > WRECK_SLIDE_DECEL * delta_seconds ? *vx - WRECK_SLIDE_DECEL * delta_seconds
-                                                       : 0.0f;
+                                                      : 0.0f;
         *spin *= 0.9f;
     }
 }
@@ -395,45 +409,53 @@ static void react_to_events(game_t *const game, entity_t *const rider, const uns
         }
         switch (rider->last_landing)
         {
-            case LANDING_PERFECT:
-                rider->perfects += 1;
-                if (audible)
-                {
-                    audio_play_volume(game, SFX_PERFECT, 0.02f, volume);
-                }
-                if (player)
-                {
-                    particles_text(game, rider->x, rider->z, rider->h + 64.0f, "PERFECT!",
-                                   (Color){ 255, 222, 96, 255 });
-                    game_shake(game, SHAKE_LANDING);
-                }
-                break;
-            case LANDING_CLEAN:
-                if (audible)
-                {
-                    audio_play_volume(game, SFX_LAND, 0.1f, volume);
-                }
-                break;
-            case LANDING_ROUGH:
-                rider->roughs += 1;
-                if (audible)
-                {
-                    audio_play_volume(game, SFX_ROUGH, 0.08f, volume);
-                }
-                if (player)
-                {
-                    particles_text(game, rider->x, rider->z, rider->h + 64.0f, "ROUGH",
-                                   (Color){ 255, 150, 70, 255 });
-                    game_shake(game, SHAKE_ROUGH);
-                }
-                break;
-            case LANDING_HOP:
-            default:
-                if (audible)
-                {
-                    audio_play_volume(game, SFX_LAND, 0.15f, volume * 0.45f);
-                }
-                break;
+        case LANDING_PERFECT:
+            rider->perfects += 1;
+            if (audible)
+            {
+                audio_play_volume(game, SFX_PERFECT, 0.02f, volume);
+            }
+            if (player)
+            {
+                particles_text(game, rider->x, rider->z, rider->h + 64.0f, "PERFECT!",
+                               (Color)
+                               {
+                                   255, 222, 96, 255
+                               }
+                               );
+                game_shake(game, SHAKE_LANDING);
+            }
+            break;
+        case LANDING_CLEAN:
+            if (audible)
+            {
+                audio_play_volume(game, SFX_LAND, 0.1f, volume);
+            }
+            break;
+        case LANDING_ROUGH:
+            rider->roughs += 1;
+            if (audible)
+            {
+                audio_play_volume(game, SFX_ROUGH, 0.08f, volume);
+            }
+            if (player)
+            {
+                particles_text(game, rider->x, rider->z, rider->h + 64.0f, "ROUGH",
+                               (Color)
+                               {
+                                   255, 150, 70, 255
+                               }
+                               );
+                game_shake(game, SHAKE_ROUGH);
+            }
+            break;
+        case LANDING_HOP:
+        default:
+            if (audible)
+            {
+                audio_play_volume(game, SFX_LAND, 0.15f, volume * 0.45f);
+            }
+            break;
         }
     }
     if ((events & BIKE_EVENT_OVERHEATED) != 0u)
@@ -447,13 +469,21 @@ static void react_to_events(game_t *const game, entity_t *const rider, const uns
             for (int puff = 0; puff < 6; ++puff)
             {
                 particles_smoke(game, rider->x - 6.0f, rider->z, rider->h + 18.0f,
-                                (Color){ 230, 230, 230, 200 }, 1.4f);
+                                (Color)
+                                {
+                                    230, 230, 230, 200
+                                }
+                                , 1.4f);
             }
         }
         if (player)
         {
             particles_text(game, rider->x, rider->z, rider->h + 70.0f, "OVERHEAT!",
-                           (Color){ 255, 80, 60, 255 });
+                           (Color)
+                           {
+                               255, 80, 60, 255
+                           }
+                           );
         }
     }
     if ((events & BIKE_EVENT_RECOVERED) != 0u && audible)
@@ -524,7 +554,11 @@ static void update_laps(game_t *const game, entity_t *const rider)
             {
                 race->final_lap_called = true;
                 particles_text(game, rider->x + 120.0f, rider->z, rider->h + 90.0f, "FINAL LAP",
-                               (Color){ 255, 255, 255, 255 });
+                               (Color)
+                               {
+                                   255, 255, 255, 255
+                               }
+                               );
             }
         }
     }
@@ -604,8 +638,8 @@ static void resolve_contact(game_t *const game)
 /* Presentation                                                               */
 /* ========================================================================== */
 
-static void update_presentation(game_t *const game, entity_t *const rider, const float delta_seconds,
-                                const bool frozen)
+static void update_presentation(game_t *const game, entity_t *const rider,
+                                const float delta_seconds, const bool frozen)
 {
     const venue_def_t *const venue = tracks_venue(game->track.venue);
     rider->anim_time += delta_seconds;
@@ -665,18 +699,30 @@ static void update_presentation(game_t *const game, entity_t *const rider, const
         {
             rider->exhaust_timer = 0.07f;
             particles_smoke(game, rider->x - 2.0f, rider->z, rider->h + 20.0f,
-                            (Color){ 220, 220, 220, 190 }, 1.2f);
+                            (Color)
+                            {
+                                220, 220, 220, 190
+                            }
+                            , 1.2f);
         }
         else if (rider->heat > HEAT_WARNING)
         {
             rider->exhaust_timer = 0.16f;
-            particles_smoke(game, exhaust_x, rider->z, exhaust_h, (Color){ 240, 240, 240, 150 },
+            particles_smoke(game, exhaust_x, rider->z, exhaust_h, (Color)
+            {
+                240, 240, 240, 150
+            }
+            ,
                             0.9f);
         }
         else if (driving)
         {
             rider->exhaust_timer = rider->ctl_turbo ? 0.09f : 0.16f;
-            particles_smoke(game, exhaust_x, rider->z, exhaust_h, (Color){ 150, 156, 170, 110 },
+            particles_smoke(game, exhaust_x, rider->z, exhaust_h, (Color)
+            {
+                150, 156, 170, 110
+            }
+            ,
                             0.6f);
         }
         else
@@ -701,7 +747,11 @@ void rider_update_all(game_t *const game, const float delta_seconds, const bool 
             continue;
         }
 
-        bike_controls_t controls = { false, false, 0.0f, 0 };
+        bike_controls_t controls =
+        {
+            false, false, 0.0f, 0
+        }
+        ;
         gather_controls(game, rider, delta_seconds, &controls);
 
         if (frozen)

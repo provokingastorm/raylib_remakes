@@ -24,24 +24,25 @@
 
 typedef struct progress_s
 {
-    bool  has_save;
-    int   money;
-    int   missions_done;
-    bool  finished_story;
-    bool  hideout_cleared[MAX_HIDEOUTS];
-    bool  owned[WEAPON_COUNT];
-    int   ammo[WEAPON_COUNT];
+    bool has_save;
+    int money;
+    int missions_done;
+    bool finished_story;
+    bool hideout_cleared[MAX_HIDEOUTS];
+    bool owned[WEAPON_COUNT];
+    int ammo[WEAPON_COUNT];
     float armor;
     float clock_hours;
-    int   day;
-    int   kills;
-    int   headshots;
-    int   deaths;
-    int   shots;
-    int   hits;
-    int   cars_stolen;
+    int day;
+    int kills;
+    int headshots;
+    int deaths;
+    int shots;
+    int hits;
+    int cars_stolen;
     float play_seconds;
-} progress_t;
+}
+progress_t;
 
 /* A brand new game's progress. */
 void save_new_progress(progress_t *progress);

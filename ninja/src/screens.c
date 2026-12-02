@@ -21,28 +21,52 @@
 #include "save.h"
 #include "stages.h"
 
-#define TITLE_ITEM_COUNT   4
-#define PAUSE_ITEM_COUNT   4
-#define CLEAR_ITEM_COUNT   3
-#define SELECT_COLUMNS     4
-#define CARD_WIDTH         275.0f
-#define CARD_HEIGHT        148.0f
-#define CARD_GAP_X         20.0f
+#define TITLE_ITEM_COUNT 4
+#define PAUSE_ITEM_COUNT 4
+#define CLEAR_ITEM_COUNT 3
+#define SELECT_COLUMNS 4
+#define CARD_WIDTH 275.0f
+#define CARD_HEIGHT 148.0f
+#define CARD_GAP_X 20.0f
 
-static const Color INK      = { 10, 8, 20, 255 };
-static const Color PAPER    = { 240, 232, 214, 255 };
-static const Color MUTED    = { 150, 146, 170, 255 };
-static const Color VERMILION = { 214, 60, 56, 255 };
+static const Color INK =
+{
+    10, 8, 20, 255
+}
+;
+static const Color PAPER =
+{
+    240, 232, 214, 255
+}
+;
+static const Color MUTED =
+{
+    150, 146, 170, 255
+}
+;
+static const Color VERMILION =
+{
+    214, 60, 56, 255
+}
+;
 
-static const char *const title_items[TITLE_ITEM_COUNT] = {
-    "PLAY", "STAGE SELECT", "CONTROLS", "QUIT"
-};
-static const char *const pause_items[PAUSE_ITEM_COUNT] = {
-    "RESUME", "RESTART", "STAGE SELECT", "TITLE"
-};
-static const char *const clear_items[CLEAR_ITEM_COUNT] = {
+static const char *const title_items[TITLE_ITEM_COUNT] =
+{
+    "PLAY", "STAGE SELECT", "CONTROLS",
+                                                           "QUIT"
+                                                           }
+                                                           ;
+static const char *const pause_items[PAUSE_ITEM_COUNT] =
+{
+    "RESUME", "RESTART", "STAGE SELECT",
+                                                           "TITLE"
+                                                           }
+                                                           ;
+static const char *const clear_items[CLEAR_ITEM_COUNT] =
+{
     "NEXT", "RETRY", "STAGES"
-};
+}
+;
 
 /* ========================================================================== */
 /* Helpers                                                                    */
@@ -96,10 +120,18 @@ static void draw_menu(const char *const *const items, const int count, const int
         {
             const int half = MeasureText(items[index], 30) / 2;
             const float bob = sinf(time * 6.0f) * 3.0f;
-            hud_draw_lantern_icon((Vector2){ (float)(center_x - half - 26) + bob, (float)y + 14.0f }, 1.1f,
-                                  true);
-            hud_draw_lantern_icon((Vector2){ (float)(center_x + half + 26) - bob, (float)y + 14.0f }, 1.1f,
-                                  true);
+            hud_draw_lantern_icon(
+                (Vector2)
+                {
+                    (float)(center_x - half - 26) + bob, (float)y + 14.0f
+                }
+                , 1.1f, true);
+            hud_draw_lantern_icon(
+                (Vector2)
+                {
+                    (float)(center_x + half + 26) - bob, (float)y + 14.0f
+                }
+                , 1.1f, true);
         }
     }
 }
@@ -113,14 +145,30 @@ static void draw_panel(const Rectangle rect, const Color accent)
 /* A strip of curved roof tiles across the bottom of menu screens. */
 static void draw_roofline(const theme_t *const theme, const float top)
 {
-    DrawRectangleRec((Rectangle){ 0.0f, top, (float)VIRTUAL_WIDTH, (float)VIRTUAL_HEIGHT - top },
+    DrawRectangleRec((Rectangle)
+    {
+        0.0f, top, (float)VIRTUAL_WIDTH, (float)VIRTUAL_HEIGHT - top
+    }
+    ,
                      theme->tile_inner);
-    DrawRectangleRec((Rectangle){ 0.0f, top, (float)VIRTUAL_WIDTH, 10.0f }, theme->tile_cap);
+    DrawRectangleRec((Rectangle)
+    {
+        0.0f, top, (float)VIRTUAL_WIDTH, 10.0f
+    }
+    , theme->tile_cap);
     for (float x = 4.0f; x < (float)VIRTUAL_WIDTH; x += 8.0f)
     {
-        DrawCircleV((Vector2){ x, top + 10.0f }, 4.0f, theme->tile_cap);
+        DrawCircleV((Vector2)
+        {
+            x, top + 10.0f
+        }
+        , 4.0f, theme->tile_cap);
     }
-    DrawRectangleRec((Rectangle){ 0.0f, top, (float)VIRTUAL_WIDTH, 2.0f }, PAPER);
+    DrawRectangleRec((Rectangle)
+    {
+        0.0f, top, (float)VIRTUAL_WIDTH, 2.0f
+    }
+    , PAPER);
 }
 
 /* ========================================================================== */
@@ -129,7 +177,11 @@ static void draw_roofline(const theme_t *const theme, const float top)
 
 void screens_init(game_t *const game)
 {
-    player_setup_figure(&game->title_courier, (Vector2){ 960.0f, 590.0f }, -1);
+    player_setup_figure(&game->title_courier, (Vector2)
+    {
+        960.0f, 590.0f
+    }
+    , -1);
 }
 
 void screens_update_title(game_t *const game, const float delta_seconds)
@@ -160,38 +212,71 @@ void screens_update_title(game_t *const game, const float delta_seconds)
     audio_play(game, SFX_MENU_CONFIRM, 0.0f);
     switch (game->title_selection)
     {
-        case 0:
-            game_start_stage(game, save_next_stage(&game->save));
-            break;
-        case 1:
-            game->select_cursor = save_next_stage(&game->save);
-            game_set_screen(game, GAME_SCREEN_SELECT);
-            break;
-        case 2:
-            game->show_controls = true;
-            break;
-        default:
-            game->quit_requested = true;
-            break;
+    case 0:
+        game_start_stage(game, save_next_stage(&game->save));
+        break;
+    case 1:
+        game->select_cursor = save_next_stage(&game->save);
+        game_set_screen(game, GAME_SCREEN_SELECT);
+        break;
+    case 2:
+        game->show_controls = true;
+        break;
+    default:
+        game->quit_requested = true;
+        break;
     }
 }
 
 static void draw_controls(const game_t *const game)
 {
-    static const char *const rows[][2] = {
-        { "Move", "Arrows / WASD / stick" },
-        { "Jump (hold for height)", "Space / Z / K / A" },
-        { "Wall jump", "Jump while touching a wall" },
-        { "Rope (hold near a ring)", "X / J / Shift / X / RB" },
-        { "Climb rope", "Up / Down while swinging" },
-        { "Let go with a kick", "Jump while swinging" },
-        { "Drop through beams", "Down + Jump" },
-        { "Restart courtyard", "R / Y" },
-        { "Pause", "Esc / P / Start" },
-    };
+    static const char *const rows[][2] =
+    {
+        {
+            "Move", "Arrows / WASD / stick"
+        }
+        ,
+        {
+            "Jump (hold for height)", "Space / Z / K / A"
+        }
+        ,
+        {
+            "Wall jump", "Jump while touching a wall"
+        }
+        ,
+        {
+            "Rope (hold near a ring)", "X / J / Shift / X / RB"
+        }
+        ,
+        {
+            "Climb rope", "Up / Down while swinging"
+        }
+        ,
+        {
+            "Let go with a kick", "Jump while swinging"
+        }
+        ,
+        {
+            "Drop through beams", "Down + Jump"
+        }
+        ,
+        {
+            "Restart courtyard", "R / Y"
+        }
+        ,
+        {
+            "Pause", "Esc / P / Start"
+        }
+        ,
+    }
+    ;
     const int row_count = (int)(sizeof(rows) / sizeof(rows[0]));
     const theme_t *const theme = background_theme(0);
-    const Rectangle panel = { 300.0f, 150.0f, 680.0f, 90.0f + 40.0f * (float)row_count };
+    const Rectangle panel =
+    {
+        300.0f, 150.0f, 680.0f, 90.0f + 40.0f * (float)row_count
+    }
+    ;
     draw_panel(panel, theme->accent);
     pl_draw_text_centered("CONTROLS", VIRTUAL_WIDTH / 2, 170, 30, theme->accent, 3, BLACK);
     for (int row = 0; row < row_count; ++row)
@@ -217,7 +302,11 @@ void screens_draw_title(game_t *const game)
     const int title_x = 120;
     pl_draw_text_shadowed("MOONSTEP", title_x, 120, 100, PAPER, 5, INK);
     const int title_width = MeasureText("MOONSTEP", 100);
-    DrawRectangleRounded((Rectangle){ (float)title_x, 230.0f, (float)title_width, 10.0f }, 1.0f, 8,
+    DrawRectangleRounded((Rectangle)
+    {
+        (float)title_x, 230.0f, (float)title_width, 10.0f
+    }
+    , 1.0f, 8,
                          VERMILION);
     pl_draw_text_shadowed("A night courier relights the castle lanterns.", title_x, 258, 20,
                           with_alpha(PAPER, 0.85f), 2, INK);
@@ -232,11 +321,11 @@ void screens_draw_title(game_t *const game)
               52, theme->accent, game->time);
 
     char progress[64];
-    snprintf(progress, sizeof(progress), "%d / %d courtyards cleared", save_cleared_count(&game->save),
-             STAGE_COUNT);
+    snprintf(progress, sizeof(progress), "%d / %d courtyards cleared",
+             save_cleared_count(&game->save), STAGE_COUNT);
     pl_draw_text_shadowed(progress, 20, VIRTUAL_HEIGHT - 34, 20, MUTED, 2, INK);
-    pl_draw_text_right_aligned("F11 fullscreen", VIRTUAL_WIDTH - 20, VIRTUAL_HEIGHT - 34, 20, MUTED, 2,
-                               INK);
+    pl_draw_text_right_aligned("F11 fullscreen", VIRTUAL_WIDTH - 20, VIRTUAL_HEIGHT - 34, 20, MUTED,
+                               2, INK);
 }
 
 /* ========================================================================== */
@@ -322,7 +411,12 @@ static void draw_card(const game_t *const game, const int stage_index)
         rect.y -= 4.0f + sinf(game->time * 4.0f) * 2.0f;
     }
     DrawRectangleRounded(rect, 0.1f, 8, with_alpha(INK, 0.86f));
-    DrawRectangleRec((Rectangle){ rect.x, rect.y + 8.0f, 6.0f, rect.height - 16.0f }, theme->accent);
+    DrawRectangleRec((Rectangle)
+    {
+        rect.x, rect.y + 8.0f, 6.0f, rect.height - 16.0f
+    }
+    ,
+                     theme->accent);
     DrawRectangleRoundedLinesEx(rect, 0.1f, 8, chosen ? 3.0f : 1.0f,
                                 chosen ? theme->accent : with_alpha(PAPER, 0.25f));
 
@@ -336,8 +430,8 @@ static void draw_card(const game_t *const game, const int stage_index)
     if (!unlocked)
     {
         DrawRectangleRounded(rect, 0.1f, 8, with_alpha(INK, 0.6f));
-        pl_draw_text_centered("LOCKED", (int)(rect.x + rect.width * 0.5f), (int)(rect.y + 100.0f), 20,
-                              MUTED, 2, BLACK);
+        pl_draw_text_centered("LOCKED", (int)(rect.x + rect.width * 0.5f), (int)(rect.y + 100.0f),
+                              20, MUTED, 2, BLACK);
         return;
     }
 
@@ -359,13 +453,21 @@ static void draw_card(const game_t *const game, const int stage_index)
     pl_draw_text_shadowed(par, x, y + 100, 10, MUTED, 1, BLACK);
 
     const bool sealed = record->cleared && record->best_time <= stage->par_seconds;
-    hud_draw_seal((Vector2){ rect.x + rect.width - 34.0f, rect.y + 34.0f }, 18.0f, sealed);
+    hud_draw_seal((Vector2)
+    {
+        rect.x + rect.width - 34.0f, rect.y + 34.0f
+    }
+    , 18.0f, sealed);
 
     const int charms = stages_count_glyph(stage_index, '*');
     for (int charm = 0; charm < charms; ++charm)
     {
-        hud_draw_charm_icon((Vector2){ rect.x + rect.width - 26.0f - (float)charm * 20.0f,
-                                       rect.y + rect.height - 22.0f },
+        hud_draw_charm_icon((Vector2)
+        {
+            rect.x + rect.width - 26.0f - (float)charm * 20.0f,
+                                       rect.y + rect.height - 22.0f
+                                       }
+                                       ,
                             1.0f, charm < record->best_charms);
     }
 }
@@ -391,7 +493,8 @@ void screens_draw_select(game_t *const game)
     const stage_def_t *const stage = stages_get(game->select_cursor);
     pl_draw_text_centered(stage->hint, VIRTUAL_WIDTH / 2, VIRTUAL_HEIGHT - 48, 20,
                           with_alpha(theme->accent, 0.9f), 2, INK);
-    pl_draw_text_right_aligned(game->save.unlock_all ? "F2: all unlocked" : "Enter: play   Esc: back",
+    pl_draw_text_right_aligned(game->save.unlock_all ? "F2: all unlocked"
+                                                     : "Enter: play   Esc: back",
                                VIRTUAL_WIDTH - 20, VIRTUAL_HEIGHT - 22, 10, MUTED, 1, INK);
 }
 
@@ -415,21 +518,21 @@ void screens_update_pause(game_t *const game)
     audio_play(game, SFX_MENU_CONFIRM, 0.0f);
     switch (game->pause_selection)
     {
-        case 0:
-            game->paused = false;
-            break;
-        case 1:
-            game->paused = false;
-            level_restart_attempt(game);
-            break;
-        case 2:
-            game->select_cursor = game->level.stage_index;
-            entity_clear_all(game);
-            game_set_screen(game, GAME_SCREEN_SELECT);
-            break;
-        default:
-            game_return_to_title(game);
-            break;
+    case 0:
+        game->paused = false;
+        break;
+    case 1:
+        game->paused = false;
+        level_restart_attempt(game);
+        break;
+    case 2:
+        game->select_cursor = game->level.stage_index;
+        entity_clear_all(game);
+        game_set_screen(game, GAME_SCREEN_SELECT);
+        break;
+    default:
+        game_return_to_title(game);
+        break;
     }
 }
 
@@ -437,7 +540,11 @@ void screens_draw_pause(const game_t *const game)
 {
     const theme_t *const theme = background_theme(game->level.district);
     DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, with_alpha(INK, 0.55f));
-    const Rectangle panel = { (float)VIRTUAL_WIDTH * 0.5f - 200.0f, 210.0f, 400.0f, 300.0f };
+    const Rectangle panel =
+    {
+        (float)VIRTUAL_WIDTH * 0.5f - 200.0f, 210.0f, 400.0f, 300.0f
+    }
+    ;
     draw_panel(panel, theme->accent);
     pl_draw_text_centered("PAUSED", VIRTUAL_WIDTH / 2, 232, 40, PAPER, 3, BLACK);
     draw_menu(pause_items, PAUSE_ITEM_COUNT, game->pause_selection, VIRTUAL_WIDTH / 2, 300, 50,
@@ -485,25 +592,25 @@ void screens_update_clear(game_t *const game, const float delta_seconds)
     audio_play(game, SFX_MENU_CONFIRM, 0.0f);
     switch (game->clear_selection)
     {
-        case 0:
-            if (game->clear.stage_index + 1 >= STAGE_COUNT)
-            {
-                entity_clear_all(game);
-                game_set_screen(game, GAME_SCREEN_ENDING);
-            }
-            else
-            {
-                game_start_stage(game, game->clear.stage_index + 1);
-            }
-            break;
-        case 1:
-            game_start_stage(game, game->clear.stage_index);
-            break;
-        default:
-            game->select_cursor = game->clear.stage_index;
+    case 0:
+        if (game->clear.stage_index + 1 >= STAGE_COUNT)
+        {
             entity_clear_all(game);
-            game_set_screen(game, GAME_SCREEN_SELECT);
-            break;
+            game_set_screen(game, GAME_SCREEN_ENDING);
+        }
+        else
+        {
+            game_start_stage(game, game->clear.stage_index + 1);
+        }
+        break;
+    case 1:
+        game_start_stage(game, game->clear.stage_index);
+        break;
+    default:
+        game->select_cursor = game->clear.stage_index;
+        entity_clear_all(game);
+        game_set_screen(game, GAME_SCREEN_SELECT);
+        break;
     }
 }
 
@@ -516,8 +623,12 @@ void screens_draw_clear(const game_t *const game)
     const float eased = 1.0f - (1.0f - slide) * (1.0f - slide);
 
     DrawRectangle(0, 0, VIRTUAL_WIDTH, VIRTUAL_HEIGHT, with_alpha(INK, 0.45f * eased));
-    const Rectangle panel = { (float)VIRTUAL_WIDTH * 0.5f - 290.0f,
-                              150.0f + (1.0f - eased) * 60.0f, 580.0f, 400.0f };
+    const Rectangle panel =
+    {
+        (float)VIRTUAL_WIDTH * 0.5f - 290.0f, 150.0f + (1.0f - eased) * 60.0f,
+                              580.0f, 400.0f
+                              }
+                              ;
     draw_panel(panel, theme->accent);
 
     const int center = VIRTUAL_WIDTH / 2;
@@ -536,7 +647,8 @@ void screens_draw_clear(const game_t *const game)
     if (report->new_best)
     {
         const float pulse = 0.6f + 0.4f * sinf(game->time * 8.0f);
-        pl_draw_text_centered("NEW BEST", center, top + 170, 20, with_alpha(VERMILION, pulse), 2, BLACK);
+        pl_draw_text_centered("NEW BEST", center, top + 170, 20, with_alpha(VERMILION, pulse), 2,
+                              BLACK);
     }
     else
     {
@@ -547,7 +659,11 @@ void screens_draw_clear(const game_t *const game)
 
     /* Seal, charms, falls. */
     const float row_y = (float)top + 232.0f;
-    hud_draw_seal((Vector2){ (float)center - 170.0f, row_y + 12.0f }, 22.0f, report->par_beaten);
+    hud_draw_seal((Vector2)
+    {
+        (float)center - 170.0f, row_y + 12.0f
+    }
+    , 22.0f, report->par_beaten);
     hud_format_time(stage->par_seconds, time_text, (int)sizeof(time_text));
     snprintf(line, sizeof(line), "par %s", time_text);
     pl_draw_text_centered(line, center - 170, (int)row_y + 42, 10, MUTED, 1, BLACK);
@@ -555,7 +671,11 @@ void screens_draw_clear(const game_t *const game)
     for (int charm = 0; charm < report->charm_total; ++charm)
     {
         const float offset = ((float)charm - (float)(report->charm_total - 1) * 0.5f) * 24.0f;
-        hud_draw_charm_icon((Vector2){ (float)center + offset, row_y + 12.0f }, 1.4f,
+        hud_draw_charm_icon((Vector2)
+        {
+            (float)center + offset, row_y + 12.0f
+        }
+        , 1.4f,
                             charm < report->charms);
     }
     snprintf(line, sizeof(line), "charms %d/%d", report->charms, report->charm_total);
@@ -570,9 +690,13 @@ void screens_draw_clear(const game_t *const game)
     {
         const bool chosen = item == game->clear_selection;
         const int x = center + (item - 1) * 170;
-        const char *const label = (item == 0 && report->stage_index + 1 >= STAGE_COUNT) ? "FINISH"
-                                                                                       : clear_items[item];
-        const Rectangle button = { (float)x - 70.0f, (float)top + 318.0f, 140.0f, 50.0f };
+        const char *const label =
+            (item == 0 && report->stage_index + 1 >= STAGE_COUNT) ? "FINISH" : clear_items[item];
+        const Rectangle button =
+        {
+            (float)x - 70.0f, (float)top + 318.0f, 140.0f, 50.0f
+        }
+        ;
         DrawRectangleRounded(button, 0.3f, 8, chosen ? theme->accent : with_alpha(PAPER, 0.12f));
         pl_draw_text_centered(label, x, top + 332, 20, chosen ? INK : PAPER, 0, BLANK);
     }
@@ -606,7 +730,11 @@ void screens_draw_ending(game_t *const game)
     {
         const float x = 80.0f + (float)index * 100.0f;
         const float sway = sinf(game->time * 1.5f + (float)index) * 3.0f;
-        hud_draw_lantern_icon((Vector2){ x + sway, 560.0f }, 1.6f, true);
+        hud_draw_lantern_icon((Vector2)
+        {
+            x + sway, 560.0f
+        }
+        , 1.6f, true);
     }
 
     float total = 0.0f;
@@ -637,14 +765,16 @@ void screens_draw_ending(game_t *const game)
     char line[96];
     hud_format_time(total, time_text, (int)sizeof(time_text));
     snprintf(line, sizeof(line), "Total of best times  %s", time_text);
-    pl_draw_text_centered(line, VIRTUAL_WIDTH / 2, 300, 30, with_alpha(theme->accent, fade_in), 3, INK);
-    snprintf(line, sizeof(line), "Moon seals %d / %d      Jade charms %d / %d", seals, STAGE_COUNT, charms,
-             charm_total);
+    pl_draw_text_centered(line, VIRTUAL_WIDTH / 2, 300, 30, with_alpha(theme->accent, fade_in), 3,
+                          INK);
+    snprintf(line, sizeof(line), "Moon seals %d / %d      Jade charms %d / %d", seals, STAGE_COUNT,
+             charms, charm_total);
     pl_draw_text_centered(line, VIRTUAL_WIDTH / 2, 346, 20, with_alpha(PAPER, fade_in), 2, INK);
 
     if (game->screen_time > 1.0f)
     {
         const float pulse = 0.5f + 0.5f * sinf(game->time * 3.0f);
-        pl_draw_text_centered("Press Enter", VIRTUAL_WIDTH / 2, 420, 20, with_alpha(MUTED, pulse), 2, INK);
+        pl_draw_text_centered("Press Enter", VIRTUAL_WIDTH / 2, 420, 20, with_alpha(MUTED, pulse),
+                              2, INK);
     }
 }

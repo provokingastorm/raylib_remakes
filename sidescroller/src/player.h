@@ -31,8 +31,7 @@ entity_t *player_get_entity(game_t *game, int slot_index);
 void player_add_score(game_t *game, const entity_t *player_entity, int points);
 
 /* Called by combat when a player fighter lands a hit. */
-void player_on_hit_landed(game_t *game, entity_t *player_entity,
-                          float meter_gain);
+void player_on_hit_landed(game_t *game, entity_t *player_entity, float meter_gain);
 
 /* True while at least one player still has a fighter or lives left. */
 bool player_any_in_game(const game_t *game);

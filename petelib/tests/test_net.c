@@ -12,21 +12,21 @@
 #include "petelib_net.h"
 #include "petelib_packet.h"
 
-#define TEST_PORT          47391
-#define TEST_WAIT_SECONDS  2.0
+#define TEST_PORT 47391
+#define TEST_WAIT_SECONDS 2.0
 
 static int checks_run = 0;
 static int checks_failed = 0;
 
-#define CHECK(condition)                                                     \
-    do                                                                       \
-    {                                                                        \
-        checks_run += 1;                                                     \
-        if (!(condition))                                                    \
-        {                                                                    \
-            checks_failed += 1;                                              \
-            printf("  FAILED %s:%d: %s\n", __FILE__, __LINE__, #condition);  \
-        }                                                                    \
+#define CHECK(condition)                                                                           \
+    do                                                                                             \
+    {                                                                                              \
+        checks_run += 1;                                                                           \
+        if (!(condition))                                                                          \
+        {                                                                                          \
+            checks_failed += 1;                                                                    \
+            printf("  FAILED %s:%d: %s\n", __FILE__, __LINE__, #condition);                        \
+        }                                                                                          \
     } while (0)
 
 static bool near(const float a, const float b, const float tolerance)
@@ -43,15 +43,27 @@ static void test_round_trip(void)
     pl_write_u16(&w, 0xBEEFu);
     pl_write_u32(&w, 0xDEADBEEFu);
     pl_write_i8(&w, -100);
-    pl_write_i8(&w, 999);                         /* clamps to 127        */
+    pl_write_i8(&w, 999); /* clamps to 127        */
     pl_write_i16(&w, -12345);
     pl_write_f32(&w, 3.25f);
     pl_write_unit(&w, 0.5f, 2.0f);
     pl_write_signed(&w, -0.75f, 1.0f);
-    pl_write_angle(&w, -PI * 0.5f);               /* reads as 1.5 pi      */
-    pl_write_vec3(&w, (Vector3){ 1.5f, -2.0f, 1000.25f });
-    pl_write_vec3_fixed(&w, (Vector3){ 12.34f, -0.5f, 900.0f }, 32.0f);
-    pl_write_color(&w, (Color){ 1, 2, 3, 4 });
+    pl_write_angle(&w, -PI * 0.5f); /* reads as 1.5 pi      */
+    pl_write_vec3(&w, (Vector3)
+    {
+        1.5f, -2.0f, 1000.25f
+    }
+    );
+    pl_write_vec3_fixed(&w, (Vector3)
+    {
+        12.34f, -0.5f, 900.0f
+    }
+    , 32.0f);
+    pl_write_color(&w, (Color)
+    {
+        1, 2, 3, 4
+    }
+    );
     pl_write_string(&w, "Ines", 200);
     pl_write_string(&w, "truncated", 5);
     CHECK(!w.overflow);
@@ -88,18 +100,26 @@ static void test_overflow_and_bad_input(void)
     pl_writer_t w;
     pl_writer_init(&w, buffer, (int)sizeof(buffer));
     pl_write_u16(&w, 1u);
-    pl_write_u32(&w, 2u);                         /* does not fit         */
+    pl_write_u32(&w, 2u); /* does not fit         */
     CHECK(w.overflow && w.size == 2);
 
     /* A NaN off the wire reads as 0; reading past the end gives zeros. */
-    const unsigned char nan_bytes[4] = { 0x00, 0x00, 0xC0, 0x7F };
+    const unsigned char nan_bytes[4] =
+    {
+        0x00, 0x00, 0xC0, 0x7F
+    }
+    ;
     pl_reader_t r;
     pl_reader_init(&r, nan_bytes, 4);
     CHECK(pl_read_f32(&r) == 0.0f);
     CHECK(pl_read_u32(&r) == 0u && r.overflow);
 
     /* A string that claims more bytes than the packet holds. */
-    const unsigned char short_string[3] = { 10, 'h', 'i' };
+    const unsigned char short_string[3] =
+    {
+        10, 'h', 'i'
+    }
+    ;
     char text[8] = "junk";
     pl_reader_init(&r, short_string, 3);
     pl_read_string(&r, text, (int)sizeof(text));
@@ -109,10 +129,11 @@ static void test_overflow_and_bad_input(void)
 /* Batch: collects what it "sends". */
 typedef struct sent_s
 {
-    int           count;
-    int           sizes[16];
+    int count;
+    int sizes[16];
     unsigned char data[16][PL_PACKET_MAX_DATAGRAM];
-} sent_t;
+}
+sent_t;
 
 static void record_send(const unsigned char *const data, const int size, void *const user)
 {
@@ -130,12 +151,16 @@ static sent_t sent;
 static void test_batch(void)
 {
     memset(&sent, 0, sizeof(sent));
-    const unsigned char header[3] = { 'H', 'D', 'R' };
+    const unsigned char header[3] =
+    {
+        'H', 'D', 'R'
+    }
+    ;
     pl_batch_t batch;
     pl_batch_begin(&batch, header, 3, 100, record_send, &sent);
     CHECK(pl_batch_max_chunk(&batch) == 96);
 
-    pl_batch_flush(&batch);                       /* nothing yet          */
+    pl_batch_flush(&batch); /* nothing yet          */
     CHECK(sent.count == 0);
 
     /* Five 40 byte chunks: two fit per 100 byte datagram. */
@@ -154,12 +179,16 @@ static void test_batch(void)
     for (int index = 0; index < sent.count; ++index)
     {
         CHECK(memcmp(sent.data[index], header, 3) == 0);
-        CHECK(sent.data[index][sent.sizes[index] - 1] == 0u);   /* end byte */
+        CHECK(sent.data[index][sent.sizes[index] - 1] == 0u); /* end byte */
     }
-    CHECK(sent.data[1][3] == 3 && sent.data[1][3 + 40] == 4);  /* whole chunks */
+    CHECK(sent.data[1][3] == 3 && sent.data[1][3 + 40] == 4); /* whole chunks */
 
     /* Chunks that can never fit, or overflowed, are dropped. */
-    unsigned char big[120] = { 0 };
+    unsigned char big[120] =
+    {
+        0
+    }
+    ;
     pl_writer_t chunk;
     pl_writer_init(&chunk, big, (int)sizeof(big));
     chunk.size = (int)sizeof(big);
@@ -185,13 +214,13 @@ static void test_reliable(void)
     /* Message 1 is lost: 2 arrives first and must wait for the resend. */
     CHECK(!pl_reliable_accept(&inbox, 2u));
     CHECK(pl_reliable_accept(&inbox, 1u));
-    CHECK(!pl_reliable_accept(&inbox, 1u));       /* duplicate            */
+    CHECK(!pl_reliable_accept(&inbox, 1u)); /* duplicate            */
     CHECK(pl_reliable_accept(&inbox, 2u));
     pl_reliable_ack(&outbox, inbox.done_id);
     CHECK(pl_reliable_pending(&outbox, pending, PL_RELIABLE_CAPACITY) == 1);
     CHECK(pending[0]->id == 3u);
-    pl_reliable_ack(&outbox, 1u);                 /* stale: ignored       */
-    pl_reliable_ack(&outbox, 99u);                /* impossible: ignored  */
+    pl_reliable_ack(&outbox, 1u);  /* stale: ignored       */
+    pl_reliable_ack(&outbox, 99u); /* impossible: ignored  */
     CHECK(outbox.acked_id == 2u);
 
     /* A receiver that never acknowledges fills the outbox. */
@@ -215,7 +244,11 @@ static void test_addresses(void)
     char text[32];
     pl_net_address_text(address, text, (int)sizeof(text));
     CHECK(strcmp(text, "127.0.0.1:555") == 0);
-    const pl_net_address_t other = { 0x7F000001u, 556 };
+    const pl_net_address_t other =
+    {
+        0x7F000001u, 556
+    }
+    ;
     CHECK(!pl_net_address_equal(address, other));
 }
 
@@ -237,7 +270,11 @@ static void test_loopback(void)
 
     /* Non-blocking: poll until it shows up. */
     unsigned char received[PL_PACKET_MAX_DATAGRAM];
-    pl_net_address_t from = { 0, 0 };
+    pl_net_address_t from =
+    {
+        0, 0
+    }
+    ;
     int size = -1;
     const double start = pl_net_time_seconds();
     while (size < 0 && pl_net_time_seconds() - start < TEST_WAIT_SECONDS)

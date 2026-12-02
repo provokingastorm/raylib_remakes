@@ -100,8 +100,7 @@ void entity_flush_destroyed(game_t *const game)
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
         entity_t *const entity = &game->entities[index];
-        if (entity->kind != ENTITY_KIND_NONE &&
-            (entity->flags & ENTITY_FLAG_PENDING_DESTROY) != 0u)
+        if (entity->kind != ENTITY_KIND_NONE && (entity->flags & ENTITY_FLAG_PENDING_DESTROY) != 0u)
         {
             free_slot(game, entity);
         }
@@ -218,8 +217,12 @@ Vector3 entity_lerp_position(const entity_t *const entity, const float alpha)
     {
         return b;
     }
-    return CLITERAL(Vector3){ a.x + (b.x - a.x) * alpha, a.y + (b.y - a.y) * alpha,
-                              a.z + (b.z - a.z) * alpha };
+    return CLITERAL(Vector3)
+    {
+        a.x + (b.x - a.x) * alpha, a.y + (b.y - a.y) * alpha,
+                              a.z + (b.z - a.z) * alpha
+                              }
+                              ;
 }
 
 float entity_lerp_yaw(const entity_t *const entity, const float alpha)
@@ -229,12 +232,20 @@ float entity_lerp_yaw(const entity_t *const entity, const float alpha)
 
 Vector3 yaw_forward(const float yaw)
 {
-    return CLITERAL(Vector3){ sinf(yaw), 0.0f, cosf(yaw) };
+    return CLITERAL(Vector3)
+    {
+        sinf(yaw), 0.0f, cosf(yaw)
+    }
+    ;
 }
 
 Vector3 yaw_right(const float yaw)
 {
-    return CLITERAL(Vector3){ -cosf(yaw), 0.0f, sinf(yaw) };
+    return CLITERAL(Vector3)
+    {
+        -cosf(yaw), 0.0f, sinf(yaw)
+    }
+    ;
 }
 
 float yaw_from_direction(const float x, const float z)

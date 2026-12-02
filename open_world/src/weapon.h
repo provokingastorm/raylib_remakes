@@ -26,26 +26,27 @@
 typedef struct weapon_def_s
 {
     const char *name;
-    float       damage;          /* per pellet                               */
-    int         pellets;
-    float       fire_interval;   /* seconds between shots                    */
-    int         mag_size;
-    float       reload_seconds;
-    float       spread_hip;      /* radians, half angle                      */
-    float       spread_aim;
-    float       spread_per_shot; /* bloom added per shot                     */
-    float       spread_max;
-    float       spread_recover;  /* radians per second                       */
-    float       range;
-    bool        automatic;
-    float       noise_radius;
-    float       kick;            /* camera shake for the player              */
-    int         price;           /* at Calder Hardware, 0 = not for sale     */
-    int         ammo_price;      /* per pack                                 */
-    int         ammo_pack;
-    int         max_reserve;
-    Color       tracer;
-} weapon_def_t;
+    float damage; /* per pellet                               */
+    int pellets;
+    float fire_interval; /* seconds between shots                    */
+    int mag_size;
+    float reload_seconds;
+    float spread_hip; /* radians, half angle                      */
+    float spread_aim;
+    float spread_per_shot; /* bloom added per shot                     */
+    float spread_max;
+    float spread_recover; /* radians per second                       */
+    float range;
+    bool automatic;
+    float noise_radius;
+    float kick;     /* camera shake for the player              */
+    int price;      /* at Calder Hardware, 0 = not for sale     */
+    int ammo_price; /* per pack                                 */
+    int ammo_pack;
+    int max_reserve;
+    Color tracer;
+}
+weapon_def_t;
 
 const weapon_def_t *weapon_def(weapon_id_t weapon);
 

@@ -27,32 +27,32 @@
 #include <stddef.h>
 
 /* Bump when the dustbowl_api_t layout or the meaning of its fields changes. */
-#define DUSTBOWL_API_VERSION    1
+#define DUSTBOWL_API_VERSION 1
 
 #define DUSTBOWL_API_ENTRY_NAME "dustbowl_get_api"
 #define DUSTBOWL_WINDOW_TITLE_MAX 128
 
 #if defined(DUSTBOWL_HOT_RELOAD) && defined(DUSTBOWL_BUILDING_GAME_LIBRARY)
-    #if defined(_WIN32)
-        #define DUSTBOWL_EXPORT __declspec(dllexport)
-    #else
-        #define DUSTBOWL_EXPORT __attribute__((visibility("default")))
-    #endif
+#if defined(_WIN32)
+#define DUSTBOWL_EXPORT __declspec(dllexport)
 #else
-    #define DUSTBOWL_EXPORT
+#define DUSTBOWL_EXPORT __attribute__((visibility("default")))
+#endif
+#else
+#define DUSTBOWL_EXPORT
 #endif
 
 typedef struct dustbowl_api_s
 {
-    int         api_version;      /* DUSTBOWL_API_VERSION                   */
-    int         state_version;    /* see DUSTBOWL_STATE_VERSION             */
-    size_t      state_size;       /* bytes of game memory the game needs    */
+    int api_version;   /* DUSTBOWL_API_VERSION                   */
+    int state_version; /* see DUSTBOWL_STATE_VERSION             */
+    size_t state_size; /* bytes of game memory the game needs    */
 
     /* Window settings, read once by the host before the window opens.
      * The title is copied by the host (it lives in the library). */
-    int         window_width;
-    int         window_height;
-    int         target_frames_per_second;
+    int window_width;
+    int window_height;
+    int target_frames_per_second;
     const char *window_title;
 
     /* Starts a brand new game in zeroed memory. */
@@ -66,7 +66,8 @@ typedef struct dustbowl_api_s
 
     /* One frame of rendering, between BeginDrawing and EndDrawing. */
     void (*draw)(const void *game_memory);
-} dustbowl_api_t;
+}
+dustbowl_api_t;
 
 /* The only symbol the host looks up in the game library.  Returned as
  * `const void *` to match petelib's pl_hot_module_entry_fn. */

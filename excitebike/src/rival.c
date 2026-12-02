@@ -23,30 +23,30 @@
 #include "race.h"
 #include "roster.h"
 
-#define STIMULUS_OVERTAKEN       0
-#define SKIM_WHEELIE_LOW         0.38f
-#define SKIM_LOOKAHEAD           70.0f
-#define CHASE_MAX_HEAT           0.78f
-#define COOL_HYSTERESIS          0.35f
-#define TURBO_HEAT_CEILING       0.90f
+#define STIMULUS_OVERTAKEN 0
+#define SKIM_WHEELIE_LOW 0.38f
+#define SKIM_LOOKAHEAD 70.0f
+#define CHASE_MAX_HEAT 0.78f
+#define COOL_HYSTERESIS 0.35f
+#define TURBO_HEAT_CEILING 0.90f
 
-#define LANE_COST_CHANGE         25.0f
-#define LANE_COST_BALE           2400.0f
-#define LANE_COST_MUD            320.0f
-#define LANE_COST_ROUGH          170.0f
-#define LANE_COST_ROUGH_SKIM     70.0f
-#define LANE_COST_WATER          60.0f
-#define LANE_COST_WATER_HOT      -140.0f
-#define LANE_COST_SLOW_RIDER     420.0f
-#define LANE_COST_ALONGSIDE      5000.0f
-#define LANE_COST_BLOCK_BONUS    -180.0f
-#define LANE_SWITCH_MARGIN       40.0f
-#define BLOCK_RANGE              240.0f
-#define LANDING_RUNOUT_SECONDS   0.45f   /* look past a landing for bales   */
-#define LOOKAHEAD_SECONDS        0.9f    /* hazard scan grows with speed     */
-#define BALE_VETO_SECONDS        0.35f   /* never swerve into a bale closer  */
-#define PLAN_COAST_MIN_SPEED     220.0f
-#define PLAN_STOPPED_SPEED       60.0f
+#define LANE_COST_CHANGE 25.0f
+#define LANE_COST_BALE 2400.0f
+#define LANE_COST_MUD 320.0f
+#define LANE_COST_ROUGH 170.0f
+#define LANE_COST_ROUGH_SKIM 70.0f
+#define LANE_COST_WATER 60.0f
+#define LANE_COST_WATER_HOT -140.0f
+#define LANE_COST_SLOW_RIDER 420.0f
+#define LANE_COST_ALONGSIDE 5000.0f
+#define LANE_COST_BLOCK_BONUS -180.0f
+#define LANE_SWITCH_MARGIN 40.0f
+#define BLOCK_RANGE 240.0f
+#define LANDING_RUNOUT_SECONDS 0.45f /* look past a landing for bales   */
+#define LOOKAHEAD_SECONDS 0.9f       /* hazard scan grows with speed     */
+#define BALE_VETO_SECONDS 0.35f      /* never swerve into a bale closer  */
+#define PLAN_COAST_MIN_SPEED 220.0f
+#define PLAN_STOPPED_SPEED 60.0f
 
 typedef struct rival_nodes_s
 {
@@ -60,14 +60,15 @@ typedef struct rival_nodes_s
     int cruise;
     int steady;
     int push;
-} rival_nodes_t;
+}
+rival_nodes_t;
 
-static pl_behavior_tree_t  behavior_tree;
+static pl_behavior_tree_t behavior_tree;
 static pl_behavior_style_t styles[RIDER_STYLE_COUNT];
-static rival_nodes_t       nodes;
-static bool                behavior_ready;
+static rival_nodes_t nodes;
+static bool behavior_ready;
 
-static game_t          *active_game;      /* valid only inside rival_think */
+static game_t *active_game; /* valid only inside rival_think */
 static bike_controls_t *active_controls;
 
 /* ========================================================================== */
@@ -98,7 +99,11 @@ float rival_score_policy(const track_state_t *const track, const entity_t *const
                          const rival_policy_t policy, landing_t *const out_landing)
 {
     entity_t sim = *rider;
-    bike_controls_t controls = { false, false, 0.0f, 0 };
+    bike_controls_t controls =
+    {
+        false, false, 0.0f, 0
+    }
+    ;
     if (out_landing != NULL)
     {
         *out_landing = LANDING_NONE;
@@ -137,10 +142,17 @@ float rival_score_policy(const track_state_t *const track, const entity_t *const
             float score = 0.0f;
             switch (sim.last_landing)
             {
-                case LANDING_PERFECT: score = 60.0f; break;
-                case LANDING_CLEAN:   score = 20.0f; break;
-                case LANDING_ROUGH:   score = -220.0f; break;
-                default:              break;
+            case LANDING_PERFECT:
+                score = 60.0f;
+                break;
+            case LANDING_CLEAN:
+                score = 20.0f;
+                break;
+            case LANDING_ROUGH:
+                score = -220.0f;
+                break;
+            default:
+                break;
             }
             if (out_landing != NULL)
             {
@@ -152,7 +164,11 @@ float rival_score_policy(const track_state_t *const track, const entity_t *const
                 score -= 80.0f;
             }
             /* A clean landing straight into a bale is still a crash. */
-            const bike_controls_t roll = { true, false, 0.0f, 0 };
+            const bike_controls_t roll =
+            {
+                true, false, 0.0f, 0
+            }
+            ;
             for (float after = 0.0f; after < LANDING_RUNOUT_SECONDS; after += FIXED_TIMESTEP)
             {
                 if ((bike_step(track, &sim, &roll, FIXED_TIMESTEP) & BIKE_EVENT_CRASHED) != 0u)
@@ -181,8 +197,8 @@ static int plan_policy(const track_state_t *const track, const entity_t *const r
     int best_policy = RIVAL_POLICY_THROTTLE;
     float best_score = -1.0e9f;
     /* Coasting only makes sense when there is speed to shed. */
-    const int first = rider->speed < PLAN_COAST_MIN_SPEED ? RIVAL_POLICY_THROTTLE
-                                                          : RIVAL_POLICY_COAST;
+    const int first =
+        rider->speed < PLAN_COAST_MIN_SPEED ? RIVAL_POLICY_THROTTLE : RIVAL_POLICY_COAST;
     for (int policy = first; policy < RIVAL_POLICY_COUNT; ++policy)
     {
         const float score = rival_score_policy(track, rider, (rival_policy_t)policy, NULL);
@@ -357,54 +373,88 @@ void rival_init(void)
     pl_behavior_tree_t *const tree = &behavior_tree;
     pl_behavior_tree_init(tree);
 
-    const pl_behavior_node_config_t root_config = { .name = "ride" };
+    const pl_behavior_node_config_t root_config =
+    {
+        .name = "ride"
+    }
+    ;
     nodes.root = pl_behavior_add_decider(tree, PL_BEHAVIOR_NODE_PRIORITY, &root_config);
 
-    const pl_behavior_node_config_t down_config = {
-        .name = "down", .relevance = down_relevant, .update = down_update
-    };
+    const pl_behavior_node_config_t down_config =
+    {
+        .name = "down",
+                                                    .relevance = down_relevant,
+                                                    .update = down_update
+                                                    }
+                                                    ;
     nodes.down = pl_behavior_add_action(tree, &down_config);
 
-    const pl_behavior_node_config_t fly_config = {
+    const pl_behavior_node_config_t fly_config =
+    {
         .name = "fly", .relevance = fly_relevant, .enter = fly_enter, .update = fly_update
-    };
+    }
+    ;
     nodes.fly = pl_behavior_add_action(tree, &fly_config);
 
-    const pl_behavior_node_config_t line_up_config = {
-        .name = "line up", .relevance = line_up_relevant, .enter = line_up_enter,
-        .update = line_up_update
-    };
+    const pl_behavior_node_config_t line_up_config =
+    {
+        .name = "line up",
+                                                       .relevance = line_up_relevant,
+                                                       .enter = line_up_enter,
+                                                       .update = line_up_update
+                                                       }
+                                                       ;
     nodes.line_up = pl_behavior_add_action(tree, &line_up_config);
 
-    const pl_behavior_node_config_t skim_config = {
+    const pl_behavior_node_config_t skim_config =
+    {
         .name = "skim", .relevance = skim_relevant, .update = skim_update, .exit = skim_exit
-    };
+    }
+    ;
     nodes.skim = pl_behavior_add_action(tree, &skim_config);
 
-    const pl_behavior_node_config_t chase_config = {
-        .name = "chase", .relevance = chase_relevant, .update = chase_update,
-        .stimulus_mask = 1u << STIMULUS_OVERTAKEN, .max_run_seconds = 2.5f,
-        .cooldown_seconds = 4.0f
-    };
+    const pl_behavior_node_config_t chase_config =
+    {
+        .name = "chase",
+                                                     .relevance = chase_relevant,
+                                                     .update = chase_update,
+                                                     .stimulus_mask = 1u << STIMULUS_OVERTAKEN,
+                                                     .max_run_seconds = 2.5f,
+                                                     .cooldown_seconds = 4.0f
+                                                     }
+                                                     ;
     nodes.chase = pl_behavior_add_action(tree, &chase_config);
 
-    const pl_behavior_node_config_t cool_config = {
-        .name = "cool", .relevance = cool_relevant, .update = throttle_update
-    };
+    const pl_behavior_node_config_t cool_config =
+    {
+        .name = "cool",
+                                                    .relevance = cool_relevant,
+                                                    .update = throttle_update
+                                                    }
+                                                    ;
     nodes.cool = pl_behavior_add_action(tree, &cool_config);
 
-    const pl_behavior_node_config_t cruise_config = { .name = "cruise" };
+    const pl_behavior_node_config_t cruise_config =
+    {
+        .name = "cruise"
+    }
+    ;
     nodes.cruise = pl_behavior_add_decider(tree, PL_BEHAVIOR_NODE_RANDOM, &cruise_config);
 
-    const pl_behavior_node_config_t steady_config = {
-        .name = "steady", .update = throttle_update, .max_run_seconds = 1.4f
-    };
+    const pl_behavior_node_config_t steady_config =
+    {
+        .name = "steady",
+                                                      .update = throttle_update,
+                                                      .max_run_seconds = 1.4f
+                                                      }
+                                                      ;
     nodes.steady = pl_behavior_add_action(tree, &steady_config);
 
-    const pl_behavior_node_config_t push_config = {
-        .name = "push", .relevance = push_relevant, .update = push_update,
-        .max_run_seconds = 1.1f
-    };
+    const pl_behavior_node_config_t push_config =
+    {
+        .name = "push", .relevance = push_relevant, .update = push_update, .max_run_seconds = 1.1f
+    }
+    ;
     nodes.push = pl_behavior_add_action(tree, &push_config);
 
     pl_behavior_add_child(tree, nodes.root, nodes.down);
@@ -425,8 +475,7 @@ void rival_init(void)
         pl_behavior_style_init(&styles[style], NULL);
     }
     pl_behavior_style_set(&styles[RIDER_STYLE_PRO], nodes.chase, PL_BEHAVIOR_STYLE_DISABLE);
-    pl_behavior_style_set(&styles[RIDER_STYLE_STRATEGIST], nodes.chase,
-                          PL_BEHAVIOR_STYLE_DISABLE);
+    pl_behavior_style_set(&styles[RIDER_STYLE_STRATEGIST], nodes.chase, PL_BEHAVIOR_STYLE_DISABLE);
     pl_behavior_style_set(&styles[RIDER_STYLE_ROOKIE], nodes.chase, PL_BEHAVIOR_STYLE_DISABLE);
     /* The hothead never eases off to cool down: the engine decides. */
     pl_behavior_style_set(&styles[RIDER_STYLE_HOTHEAD], nodes.cool, PL_BEHAVIOR_STYLE_DISABLE);
@@ -485,8 +534,8 @@ static float lane_traffic_cost(game_t *const game, const entity_t *const rider, 
         {
             continue;
         }
-        const bool in_lane = fabsf(other->z - lane_z) < SAME_LANE_DEPTH ||
-                             other->lane_target == lane;
+        const bool in_lane =
+            fabsf(other->z - lane_z) < SAME_LANE_DEPTH || other->lane_target == lane;
         if (!in_lane)
         {
             continue;
@@ -502,8 +551,8 @@ static float lane_traffic_cost(game_t *const game, const entity_t *const rider, 
             cost += LANE_COST_SLOW_RIDER;
         }
         /* The bully likes to sit right in front of someone. */
-        if (style_of(rider)->style == RIDER_STYLE_BULLY && dx < -BIKE_LENGTH &&
-            dx > -BLOCK_RANGE && entity_has_flag(other, ENTITY_FLAG_PLAYER))
+        if (style_of(rider)->style == RIDER_STYLE_BULLY && dx < -BIKE_LENGTH && dx > -BLOCK_RANGE &&
+            entity_has_flag(other, ENTITY_FLAG_PLAYER))
         {
             cost += LANE_COST_BLOCK_BONUS;
         }

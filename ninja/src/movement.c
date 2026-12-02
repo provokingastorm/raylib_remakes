@@ -25,16 +25,17 @@
 #include <math.h>
 #include <string.h>
 
-#define PROBE_TOLERANCE   0.75f
-#define WALL_TOLERANCE    1.5f
-#define EDGE_EPSILON      0.01f
+#define PROBE_TOLERANCE 0.75f
+#define WALL_TOLERANCE 1.5f
+#define EDGE_EPSILON 0.01f
 
 typedef enum vertical_hit_e
 {
     VERTICAL_HIT_NONE = 0,
     VERTICAL_HIT_FLOOR,
     VERTICAL_HIT_CEILING
-} vertical_hit_t;
+}
+vertical_hit_t;
 
 /* ========================================================================== */
 /* Small helpers                                                              */
@@ -70,8 +71,7 @@ static Rectangle body_rect(const entity_t *const body)
 
 /* Moves along x; returns true and stops flush when a wall is hit.  Steps
  * are always shorter than a tile, so checking the leading column is enough. */
-static bool move_horizontal(const level_state_t *const level, entity_t *const body,
-                            const float dx)
+static bool move_horizontal(const level_state_t *const level, entity_t *const body, const float dx)
 {
     if (dx == 0.0f)
     {
@@ -109,9 +109,8 @@ static bool move_horizontal(const level_state_t *const level, entity_t *const bo
 
 /* Moves along y.  Beams only stop a body that was above them before the
  * move, which is what makes them one way. */
-static vertical_hit_t move_vertical(const level_state_t *const level,
-                                    entity_t *const body, const float dy,
-                                    const bool use_beams)
+static vertical_hit_t move_vertical(const level_state_t *const level, entity_t *const body,
+                                    const float dy, const bool use_beams)
 {
     if (dy == 0.0f)
     {
@@ -163,8 +162,8 @@ static vertical_hit_t move_vertical(const level_state_t *const level,
 
 /* Rising into the very corner of a ceiling tile slides the body sideways
  * instead of stopping the jump dead. */
-static void nudge_around_corner(const level_state_t *const level,
-                                entity_t *const body, const float dy)
+static void nudge_around_corner(const level_state_t *const level, entity_t *const body,
+                                const float dy)
 {
     Rectangle moved = body_rect(body);
     moved.y += dy;
@@ -180,8 +179,7 @@ static void nudge_around_corner(const level_state_t *const level,
             shifted.x += offset * (float)sign;
             Rectangle beside = body_rect(body);
             beside.x += offset * (float)sign;
-            if (!level_rect_hits_solid(level, shifted) &&
-                !level_rect_hits_solid(level, beside))
+            if (!level_rect_hits_solid(level, shifted) && !level_rect_hits_solid(level, beside))
             {
                 body->x += offset * (float)sign;
                 return;
@@ -258,10 +256,8 @@ static int probe_wall(const level_state_t *const level, const entity_t *const bo
 }
 
 /* The tile under the middle of the feet, if it has the given type. */
-static bool support_tile_under_center(const level_state_t *const level,
-                                      const entity_t *const body,
-                                      const tile_type_t type, int *const out_x,
-                                      int *const out_y)
+static bool support_tile_under_center(const level_state_t *const level, const entity_t *const body,
+                                      const tile_type_t type, int *const out_x, int *const out_y)
 {
     const int row = tile_of(body->y + body->half_height + 0.5f);
     const int column = tile_of(body->x);
@@ -323,8 +319,7 @@ static void integrate(const level_state_t *const level, entity_t *const body,
     }
 
     bool beams_only = false;
-    const bool grounded = body->vy >= 0.0f && probe_ground(level, body, use_beams,
-                                                           &beams_only);
+    const bool grounded = body->vy >= 0.0f && probe_ground(level, body, use_beams, &beams_only);
     if (grounded)
     {
         int drum_x = 0;
@@ -362,8 +357,7 @@ static void integrate(const level_state_t *const level, entity_t *const body,
 
     const int previous_wall = body->wall_side;
     body->wall_side = body->on_ground ? 0 : probe_wall(level, body);
-    if (previous_wall != 0 && body->wall_side == 0 && !body->on_ground &&
-        !events->wall_jumped)
+    if (previous_wall != 0 && body->wall_side == 0 && !body->on_ground && !events->wall_jumped)
     {
         body->wall_grace_side = previous_wall;
         body->wall_grace_timer = WALL_GRACE_SECONDS;
@@ -371,8 +365,7 @@ static void integrate(const level_state_t *const level, entity_t *const body,
 }
 
 /* Ground and air acceleration shared by free movement and a grounded rope. */
-static void update_horizontal(entity_t *const body, const float move_x,
-                              const float delta_seconds)
+static void update_horizontal(entity_t *const body, const float move_x, const float delta_seconds)
 {
     if (move_x != 0.0f)
     {
@@ -460,8 +453,7 @@ static void free_step(const level_state_t *const level, entity_t *const body,
         float gravity;
         if (body->vy < 0.0f)
         {
-            gravity = (body->jump_rising && !input->jump_held) ? GRAVITY_JUMP_CUT
-                                                               : GRAVITY_RISE;
+            gravity = (body->jump_rising && !input->jump_held) ? GRAVITY_JUMP_CUT : GRAVITY_RISE;
         }
         else
         {
@@ -692,15 +684,18 @@ void movement_step(const level_state_t *const level, entity_t *const body,
     }
     if (body->hook_anchor < 0 && input->hook_held && body->hook_buffer_timer > 0.0f)
     {
-        const Vector2 from = { body->x, body->y };
+        const Vector2 from =
+        {
+            body->x, body->y
+        }
+        ;
         const int anchor = movement_find_anchor(level, from);
         if (anchor >= 0)
         {
             const float dx = body->x - level->anchors[anchor].x;
             const float dy = body->y - level->anchors[anchor].y;
             body->hook_anchor = anchor;
-            body->rope_length = clampf(sqrtf(dx * dx + dy * dy), ROPE_MIN_LENGTH,
-                                       ROPE_MAX_LENGTH);
+            body->rope_length = clampf(sqrtf(dx * dx + dy * dy), ROPE_MIN_LENGTH, ROPE_MAX_LENGTH);
             body->hook_buffer_timer = 0.0f;
             body->jump_rising = false;
             events->hooked = true;

@@ -37,20 +37,20 @@
 
 typedef struct traffic_state_s
 {
-    float           spawn_timer;
+    float spawn_timer;
     entity_handle_t player_cars[MAX_PLAYERS]; /* last car each player drove: kept */
-    int             anchor_slot;     /* whose surroundings get filled next   */
+    int anchor_slot;                          /* whose surroundings get filled next   */
     float parking_cooldown[MAX_CITY_MARKERS];
-    bool  parking_used[MAX_CITY_MARKERS];
-} traffic_state_t;
+    bool parking_used[MAX_CITY_MARKERS];
+}
+traffic_state_t;
 
 void traffic_update(game_t *game, float delta_seconds);
 
 /* A car on the a->b lane, `distance` meters past a, with a driver of the
  * given faction (FACTION_NONE = civilian) and optional passengers. */
 entity_t *traffic_spawn_car(game_t *game, vehicle_model_t model, int node_a, int node_b,
-                            float distance, faction_t faction, int passengers,
-                            drive_mode_t mode);
+                            float distance, faction_t faction, int passengers, drive_mode_t mode);
 
 /* A police cruiser on its way to `target`. */
 entity_t *traffic_spawn_police_response(game_t *game, Vector3 target, int heat_level);

@@ -18,13 +18,14 @@
 
 typedef struct camera_state_s
 {
-    float   x;               /* left edge of the view in stage space          */
-    float   limit_x;         /* farthest x the camera may reach right now     */
-    bool    locked;          /* a wave is holding the camera in place         */
-    float   shake_time;
-    float   shake_strength;
-    Vector2 shake_offset;    /* applied when drawing the world                */
-} camera_state_t;
+    float x;       /* left edge of the view in stage space          */
+    float limit_x; /* farthest x the camera may reach right now     */
+    bool locked;   /* a wave is holding the camera in place         */
+    float shake_time;
+    float shake_strength;
+    Vector2 shake_offset; /* applied when drawing the world                */
+}
+camera_state_t;
 
 void camera_reset(game_t *game, float x);
 void camera_update(game_t *game, float delta_seconds);

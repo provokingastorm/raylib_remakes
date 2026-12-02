@@ -15,10 +15,10 @@
 #include "particles.h"
 #include "player.h"
 
-#define ARROW_HALF_LENGTH     11.0f
-#define ARROW_HALF_THICKNESS  2.5f
-#define SHURIKEN_HALF_SIZE    5.0f
-#define ARROW_SOUND_VOLUME    0.35f
+#define ARROW_HALF_LENGTH 11.0f
+#define ARROW_HALF_THICKNESS 2.5f
+#define SHURIKEN_HALF_SIZE 5.0f
+#define ARROW_SOUND_VOLUME 0.35f
 
 /* ========================================================================== */
 /* Blades                                                                     */
@@ -126,7 +126,11 @@ static void update_projectile(game_t *const game, entity_t *const projectile,
     /* The tip is what hits the wall. */
     const float speed = sqrtf(projectile->vx * projectile->vx + projectile->vy * projectile->vy);
     const float reach = fmaxf(projectile->half_width, projectile->half_height);
-    Vector2 tip = { projectile->x, projectile->y };
+    Vector2 tip =
+    {
+        projectile->x, projectile->y
+    }
+    ;
     if (speed > 0.0f)
     {
         tip.x += projectile->vx / speed * reach;
@@ -136,7 +140,11 @@ static void update_projectile(game_t *const game, entity_t *const projectile,
     const int tile_y = (int)floorf(tip.y / (float)TILE_SIZE);
     if (level_tile_blocks(&game->level, tile_x, tile_y) || projectile->lifetime <= 0.0f)
     {
-        particles_sparks(game, tip, 4, (Color){ 255, 220, 170, 255 });
+        particles_sparks(game, tip, 4, (Color)
+        {
+            255, 220, 170, 255
+        }
+        );
         audio_play_volume(game, SFX_THUNK, 0.1f, 0.35f);
         entity_destroy(projectile);
     }
@@ -150,11 +158,31 @@ static Vector2 direction_vector(const direction_t direction)
 {
     switch (direction)
     {
-        case DIRECTION_UP:    return (Vector2){ 0.0f, -1.0f };
-        case DIRECTION_DOWN:  return (Vector2){ 0.0f, 1.0f };
-        case DIRECTION_LEFT:  return (Vector2){ -1.0f, 0.0f };
-        case DIRECTION_RIGHT:
-        default:              return (Vector2){ 1.0f, 0.0f };
+    case DIRECTION_UP:
+        return (Vector2)
+        {
+            0.0f, -1.0f
+        }
+        ;
+    case DIRECTION_DOWN:
+        return (Vector2)
+        {
+            0.0f, 1.0f
+        }
+        ;
+    case DIRECTION_LEFT:
+        return (Vector2)
+        {
+            -1.0f, 0.0f
+        }
+        ;
+    case DIRECTION_RIGHT:
+    default:
+        return (Vector2)
+        {
+            1.0f, 0.0f
+        }
+        ;
     }
 }
 
@@ -178,15 +206,29 @@ static void fire_traps(game_t *const game, const float delta_seconds)
             continue;
         }
         const Vector2 direction = direction_vector(trap->direction);
-        const Vector2 center = { (float)(trap->tile_x * TILE_SIZE) + (float)TILE_SIZE * 0.5f,
-                                 (float)(trap->tile_y * TILE_SIZE) + (float)TILE_SIZE * 0.5f };
+        const Vector2 center =
+        {
+            (float)(trap->tile_x * TILE_SIZE) + (float)TILE_SIZE * 0.5f,
+                                 (float)(trap->tile_y * TILE_SIZE) + (float)TILE_SIZE * 0.5f
+                                 }
+                                 ;
         const float offset = (float)TILE_SIZE * 0.5f + ARROW_HALF_LENGTH * 0.5f;
-        const Vector2 muzzle = { center.x + direction.x * offset,
-                                 center.y + direction.y * offset };
+        const Vector2 muzzle =
+        {
+            center.x + direction.x * offset, center.y + direction.y * offset
+        }
+        ;
         hazards_spawn_projectile(game, PROJECTILE_ARROW, muzzle,
-                                 (Vector2){ direction.x * ARROW_SPEED,
-                                            direction.y * ARROW_SPEED });
-        particles_puff(game, muzzle, 2, (Color){ 210, 200, 190, 110 });
+                                 (Vector2)
+                                 {
+                                     direction.x * ARROW_SPEED, direction.y * ARROW_SPEED
+                                 }
+                                 );
+        particles_puff(game, muzzle, 2, (Color)
+        {
+            210, 200, 190, 110
+        }
+        );
         fired_any = true;
     }
     if (fired_any)
@@ -214,7 +256,11 @@ void hazards_update(game_t *const game, const float delta_seconds)
 
     entity_t *const player = player_get(game);
     const bool vulnerable = player != NULL && player->player_state == PLAYER_STATE_ALIVE;
-    const Rectangle body = vulnerable ? entity_rect(player) : (Rectangle){ 0 };
+    const Rectangle body = vulnerable ? entity_rect(player) : (Rectangle)
+    {
+        0
+    }
+    ;
 
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
@@ -226,9 +272,12 @@ void hazards_update(game_t *const game, const float delta_seconds)
         if (entity->kind == ENTITY_KIND_BLADE)
         {
             update_blade(entity, delta_seconds);
-            if (vulnerable &&
-                level_rect_touches_circle(body, (Vector2){ entity->x, entity->y },
-                                          BLADE_KILL_RADIUS))
+            if (vulnerable && level_rect_touches_circle(body, (Vector2)
+            {
+                entity->x, entity->y
+            }
+            ,
+                                                        BLADE_KILL_RADIUS))
             {
                 player_kill(game, cause_for(entity));
             }

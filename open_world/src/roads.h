@@ -27,11 +27,11 @@
 
 #define ROAD_NODE_COUNT (ROAD_NODES * ROAD_NODES)
 
-int     road_node(int i, int j);            /* -1 when off the grid          */
-int     road_node_i(int node);
-int     road_node_j(int node);
+int road_node(int i, int j); /* -1 when off the grid          */
+int road_node_i(int node);
+int road_node_j(int node);
 Vector3 road_node_position(int node);
-int     road_nearest_node(Vector3 point);
+int road_nearest_node(Vector3 point);
 
 /* Neighbors of a node (2 to 4).  Returns the count. */
 int road_neighbors(int node, int out_nodes[4]);

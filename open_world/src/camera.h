@@ -32,26 +32,28 @@ typedef enum camera_mode_e
     CAMERA_MODE_VEHICLE,
     CAMERA_MODE_DEATH,
     CAMERA_MODE_TITLE
-} camera_mode_t;
+}
+camera_mode_t;
 
 typedef struct camera_state_s
 {
     camera_mode_t mode;
-    float         yaw;              /* look direction, see config.h         */
-    float         pitch;            /* positive looks up                    */
-    float         distance;         /* smoothed boom length                 */
-    float         fov;              /* smoothed, degrees                    */
-    float         aim_blend;        /* 0 hip .. 1 aiming                    */
-    float         freelook_timer;   /* driving: seconds of manual control   */
-    float         orbit_angle;      /* death / title orbit                  */
-    float         shake;
-    Vector3       pivot;            /* smoothed point the boom hangs from   */
-    Vector3       position;
-    Vector3       forward;          /* unit view direction                  */
-    Camera3D      view;             /* what render.c draws with             */
-    Vector3       aim_origin;
-    Vector3       aim_dir;
-} camera_state_t;
+    float yaw;            /* look direction, see config.h         */
+    float pitch;          /* positive looks up                    */
+    float distance;       /* smoothed boom length                 */
+    float fov;            /* smoothed, degrees                    */
+    float aim_blend;      /* 0 hip .. 1 aiming                    */
+    float freelook_timer; /* driving: seconds of manual control   */
+    float orbit_angle;    /* death / title orbit                  */
+    float shake;
+    Vector3 pivot; /* smoothed point the boom hangs from   */
+    Vector3 position;
+    Vector3 forward; /* unit view direction                  */
+    Camera3D view;   /* what render.c draws with             */
+    Vector3 aim_origin;
+    Vector3 aim_dir;
+}
+camera_state_t;
 
 void camera_init(game_t *game);
 

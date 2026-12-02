@@ -16,8 +16,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#define SAVE_FILE_NAME   "moonstep_save.txt"
-#define SAVE_HEADER      "moonstep-save 1"
+#define SAVE_FILE_NAME "moonstep_save.txt"
+#define SAVE_HEADER "moonstep-save 1"
 
 void save_load(save_state_t *const save)
 {
@@ -41,8 +41,8 @@ void save_load(save_state_t *const save)
         int cleared = 0;
         float best = 0.0f;
         int charms = 0;
-        if (sscanf(line, "%d %d %f %d", &index, &cleared, &best, &charms) == 4 &&
-            index >= 0 && index < STAGE_COUNT)
+        if (sscanf(line, "%d %d %f %d", &index, &cleared, &best, &charms) == 4 && index >= 0 &&
+            index < STAGE_COUNT)
         {
             save->stages[index].cleared = cleared != 0;
             save->stages[index].best_time = best > 0.0f ? best : 0.0f;
@@ -81,8 +81,8 @@ bool save_record_clear(save_state_t *const save, const int stage_index, const fl
         return false;
     }
     stage_record_t *const record = &save->stages[stage_index];
-    const bool new_best = !record->cleared || record->best_time <= 0.0f ||
-                          seconds < record->best_time;
+    const bool new_best =
+        !record->cleared || record->best_time <= 0.0f || seconds < record->best_time;
     record->cleared = true;
     if (new_best)
     {

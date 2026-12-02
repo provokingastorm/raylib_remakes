@@ -14,7 +14,8 @@ typedef struct StarfallGameApi
     bool (*start)(void *state);
     bool (*frame)(void *state);
     void (*stop)(void *state);
-} StarfallGameApi;
+}
+StarfallGameApi;
 
 #if defined(_WIN32)
 #define STARFALL_GAME_EXPORT __declspec(dllexport)

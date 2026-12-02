@@ -53,47 +53,50 @@
 #include "petelib_net.h"
 #include "petelib_packet.h"
 
-#define NET_MAX_PACKET        1200
-#define NET_MAX_CLIENTS       (MAX_PLAYERS - 1)
-#define NET_MAX_EVENTS        512
-#define NET_MESSAGE_BYTES     200
-#define NET_DESTROY_HISTORY   512
+#define NET_MAX_PACKET 1200
+#define NET_MAX_CLIENTS (MAX_PLAYERS - 1)
+#define NET_MAX_EVENTS 512
+#define NET_MESSAGE_BYTES 200
+#define NET_DESTROY_HISTORY 512
 
 typedef enum net_role_e
 {
     NET_ROLE_OFFLINE = 0,
     NET_ROLE_HOST,
     NET_ROLE_CLIENT
-} net_role_t;
+}
+net_role_t;
 
 /* Effects and sounds the host replays on clients. */
 typedef enum net_event_kind_e
 {
-    NET_EVENT_TRACER = 0,   /* a: from, b: to, color                          */
-    NET_EVENT_MUZZLE,       /* a: muzzle, b: direction, shooter               */
-    NET_EVENT_SHELL,        /* a: position, b: side                           */
-    NET_EVENT_IMPACT,       /* a: point, b: normal, count: flesh              */
-    NET_EVENT_SPARKS,       /* a: point, b: normal, count                     */
-    NET_EVENT_GLASS,        /* a: point, count                                */
-    NET_EVENT_EXPLOSION,    /* a: position, value: radius                     */
-    NET_EVENT_TEXT,         /* a: position, text, color                       */
-    NET_EVENT_RING,         /* a: position, color, value: size                */
-    NET_EVENT_SOUND,        /* a: position, count: sfx, value: volume, value2 */
-    NET_EVENT_SOUND_2D      /* count: sfx, value2: pitch variation; everyone  */
-} net_event_kind_t;
+    NET_EVENT_TRACER = 0, /* a: from, b: to, color                          */
+    NET_EVENT_MUZZLE,     /* a: muzzle, b: direction, shooter               */
+    NET_EVENT_SHELL,      /* a: position, b: side                           */
+    NET_EVENT_IMPACT,     /* a: point, b: normal, count: flesh              */
+    NET_EVENT_SPARKS,     /* a: point, b: normal, count                     */
+    NET_EVENT_GLASS,      /* a: point, count                                */
+    NET_EVENT_EXPLOSION,  /* a: position, value: radius                     */
+    NET_EVENT_TEXT,       /* a: position, text, color                       */
+    NET_EVENT_RING,       /* a: position, color, value: size                */
+    NET_EVENT_SOUND,      /* a: position, count: sfx, value: volume, value2 */
+    NET_EVENT_SOUND_2D    /* count: sfx, value2: pitch variation; everyone  */
+}
+net_event_kind_t;
 
 typedef struct net_event_s
 {
     unsigned char kind;
-    short         shooter;  /* entity index or -1                             */
-    int           count;
-    Vector3       a;
-    Vector3       b;
-    Color         color;
-    float         value;
-    float         value2;
-    char          text[PARTICLE_TEXT_LENGTH];
-} net_event_t;
+    short shooter; /* entity index or -1                             */
+    int count;
+    Vector3 a;
+    Vector3 b;
+    Color color;
+    float value;
+    float value2;
+    char text[PARTICLE_TEXT_LENGTH];
+}
+net_event_t;
 
 /* Reliable host -> client messages. */
 typedef enum net_message_kind_e
@@ -106,78 +109,82 @@ typedef enum net_message_kind_e
     NET_MESSAGE_SHAKE,      /* strength                                       */
     NET_MESSAGE_ENDING,     /* the story is over: roll the credits            */
     NET_MESSAGE_RESPAWNED   /* snap the camera to the new body                */
-} net_message_kind_t;
+}
+net_message_kind_t;
 
 /* Host side: one per connected client. */
 typedef struct net_client_s
 {
-    bool          connected;
+    bool connected;
     pl_net_address_t address;
-    int           slot;
-    float         silence;                          /* seconds since a packet */
-    unsigned int  input_sequence;
+    int slot;
+    float silence; /* seconds since a packet */
+    unsigned int input_sequence;
     unsigned char press_count[INPUT_BUTTON_COUNT];
     unsigned char weapon_count;
-    unsigned int  buy_sequence;
-    pl_reliable_outbox_t outbox;                    /* reliable messages      */
-} net_client_t;
+    unsigned int buy_sequence;
+    pl_reliable_outbox_t outbox; /* reliable messages      */
+}
+net_client_t;
 
 typedef struct net_destroyed_s
 {
     unsigned short index;
     unsigned short generation;
-    unsigned int   tick;
-} net_destroyed_t;
+    unsigned int tick;
+}
+net_destroyed_t;
 
 typedef struct net_state_s
 {
-    net_role_t   role;
+    net_role_t role;
     pl_net_socket_t socket;
-    char         name[PLAYER_NAME_LENGTH];
-    char         status[128];        /* connection problems, for the title    */
-    char         join_text[96];      /* host: "friends join at ..."           */
-    bool         in_world_step;      /* host: effects now get replicated      */
+    char name[PLAYER_NAME_LENGTH];
+    char status[128];   /* connection problems, for the title    */
+    char join_text[96]; /* host: "friends join at ..."           */
+    bool in_world_step; /* host: effects now get replicated      */
     unsigned int bytes_sent;
     unsigned int bytes_received;
-    float        rate_timer;
-    unsigned int rate_sent;          /* bytes/s over the last second          */
+    float rate_timer;
+    unsigned int rate_sent; /* bytes/s over the last second          */
     unsigned int rate_received;
     unsigned int rate_sent_count;
     unsigned int rate_received_count;
 
     /* ---- Host -------------------------------------------------------- */
-    net_client_t    clients[NET_MAX_CLIENTS];
-    unsigned int    tick;            /* snapshots sent                        */
-    int             step_counter;
-    net_event_t     events[NET_MAX_EVENTS];
-    int             event_count;
+    net_client_t clients[NET_MAX_CLIENTS];
+    unsigned int tick; /* snapshots sent                        */
+    int step_counter;
+    net_event_t events[NET_MAX_EVENTS];
+    int event_count;
     net_destroyed_t destroyed[NET_DESTROY_HISTORY];
-    int             destroyed_next;
+    int destroyed_next;
 
     /* ---- Client ------------------------------------------------------ */
     pl_net_address_t server;
-    bool          welcomed;
-    bool          has_snapshot;
-    float         connect_timer;     /* seconds spent trying to connect       */
-    float         hello_timer;
-    float         silence;
-    unsigned int  input_sequence;
+    bool welcomed;
+    bool has_snapshot;
+    float connect_timer; /* seconds spent trying to connect       */
+    float hello_timer;
+    float silence;
+    unsigned int input_sequence;
     unsigned char press_count[INPUT_BUTTON_COUNT];
     unsigned char weapon_count;
-    int           weapon_slot;       /* the slot that went with weapon_count  */
-    unsigned int  last_tick;         /* newest snapshot seen                  */
-    float         snapshot_age;      /* seconds since it arrived              */
-    pl_reliable_inbox_t inbox;       /* reliable messages handled so far      */
-    unsigned int  buy_sequence;
-    int           buy_item;
-    unsigned int  seen_tick[MAX_SIM_ENTITIES];
-    float         send_timer;
-    int           server_slot_count; /* players the host reports              */
-    unsigned int  events_received;   /* counters for the co-op test           */
-    unsigned int  messages_received;
-    unsigned int  snapshots_received;
-    float         simulated_loss;    /* testing: drop this share of sends     */
-} net_state_t;
+    int weapon_slot;           /* the slot that went with weapon_count  */
+    unsigned int last_tick;    /* newest snapshot seen                  */
+    float snapshot_age;        /* seconds since it arrived              */
+    pl_reliable_inbox_t inbox; /* reliable messages handled so far      */
+    unsigned int buy_sequence;
+    int buy_item;
+    unsigned int seen_tick[MAX_SIM_ENTITIES];
+    float send_timer;
+    int server_slot_count;        /* players the host reports              */
+    unsigned int events_received; /* counters for the co-op test           */
+    unsigned int messages_received;
+    unsigned int snapshots_received;
+    float simulated_loss; /* testing: drop this share of sends     */
+}
+net_state_t;
 
 /* ---- Lifetime --------------------------------------------------------------- */
 
@@ -227,7 +234,8 @@ void netgame_entity_freed(game_t *game, int index, unsigned int generation);
 
 /* Sends a reliable message to the client in `slot`, or to every client
  * when slot is -1. */
-void netgame_send_message(game_t *game, int slot, net_message_kind_t kind, const void *data, int length);
+void netgame_send_message(game_t *game, int slot, net_message_kind_t kind, const void *data,
+                          int length);
 
 /* The HUD's notices, banners and subtitles, sent to every client. */
 void netgame_broadcast_notice(game_t *game, const char *text, Color color);

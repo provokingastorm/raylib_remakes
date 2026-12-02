@@ -11,8 +11,7 @@
 
 #include "entity.h"
 
-entity_t *items_spawn_pickup(game_t *game, pickup_type_t type, float x,
-                             float y, float z);
+entity_t *items_spawn_pickup(game_t *game, pickup_type_t type, float x, float y, float z);
 
 entity_t *items_spawn_prop(game_t *game, prop_type_t type, float x, float y,
                            pickup_type_t contents);

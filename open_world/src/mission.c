@@ -23,9 +23,9 @@
 #include "traffic.h"
 #include "vehicle.h"
 
-#define DIALOGUE_LINE_SECONDS  7.0f
-#define RESULT_SECONDS         4.5f
-#define ANY_CAR                VEHICLE_COUNT
+#define DIALOGUE_LINE_SECONDS 7.0f
+#define RESULT_SECONDS 4.5f
+#define ANY_CAR VEHICLE_COUNT
 
 static const mission_step_t *current_step(const game_t *const game)
 {
@@ -105,8 +105,12 @@ static void spawn_squad(game_t *const game, const mission_squad_t *const squad, 
         {
             const float angle = pl_random_float_range(0.0f, 2.0f * PI);
             const float radius = pl_random_float_range(0.0f, squad->spread);
-            const Vector3 guess = { center.x + sinf(angle) * radius, CURB_HEIGHT,
-                                    center.z + cosf(angle) * radius };
+            const Vector3 guess =
+            {
+                center.x + sinf(angle) * radius, CURB_HEIGHT,
+                                    center.z + cosf(angle) * radius
+                                    }
+                                    ;
             position = nav_nearest_walkable(&game->nav, guess, 6.0f);
         }
         const bool is_boss = squad->boss && member == 0;
@@ -115,7 +119,8 @@ static void spawn_squad(game_t *const game, const mission_squad_t *const squad, 
                                  : weapon == WEAPON_SHOTGUN ? AI_STYLE_ENFORCER
                                  : weapon == WEAPON_RIFLE   ? AI_STYLE_MARKSMAN
                                                             : AI_STYLE_GRUNT;
-        entity_t *const person = crowd_spawn_combatant(game, squad->faction, position, weapon, style);
+        entity_t *const person =
+            crowd_spawn_combatant(game, squad->faction, position, weapon, style);
         if (person == NULL)
         {
             continue;
@@ -132,7 +137,11 @@ static void spawn_squad(game_t *const game, const mission_squad_t *const squad, 
             person->flags |= ENTITY_FLAG_BOSS | ENTITY_FLAG_ARMORED;
             person->max_health = BOSS_HEALTH;
             person->health = BOSS_HEALTH;
-            person->shirt = CLITERAL(Color){ 230, 226, 214, 255 };
+            person->shirt = CLITERAL(Color)
+            {
+                230, 226, 214, 255
+            }
+            ;
             game->mission.boss = entity_get_handle(game, person);
         }
         if (squad->hostile_now)
@@ -146,7 +155,9 @@ static void spawn_chaser(game_t *const game, const faction_t faction)
 {
     const entity_t *const mission_car = entity_from_handle_const(game, game->mission.car);
     const entity_t *const player =
-        mission_car != NULL ? mission_car : game_nearest_player_const(game, game->city.spots[SPOT_SAFEHOUSE], true);
+        mission_car != NULL
+            ? mission_car
+            : game_nearest_player_const(game, game->city.spots[SPOT_SAFEHOUSE], true);
     if (player == NULL)
     {
         return;
@@ -154,8 +165,12 @@ static void spawn_chaser(game_t *const game, const faction_t faction)
     for (int attempt = 0; attempt < 12; ++attempt)
     {
         const float angle = pl_random_float_range(0.0f, 2.0f * PI);
-        const Vector3 guess = { player->position.x + sinf(angle) * 70.0f, 0.0f,
-                                player->position.z + cosf(angle) * 70.0f };
+        const Vector3 guess =
+        {
+            player->position.x + sinf(angle) * 70.0f, 0.0f,
+                                player->position.z + cosf(angle) * 70.0f
+                                }
+                                ;
         if (!city_on_land(guess.x, guess.z))
         {
             continue;
@@ -164,9 +179,8 @@ static void spawn_chaser(game_t *const game, const faction_t faction)
         int b;
         float along;
         road_nearest_lane(guess, &a, &b, &along);
-        entity_t *const car = traffic_spawn_car(game, VEHICLE_SEDAN, a, b,
-                                                fmaxf(12.0f, fminf(50.0f, along)), faction, 1,
-                                                DRIVE_CHASE);
+        entity_t *const car = traffic_spawn_car(
+            game, VEHICLE_SEDAN, a, b, fmaxf(12.0f, fminf(50.0f, along)), faction, 1, DRIVE_CHASE);
         if (car == NULL)
         {
             return;
@@ -211,15 +225,19 @@ static void spawn_vans(game_t *const game, const mission_step_t *const step)
             {
                 continue;
             }
-            entity_t *const car = traffic_spawn_car(game, step->car_model, a, b, 20.0f,
-                                                    step->squad.faction, step->squad.count - 1,
-                                                    DRIVE_TRAFFIC);
+            entity_t *const car =
+                traffic_spawn_car(game, step->car_model, a, b, 20.0f, step->squad.faction,
+                                  step->squad.count - 1, DRIVE_TRAFFIC);
             if (car == NULL)
             {
                 break;
             }
             car->district_lock = (int)step->district;
-            car->paint = CLITERAL(Color){ 60, 56, 52, 255 };
+            car->paint = CLITERAL(Color)
+            {
+                60, 56, 52, 255
+            }
+            ;
             car->cruise_speed = 10.0f;
             tag(game, car);
             for (int seat = 0; seat <= MAX_SEATS; ++seat)
@@ -250,15 +268,19 @@ static void spawn_wave(game_t *const game, const mission_step_t *const step)
     /* spawn_squad centers on a spot, so stand the wave at `origin`. */
     for (int member = 0; member < squad.count; ++member)
     {
-        const Vector3 at = nav_nearest_walkable(&game->nav,
-                                                CLITERAL(Vector3){ origin.x + pl_random_float_range(-3.0f, 3.0f),
-                                                                   origin.y,
-                                                                   origin.z + pl_random_float_range(-3.0f, 3.0f) },
-                                                4.0f);
+        const Vector3 at = nav_nearest_walkable(
+            &game->nav,
+            CLITERAL(Vector3)
+            {
+                origin.x + pl_random_float_range(-3.0f, 3.0f), origin.y,
+                               origin.z + pl_random_float_range(-3.0f, 3.0f)
+                               }
+                               ,
+            4.0f);
         const weapon_id_t weapon = squad.weapons[member % 3];
-        entity_t *const person = crowd_spawn_combatant(
-            game, squad.faction, at, weapon,
-            weapon == WEAPON_SHOTGUN ? AI_STYLE_ENFORCER : AI_STYLE_GRUNT);
+        entity_t *const person =
+            crowd_spawn_combatant(game, squad.faction, at, weapon,
+                                  weapon == WEAPON_SHOTGUN ? AI_STYLE_ENFORCER : AI_STYLE_GRUNT);
         if (person == NULL)
         {
             continue;
@@ -334,39 +356,46 @@ static void begin_step(game_t *const game)
     }
     switch (step->kind)
     {
-        case STEP_ENTER_CAR:
-            if (step->car_model != ANY_CAR)
-            {
-                const Vector3 at = game->city.spots[step->spot];
-                entity_t *const car = vehicle_spawn(game, step->car_model,
-                                                    CLITERAL(Vector3){ at.x, 0.0f, at.z },
-                                                    game->city.spot_yaw[step->spot],
-                                                    CLITERAL(Color){ 210, 120, 30, 255 });
-                if (car != NULL)
+    case STEP_ENTER_CAR:
+        if (step->car_model != ANY_CAR)
+        {
+            const Vector3 at = game->city.spots[step->spot];
+            entity_t *const car = vehicle_spawn(
+                game, step->car_model, CLITERAL(Vector3)
                 {
-                    /* Armored: it has to survive the guards and the chase. */
-                    car->max_health *= 2.5f;
-                    car->health = car->max_health;
-                    tag(game, car);
-                    mission->car = entity_get_handle(game, car);
+                    at.x, 0.0f, at.z
                 }
-            }
-            break;
-        case STEP_DELIVER:
-            if (step->chasers != FACTION_NONE)
+                ,
+                game->city.spot_yaw[step->spot], CLITERAL(Color)
+                {
+                    210, 120, 30, 255
+                }
+                );
+            if (car != NULL)
             {
-                spawn_chaser(game, step->chasers);
+                /* Armored: it has to survive the guards and the chase. */
+                car->max_health *= 2.5f;
+                car->health = car->max_health;
+                tag(game, car);
+                mission->car = entity_get_handle(game, car);
             }
-            break;
-        case STEP_DESTROY_CARS:
-            spawn_vans(game, step);
-            break;
-        case STEP_SURVIVE:
-            mission->waves_sent = 0;
-            mission->wave_timer = 3.0f;
-            break;
-        default:
-            break;
+        }
+        break;
+    case STEP_DELIVER:
+        if (step->chasers != FACTION_NONE)
+        {
+            spawn_chaser(game, step->chasers);
+        }
+        break;
+    case STEP_DESTROY_CARS:
+        spawn_vans(game, step);
+        break;
+    case STEP_SURVIVE:
+        mission->waves_sent = 0;
+        mission->wave_timer = 3.0f;
+        break;
+    default:
+        break;
     }
 }
 
@@ -382,7 +411,11 @@ static void pass(game_t *const game)
     }
     char reward[48];
     snprintf(reward, sizeof(reward), "%s   +$%d", def->title, def->reward);
-    hud_banner(game, "MISSION PASSED", reward, CLITERAL(Color){ 255, 210, 90, 255 });
+    hud_banner(game, "MISSION PASSED", reward, CLITERAL(Color)
+    {
+        255, 210, 90, 255
+    }
+    );
     if (def->outro != NULL)
     {
         hud_subtitle(game, def->outro, 6.0f);
@@ -426,7 +459,11 @@ void mission_fail(game_t *const game, const char *const reason)
     mission->phase_time = 0.0f;
     mission->dialogue_line = -1;
     mission->fail_reason = reason;
-    hud_banner(game, "MISSION FAILED", reason, CLITERAL(Color){ 230, 70, 60, 255 });
+    hud_banner(game, "MISSION FAILED", reason, CLITERAL(Color)
+    {
+        230, 70, 60, 255
+    }
+    );
     audio_play(game, SFX_MISSION_FAILED, 0.0f);
     release_entities(game);
 }
@@ -489,15 +526,20 @@ static void complete_step(game_t *const game)
 /* Co-op: a step is done when any member of the crew does it. */
 typedef struct crew_view_s
 {
-    float to_spot;          /* nearest living player to the step's spot   */
-    float to_car;           /* nearest living player to the mission car   */
-    bool  any_in_car;       /* anyone in any vehicle                      */
-    bool  in_mission_car;   /* anyone in the mission vehicle              */
-} crew_view_t;
+    float to_spot;       /* nearest living player to the step's spot   */
+    float to_car;        /* nearest living player to the mission car   */
+    bool any_in_car;     /* anyone in any vehicle                      */
+    bool in_mission_car; /* anyone in the mission vehicle              */
+}
+crew_view_t;
 
 static crew_view_t look_at_crew(game_t *const game, const Vector3 spot, const entity_t *const car)
 {
-    crew_view_t view = { 1.0e9f, 1.0e9f, false, false };
+    crew_view_t view =
+    {
+        1.0e9f, 1.0e9f, false, false
+    }
+    ;
     for (int slot = 0; slot < MAX_PLAYERS; ++slot)
     {
         const entity_t *const player = game_slot_player_const(game, slot);
@@ -513,8 +555,9 @@ static crew_view_t look_at_crew(game_t *const game, const Vector3 spot, const en
         if (player->state == HUMAN_STATE_IN_VEHICLE)
         {
             view.any_in_car = true;
-            view.in_mission_car = view.in_mission_car ||
-                                  (car != NULL && entity_handle_equals(player->vehicle, game->mission.car));
+            view.in_mission_car =
+                view.in_mission_car ||
+                (car != NULL && entity_handle_equals(player->vehicle, game->mission.car));
         }
     }
     return view;
@@ -530,7 +573,8 @@ static void update_running(game_t *const game, const float dt)
     }
     if (!game_any_player_alive(game))
     {
-        mission_fail(game, game_player_count(game) > 1 ? "Your whole crew went down" : "You were killed");
+        mission_fail(game,
+                     game_player_count(game) > 1 ? "Your whole crew went down" : "You were killed");
         return;
     }
     mission->step_time += dt;
@@ -541,8 +585,8 @@ static void update_running(game_t *const game, const float dt)
     }
 
     entity_t *const car = entity_from_handle(game, mission->car);
-    const bool needs_car = step->kind == STEP_DELIVER ||
-                           (step->kind == STEP_ENTER_CAR && step->car_model != ANY_CAR);
+    const bool needs_car =
+        step->kind == STEP_DELIVER || (step->kind == STEP_ENTER_CAR && step->car_model != ANY_CAR);
     if (needs_car && (car == NULL || !vehicle_is_drivable(car)))
     {
         mission_fail(game, "The vehicle was destroyed");
@@ -555,115 +599,115 @@ static void update_running(game_t *const game, const float dt)
 
     switch (step->kind)
     {
-        case STEP_GOTO:
-            if (to_spot < step->radius)
-            {
-                complete_step(game);
-            }
-            break;
-        case STEP_ENTER_CAR:
-            if (step->car_model == ANY_CAR ? crew.any_in_car : in_mission_car)
-            {
-                complete_step(game);
-            }
-            else if (step->squad_on_start && car != NULL && crew.to_car < 30.0f)
-            {
-                make_group_hostile(game);
-            }
-            break;
-        case STEP_DELIVER:
-            if (in_mission_car && to_spot < step->radius && fabsf(car->forward_speed) < 5.0f)
-            {
-                complete_step(game);
-            }
-            break;
-        case STEP_CLEAR:
-            if (to_spot < step->radius + 6.0f)
-            {
-                make_group_hostile(game);
-            }
-            if (count_alive(game) == 0)
-            {
-                complete_step(game);
-            }
-            break;
-        case STEP_KILL_BOSS:
+    case STEP_GOTO:
+        if (to_spot < step->radius)
         {
-            if (to_spot < step->radius + 6.0f)
-            {
-                make_group_hostile(game);
-            }
-            const entity_t *const boss = entity_from_handle_const(game, mission->boss);
-            if (boss == NULL || !human_alive(boss))
-            {
-                complete_step(game);
-            }
-            break;
+            complete_step(game);
         }
-        case STEP_DESTROY_CARS:
+        break;
+    case STEP_ENTER_CAR:
+        if (step->car_model == ANY_CAR ? crew.any_in_car : in_mission_car)
         {
-            int destroyed = 0;
-            for (int index = 0; index < MAX_ENTITIES; ++index)
+            complete_step(game);
+        }
+        else if (step->squad_on_start && car != NULL && crew.to_car < 30.0f)
+        {
+            make_group_hostile(game);
+        }
+        break;
+    case STEP_DELIVER:
+        if (in_mission_car && to_spot < step->radius && fabsf(car->forward_speed) < 5.0f)
+        {
+            complete_step(game);
+        }
+        break;
+    case STEP_CLEAR:
+        if (to_spot < step->radius + 6.0f)
+        {
+            make_group_hostile(game);
+        }
+        if (count_alive(game) == 0)
+        {
+            complete_step(game);
+        }
+        break;
+    case STEP_KILL_BOSS:
+    {
+        if (to_spot < step->radius + 6.0f)
+        {
+            make_group_hostile(game);
+        }
+        const entity_t *const boss = entity_from_handle_const(game, mission->boss);
+        if (boss == NULL || !human_alive(boss))
+        {
+            complete_step(game);
+        }
+        break;
+    }
+    case STEP_DESTROY_CARS:
+    {
+        int destroyed = 0;
+        for (int index = 0; index < MAX_ENTITIES; ++index)
+        {
+            entity_t *const van = &game->entities[index];
+            if (!entity_is_live(van) || van->kind != ENTITY_KIND_VEHICLE ||
+                van->group != mission->group)
             {
-                entity_t *const van = &game->entities[index];
-                if (!entity_is_live(van) || van->kind != ENTITY_KIND_VEHICLE ||
-                    van->group != mission->group)
+                continue;
+            }
+            if (!vehicle_is_drivable(van))
+            {
+                ++destroyed;
+                continue;
+            }
+            /* Under fire, the crew stops and fights. */
+            if (van->hit_flash > 0.0f && vehicle_driver(game, van) != NULL &&
+                van->drive_mode != DRIVE_NONE)
+            {
+                van->drive_mode = DRIVE_NONE;
+                for (int seat = 0; seat <= MAX_SEATS; ++seat)
                 {
-                    continue;
-                }
-                if (!vehicle_is_drivable(van))
-                {
-                    ++destroyed;
-                    continue;
-                }
-                /* Under fire, the crew stops and fights. */
-                if (van->hit_flash > 0.0f && vehicle_driver(game, van) != NULL &&
-                    van->drive_mode != DRIVE_NONE)
-                {
-                    van->drive_mode = DRIVE_NONE;
-                    for (int seat = 0; seat <= MAX_SEATS; ++seat)
+                    entity_t *const person = entity_from_handle(game, van->occupants[seat]);
+                    if (person != NULL)
                     {
-                        entity_t *const person = entity_from_handle(game, van->occupants[seat]);
-                        if (person != NULL)
-                        {
-                            vehicle_exit(game, person);
-                            ai_engage_player(game, person, 0.8f);
-                        }
+                        vehicle_exit(game, person);
+                        ai_engage_player(game, person, 0.8f);
                     }
                 }
             }
-            /* Vans that despawned or were never found count as gone too. */
-            mission->cars_destroyed = destroyed;
-            if (mission->cars_total > 0 && destroyed >= mission->cars_total)
-            {
-                complete_step(game);
-            }
-            break;
         }
-        case STEP_SURVIVE:
+        /* Vans that despawned or were never found count as gone too. */
+        mission->cars_destroyed = destroyed;
+        if (mission->cars_total > 0 && destroyed >= mission->cars_total)
         {
-            if (to_spot > step->radius)
-            {
-                mission_fail(game, game_player_count(game) > 1 ? "Your crew abandoned the diner"
-                                                               : "You abandoned the diner");
-                return;
-            }
-            mission->wave_timer -= dt;
-            if (mission->waves_sent < step->count && mission->wave_timer <= 0.0f)
-            {
-                spawn_wave(game, step);
-                mission->waves_sent += 1;
-                mission->wave_timer = step->seconds / (float)step->count;
-            }
-            if (mission->step_time >= step->seconds && mission->waves_sent >= step->count &&
-                count_alive(game) == 0)
-            {
-                complete_step(game);
-            }
-            break;
+            complete_step(game);
         }
-        default:
-            break;
+        break;
+    }
+    case STEP_SURVIVE:
+    {
+        if (to_spot > step->radius)
+        {
+            mission_fail(game, game_player_count(game) > 1 ? "Your crew abandoned the diner"
+                                                           : "You abandoned the diner");
+            return;
+        }
+        mission->wave_timer -= dt;
+        if (mission->waves_sent < step->count && mission->wave_timer <= 0.0f)
+        {
+            spawn_wave(game, step);
+            mission->waves_sent += 1;
+            mission->wave_timer = step->seconds / (float)step->count;
+        }
+        if (mission->step_time >= step->seconds && mission->waves_sent >= step->count &&
+            count_alive(game) == 0)
+        {
+            complete_step(game);
+        }
+        break;
+    }
+    default:
+        break;
     }
 }
 
@@ -673,29 +717,29 @@ void mission_update(game_t *const game, const float dt)
     mission->alive_count = count_alive(game);
     switch (mission->phase)
     {
-        case MISSION_PHASE_BRIEFING:
-            mission->dialogue_time += dt;
-            if (mission->dialogue_time > DIALOGUE_LINE_SECONDS)
-            {
-                mission_advance_dialogue(game);
-            }
-            break;
-        case MISSION_PHASE_RUNNING:
-            update_running(game, dt);
-            break;
-        case MISSION_PHASE_PASSED:
-        case MISSION_PHASE_FAILED:
-            mission->phase_time += dt;
-            if (mission->phase_time > RESULT_SECONDS)
-            {
-                mission->phase = MISSION_PHASE_IDLE;
-                mission->active = -1;
-                mission->car = ENTITY_HANDLE_NONE;
-                mission->boss = ENTITY_HANDLE_NONE;
-            }
-            break;
-        default:
-            break;
+    case MISSION_PHASE_BRIEFING:
+        mission->dialogue_time += dt;
+        if (mission->dialogue_time > DIALOGUE_LINE_SECONDS)
+        {
+            mission_advance_dialogue(game);
+        }
+        break;
+    case MISSION_PHASE_RUNNING:
+        update_running(game, dt);
+        break;
+    case MISSION_PHASE_PASSED:
+    case MISSION_PHASE_FAILED:
+        mission->phase_time += dt;
+        if (mission->phase_time > RESULT_SECONDS)
+        {
+            mission->phase = MISSION_PHASE_IDLE;
+            mission->active = -1;
+            mission->car = ENTITY_HANDLE_NONE;
+            mission->boss = ENTITY_HANDLE_NONE;
+        }
+        break;
+    default:
+        break;
     }
 }
 
@@ -719,53 +763,53 @@ bool mission_objective_position(const game_t *const game, Vector3 *const out_pos
     const entity_t *const car = entity_from_handle_const(game, mission->car);
     switch (step->kind)
     {
-        case STEP_ENTER_CAR:
-            if (car != NULL)
-            {
-                *out_position = car->position;
-                return true;
-            }
-            return false;
-        case STEP_DELIVER:
-            if (car != NULL && !(player->state == HUMAN_STATE_IN_VEHICLE &&
-                                 entity_handle_equals(player->vehicle, mission->car)))
-            {
-                *out_position = car->position;
-                return true;
-            }
-            *out_position = game->city.spots[step->spot];
-            return true;
-        case STEP_KILL_BOSS:
+    case STEP_ENTER_CAR:
+        if (car != NULL)
         {
-            const entity_t *const boss = entity_from_handle_const(game, mission->boss);
-            *out_position = boss != NULL ? boss->position : game->city.spots[step->spot];
+            *out_position = car->position;
             return true;
         }
-        case STEP_DESTROY_CARS:
+        return false;
+    case STEP_DELIVER:
+        if (car != NULL && !(player->state == HUMAN_STATE_IN_VEHICLE &&
+                             entity_handle_equals(player->vehicle, mission->car)))
         {
-            float best = 1.0e9f;
-            bool found = false;
-            for (int index = 0; index < MAX_ENTITIES; ++index)
-            {
-                const entity_t *const van = &game->entities[index];
-                if (!entity_is_live(van) || van->kind != ENTITY_KIND_VEHICLE ||
-                    van->group != mission->group || !vehicle_is_drivable(van))
-                {
-                    continue;
-                }
-                const float distance = flat_distance(van->position, player->position);
-                if (distance < best)
-                {
-                    best = distance;
-                    *out_position = van->position;
-                    found = true;
-                }
-            }
-            return found;
-        }
-        default:
-            *out_position = game->city.spots[step->spot];
+            *out_position = car->position;
             return true;
+        }
+        *out_position = game->city.spots[step->spot];
+        return true;
+    case STEP_KILL_BOSS:
+    {
+        const entity_t *const boss = entity_from_handle_const(game, mission->boss);
+        *out_position = boss != NULL ? boss->position : game->city.spots[step->spot];
+        return true;
+    }
+    case STEP_DESTROY_CARS:
+    {
+        float best = 1.0e9f;
+        bool found = false;
+        for (int index = 0; index < MAX_ENTITIES; ++index)
+        {
+            const entity_t *const van = &game->entities[index];
+            if (!entity_is_live(van) || van->kind != ENTITY_KIND_VEHICLE ||
+                van->group != mission->group || !vehicle_is_drivable(van))
+            {
+                continue;
+            }
+            const float distance = flat_distance(van->position, player->position);
+            if (distance < best)
+            {
+                best = distance;
+                *out_position = van->position;
+                found = true;
+            }
+        }
+        return found;
+    }
+    default:
+        *out_position = game->city.spots[step->spot];
+        return true;
     }
 }
 
@@ -785,41 +829,41 @@ const char *mission_objective_text(const game_t *const game, char *const buffer,
     }
     switch (step->kind)
     {
-        case STEP_DELIVER:
+    case STEP_DELIVER:
+    {
+        /* Fine as long as someone in the crew is behind the wheel. */
+        bool crewed = false;
+        for (int slot = 0; slot < MAX_PLAYERS; ++slot)
         {
-            /* Fine as long as someone in the crew is behind the wheel. */
-            bool crewed = false;
-            for (int slot = 0; slot < MAX_PLAYERS; ++slot)
-            {
-                const entity_t *const member = game_slot_player_const(game, slot);
-                crewed = crewed || (member != NULL && member->state == HUMAN_STATE_IN_VEHICLE &&
-                                    entity_handle_equals(member->vehicle, mission->car));
-            }
-            if (!crewed)
-            {
-                snprintf(buffer, (size_t)buffer_size, "Get back in the vehicle");
-                return buffer;
-            }
-            break;
+            const entity_t *const member = game_slot_player_const(game, slot);
+            crewed = crewed || (member != NULL && member->state == HUMAN_STATE_IN_VEHICLE &&
+                                entity_handle_equals(member->vehicle, mission->car));
         }
-        case STEP_CLEAR:
-            snprintf(buffer, (size_t)buffer_size, "%s  (%d left)", step->objective,
+        if (!crewed)
+        {
+            snprintf(buffer, (size_t)buffer_size, "Get back in the vehicle");
+            return buffer;
+        }
+        break;
+    }
+    case STEP_CLEAR:
+        snprintf(buffer, (size_t)buffer_size, "%s  (%d left)", step->objective,
+                 mission->alive_count);
+        return buffer;
+    case STEP_DESTROY_CARS:
+        snprintf(buffer, (size_t)buffer_size, "%s  (%d/%d)", step->objective,
+                 mission->cars_destroyed, mission->cars_total);
+        return buffer;
+    case STEP_SURVIVE:
+        if (mission->step_time >= step->seconds)
+        {
+            snprintf(buffer, (size_t)buffer_size, "Finish off the last attackers  (%d left)",
                      mission->alive_count);
             return buffer;
-        case STEP_DESTROY_CARS:
-            snprintf(buffer, (size_t)buffer_size, "%s  (%d/%d)", step->objective,
-                     mission->cars_destroyed, mission->cars_total);
-            return buffer;
-        case STEP_SURVIVE:
-            if (mission->step_time >= step->seconds)
-            {
-                snprintf(buffer, (size_t)buffer_size, "Finish off the last attackers  (%d left)",
-                         mission->alive_count);
-                return buffer;
-            }
-            break;
-        default:
-            break;
+        }
+        break;
+    default:
+        break;
     }
     snprintf(buffer, (size_t)buffer_size, "%s", step->objective);
     return buffer;

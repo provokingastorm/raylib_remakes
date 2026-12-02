@@ -13,9 +13,9 @@
 #include "game.h"
 #include "meshbuild.h"
 
-#define TEXTURE_SIZE   256
-#define CELL_PIXELS    32
-#define CHUNK_COUNT    (RENDER_CHUNKS * RENDER_CHUNKS)
+#define TEXTURE_SIZE 256
+#define CELL_PIXELS 32
+#define CHUNK_COUNT (RENDER_CHUNKS * RENDER_CHUNKS)
 
 /* ========================================================================== */
 /* Textures                                                                   */
@@ -36,8 +36,12 @@ static Color rgb(const float r, const float g, const float b, const bool lit)
     const float cr = r < 0.0f ? 0.0f : (r > 1.0f ? 1.0f : r);
     const float cg = g < 0.0f ? 0.0f : (g > 1.0f ? 1.0f : g);
     const float cb = b < 0.0f ? 0.0f : (b > 1.0f ? 1.0f : b);
-    return CLITERAL(Color){ (unsigned char)(cr * 255.0f), (unsigned char)(cg * 255.0f),
-                            (unsigned char)(cb * 255.0f), lit ? 255 : 0 };
+    return CLITERAL(Color)
+    {
+        (unsigned char)(cr * 255.0f), (unsigned char)(cg * 255.0f),
+                            (unsigned char)(cb * 255.0f), lit ? 255 : 0
+                            }
+                            ;
 }
 
 static Texture2D finish_texture(Color *const pixels, const bool repeat)
@@ -216,7 +220,11 @@ static Texture2D make_sprite(const bool puffy)
             float a = 1.0f - r;
             a = a < 0.0f ? 0.0f : a;
             a = puffy ? powf(a, 0.8f) : a * a;
-            pixels[y * size + x] = CLITERAL(Color){ 255, 255, 255, (unsigned char)(a * 255.0f) };
+            pixels[y * size + x] = CLITERAL(Color)
+            {
+                255, 255, 255, (unsigned char)(a * 255.0f)
+            }
+            ;
         }
     }
     Image image;
@@ -264,7 +272,11 @@ static mesh_builder_t *plain_at(const float x, const float z)
 
 static Vector3 v3(const float x, const float y, const float z)
 {
-    return CLITERAL(Vector3){ x, y, z };
+    return CLITERAL(Vector3)
+    {
+        x, y, z
+    }
+    ;
 }
 
 static Color shade(const Color color, const float factor)
@@ -272,21 +284,49 @@ static Color shade(const Color color, const float factor)
     const float r = (float)color.r * factor;
     const float g = (float)color.g * factor;
     const float b = (float)color.b * factor;
-    return CLITERAL(Color){ (unsigned char)(r > 255.0f ? 255.0f : r),
+    return CLITERAL(Color)
+    {
+        (unsigned char)(r > 255.0f ? 255.0f : r),
                             (unsigned char)(g > 255.0f ? 255.0f : g),
-                            (unsigned char)(b > 255.0f ? 255.0f : b), color.a };
+                            (unsigned char)(b > 255.0f ? 255.0f : b), color.a
+                            }
+                            ;
 }
 
 /* ========================================================================== */
 /* Ground                                                                     */
 /* ========================================================================== */
 
-static const Color asphalt = { 54, 56, 60, 255 };
-static const Color sidewalk = { 150, 147, 140, 255 };
-static const Color curb = { 172, 170, 162, 255 };
-static const Color lot_ground = { 122, 120, 114, 255 };
-static const Color paint_white = { 214, 214, 206, 255 };
-static const Color paint_yellow = { 214, 180, 60, 255 };
+static const Color asphalt =
+{
+    54, 56, 60, 255
+}
+;
+static const Color sidewalk =
+{
+    150, 147, 140, 255
+}
+;
+static const Color curb =
+{
+    172, 170, 162, 255
+}
+;
+static const Color lot_ground =
+{
+    122, 120, 114, 255
+}
+;
+static const Color paint_white =
+{
+    214, 214, 206, 255
+}
+;
+static const Color paint_yellow =
+{
+    214, 180, 60, 255
+}
+;
 
 /* A raised slab: top at CURB_HEIGHT and curb faces on all four sides. */
 static void raised_slab(const float x0, const float z0, const float x1, const float z1,
@@ -340,7 +380,11 @@ static void build_ground(const city_t *const city)
     /* Promenade strips beyond the ring road, in segments. */
     const float inner_lo = -ROAD_HALF_WIDTH;
     const float inner_hi = CITY_SIZE + ROAD_HALF_WIDTH;
-    const Color promenade = { 158, 150, 136, 255 };
+    const Color promenade =
+    {
+        158, 150, 136, 255
+    }
+    ;
     for (float s = LAND_MIN; s < LAND_MAX; s += 64.0f)
     {
         const float e = fminf(s + 64.0f, LAND_MAX);
@@ -355,33 +399,45 @@ static void build_ground(const city_t *const city)
     }
 
     /* The island's edge down to the water, and the sea wall on top. */
-    const Color quay = { 96, 92, 86, 255 };
-    const Color wall = { 132, 126, 116, 255 };
+    const Color quay =
+    {
+        96, 92, 86, 255
+    }
+    ;
+    const Color wall =
+    {
+        132, 126, 116, 255
+    }
+    ;
     const float bottom = WATER_LEVEL - 3.0f;
     for (float s = LAND_MIN; s < LAND_MAX; s += 32.0f)
     {
         const float e = fminf(s + 32.0f, LAND_MAX);
-        mb_quad_simple(plain_at((s + e) * 0.5f, LAND_MIN), v3(s, bottom, LAND_MIN), v3(e, bottom, LAND_MIN),
-                       v3(e, CURB_HEIGHT, LAND_MIN), v3(s, CURB_HEIGHT, LAND_MIN), v3(0.0f, 0.0f, -1.0f),
-                       MODE_LIT, quay);
-        mb_quad_simple(plain_at((s + e) * 0.5f, LAND_MAX), v3(s, bottom, LAND_MAX), v3(e, bottom, LAND_MAX),
-                       v3(e, CURB_HEIGHT, LAND_MAX), v3(s, CURB_HEIGHT, LAND_MAX), v3(0.0f, 0.0f, 1.0f),
-                       MODE_LIT, quay);
-        mb_quad_simple(plain_at(LAND_MIN, (s + e) * 0.5f), v3(LAND_MIN, bottom, s), v3(LAND_MIN, bottom, e),
-                       v3(LAND_MIN, CURB_HEIGHT, e), v3(LAND_MIN, CURB_HEIGHT, s), v3(-1.0f, 0.0f, 0.0f),
-                       MODE_LIT, quay);
-        mb_quad_simple(plain_at(LAND_MAX, (s + e) * 0.5f), v3(LAND_MAX, bottom, s), v3(LAND_MAX, bottom, e),
-                       v3(LAND_MAX, CURB_HEIGHT, e), v3(LAND_MAX, CURB_HEIGHT, s), v3(1.0f, 0.0f, 0.0f),
-                       MODE_LIT, quay);
+        mb_quad_simple(plain_at((s + e) * 0.5f, LAND_MIN), v3(s, bottom, LAND_MIN),
+                       v3(e, bottom, LAND_MIN), v3(e, CURB_HEIGHT, LAND_MIN),
+                       v3(s, CURB_HEIGHT, LAND_MIN), v3(0.0f, 0.0f, -1.0f), MODE_LIT, quay);
+        mb_quad_simple(plain_at((s + e) * 0.5f, LAND_MAX), v3(s, bottom, LAND_MAX),
+                       v3(e, bottom, LAND_MAX), v3(e, CURB_HEIGHT, LAND_MAX),
+                       v3(s, CURB_HEIGHT, LAND_MAX), v3(0.0f, 0.0f, 1.0f), MODE_LIT, quay);
+        mb_quad_simple(plain_at(LAND_MIN, (s + e) * 0.5f), v3(LAND_MIN, bottom, s),
+                       v3(LAND_MIN, bottom, e), v3(LAND_MIN, CURB_HEIGHT, e),
+                       v3(LAND_MIN, CURB_HEIGHT, s), v3(-1.0f, 0.0f, 0.0f), MODE_LIT, quay);
+        mb_quad_simple(plain_at(LAND_MAX, (s + e) * 0.5f), v3(LAND_MAX, bottom, s),
+                       v3(LAND_MAX, bottom, e), v3(LAND_MAX, CURB_HEIGHT, e),
+                       v3(LAND_MAX, CURB_HEIGHT, s), v3(1.0f, 0.0f, 0.0f), MODE_LIT, quay);
         const float t = 0.5f;
-        mb_box(plain_at((s + e) * 0.5f, LAND_MIN), v3((s + e) * 0.5f, CURB_HEIGHT, LAND_MIN + t * 0.5f),
-               v3(e - s, SEAWALL_HEIGHT, t), 0.0f, MODE_LIT, wall, true, false);
-        mb_box(plain_at((s + e) * 0.5f, LAND_MAX), v3((s + e) * 0.5f, CURB_HEIGHT, LAND_MAX - t * 0.5f),
-               v3(e - s, SEAWALL_HEIGHT, t), 0.0f, MODE_LIT, wall, true, false);
-        mb_box(plain_at(LAND_MIN, (s + e) * 0.5f), v3(LAND_MIN + t * 0.5f, CURB_HEIGHT, (s + e) * 0.5f),
-               v3(t, SEAWALL_HEIGHT, e - s), 0.0f, MODE_LIT, wall, true, false);
-        mb_box(plain_at(LAND_MAX, (s + e) * 0.5f), v3(LAND_MAX - t * 0.5f, CURB_HEIGHT, (s + e) * 0.5f),
-               v3(t, SEAWALL_HEIGHT, e - s), 0.0f, MODE_LIT, wall, true, false);
+        mb_box(plain_at((s + e) * 0.5f, LAND_MIN),
+               v3((s + e) * 0.5f, CURB_HEIGHT, LAND_MIN + t * 0.5f), v3(e - s, SEAWALL_HEIGHT, t),
+               0.0f, MODE_LIT, wall, true, false);
+        mb_box(plain_at((s + e) * 0.5f, LAND_MAX),
+               v3((s + e) * 0.5f, CURB_HEIGHT, LAND_MAX - t * 0.5f), v3(e - s, SEAWALL_HEIGHT, t),
+               0.0f, MODE_LIT, wall, true, false);
+        mb_box(plain_at(LAND_MIN, (s + e) * 0.5f),
+               v3(LAND_MIN + t * 0.5f, CURB_HEIGHT, (s + e) * 0.5f), v3(t, SEAWALL_HEIGHT, e - s),
+               0.0f, MODE_LIT, wall, true, false);
+        mb_box(plain_at(LAND_MAX, (s + e) * 0.5f),
+               v3(LAND_MAX - t * 0.5f, CURB_HEIGHT, (s + e) * 0.5f), v3(t, SEAWALL_HEIGHT, e - s),
+               0.0f, MODE_LIT, wall, true, false);
     }
 
     /* Lane dashes: a yellow center line, broken. */
@@ -449,9 +505,26 @@ static void build_ground(const city_t *const city)
 /* Buildings                                                                  */
 /* ========================================================================== */
 
-static const Color roof_tiles[4] = {
-    { 124, 62, 50, 255 }, { 78, 80, 88, 255 }, { 104, 74, 56, 255 }, { 62, 72, 84, 255 },
-};
+static const Color roof_tiles[4] =
+{
+    {
+        124, 62, 50, 255
+    }
+    ,
+    {
+        78, 80, 88, 255
+    }
+    ,
+    {
+        104, 74, 56, 255
+    }
+    ,
+    {
+        62, 72, 84, 255
+    }
+    ,
+}
+;
 
 static void build_pieces(const city_t *const city)
 {
@@ -480,8 +553,13 @@ static void build_pieces(const city_t *const city)
                           false);
             if (piece->roof == ROOF_FLAT)
             {
-                const Color gravel = { (unsigned char)(80 + color.r / 6), (unsigned char)(80 + color.g / 6),
-                                       (unsigned char)(78 + color.b / 6), 255 };
+                const Color gravel =
+                {
+                    (unsigned char)(80 + color.r / 6),
+                                       (unsigned char)(80 + color.g / 6),
+                                       (unsigned char)(78 + color.b / 6), 255
+                                       }
+                                       ;
                 mb_flat(plain, piece->min.x, piece->min.z, piece->max.x, piece->max.z, piece->max.y,
                         MODE_LIT, gravel);
             }
@@ -489,7 +567,8 @@ static void build_pieces(const city_t *const city)
         if (piece->roof != ROOF_FLAT)
         {
             const bool along_x = piece->roof == ROOF_GABLE_X;
-            const float span = along_x ? (piece->max.z - piece->min.z) : (piece->max.x - piece->min.x);
+            const float span =
+                along_x ? (piece->max.z - piece->min.z) : (piece->max.x - piece->min.x);
             mb_gable(plain, piece->min, piece->max, span * 0.30f, along_x, roof_tiles[index % 4],
                      shade(color, 0.9f));
         }
@@ -501,12 +580,14 @@ static void build_pieces(const city_t *const city)
             const float w = piece->max.x - piece->min.x;
             const float d = piece->max.z - piece->min.z;
             const Color rim = shade(color, 0.8f);
-            mb_box(plain, v3(cx, y, piece->min.z + t * 0.5f), v3(w, h, t), 0.0f, MODE_LIT, rim, true, false);
-            mb_box(plain, v3(cx, y, piece->max.z - t * 0.5f), v3(w, h, t), 0.0f, MODE_LIT, rim, true, false);
-            mb_box(plain, v3(piece->min.x + t * 0.5f, y, cz), v3(t, h, d - 2.0f * t), 0.0f, MODE_LIT, rim,
+            mb_box(plain, v3(cx, y, piece->min.z + t * 0.5f), v3(w, h, t), 0.0f, MODE_LIT, rim,
                    true, false);
-            mb_box(plain, v3(piece->max.x - t * 0.5f, y, cz), v3(t, h, d - 2.0f * t), 0.0f, MODE_LIT, rim,
+            mb_box(plain, v3(cx, y, piece->max.z - t * 0.5f), v3(w, h, t), 0.0f, MODE_LIT, rim,
                    true, false);
+            mb_box(plain, v3(piece->min.x + t * 0.5f, y, cz), v3(t, h, d - 2.0f * t), 0.0f,
+                   MODE_LIT, rim, true, false);
+            mb_box(plain, v3(piece->max.x - t * 0.5f, y, cz), v3(t, h, d - 2.0f * t), 0.0f,
+                   MODE_LIT, rim, true, false);
         }
     }
 }
@@ -533,200 +614,298 @@ static void build_prop(const city_prop_t *const prop)
     const Color color = prop->color;
     switch (prop->type)
     {
-        case PROP_LAMP:
+    case PROP_LAMP:
+    {
+        mb_box(b, p, v3(0.18f, s.y, 0.18f), yaw, MODE_LIT, color, true, false);
+        mb_box(b, offset(p, yaw, 0.0f, s.y - 0.15f, 0.55f), v3(0.12f, 0.12f, 1.1f), yaw, MODE_LIT,
+               color, true, true);
+        mb_box(b, offset(p, yaw, 0.0f, s.y - 0.32f, 1.1f), v3(0.42f, 0.16f, 0.3f), yaw, MODE_GLOW,
+               CLITERAL(Color)
+               {
+                   255, 236, 196, 255
+               }
+               , true, true);
+        break;
+    }
+    case PROP_TREE:
+    {
+        mb_box(b, p, v3(0.32f, s.y * 0.5f, 0.32f), yaw, MODE_LIT,
+               CLITERAL(Color)
+               {
+                   92, 66, 46, 255
+               }
+               , false, false);
+        mb_cylinder(b, v3(p.x, p.y + s.y * 0.32f, p.z), s.x * 0.5f, s.y * 0.42f, 7, MODE_LIT, color,
+                    true);
+        mb_cylinder(b, v3(p.x, p.y + s.y * 0.72f, p.z), s.x * 0.33f, s.y * 0.24f, 6, MODE_LIT,
+                    shade(color, 1.12f), true);
+        break;
+    }
+    case PROP_BENCH:
+    {
+        mb_box(b, offset(p, yaw, 0.0f, 0.4f, 0.0f), v3(s.x, 0.08f, 0.45f), yaw, MODE_LIT, color,
+               true, true);
+        mb_box(b, offset(p, yaw, 0.0f, 0.48f, -0.22f), v3(s.x, 0.42f, 0.07f), yaw, MODE_LIT, color,
+               true, false);
+        mb_box(b, offset(p, yaw, -s.x * 0.4f, 0.0f, 0.0f), v3(0.08f, 0.4f, 0.4f), yaw, MODE_LIT,
+               CLITERAL(Color)
+               {
+                   60, 60, 64, 255
+               }
+               , false, false);
+        mb_box(b, offset(p, yaw, s.x * 0.4f, 0.0f, 0.0f), v3(0.08f, 0.4f, 0.4f), yaw, MODE_LIT,
+               CLITERAL(Color)
+               {
+                   60, 60, 64, 255
+               }
+               , false, false);
+        break;
+    }
+    case PROP_CRATE:
+        mb_box(b, p, s, yaw, MODE_LIT, color, true, false);
+        mb_box(b, offset(p, yaw, 0.0f, s.y * 0.45f, 0.0f), v3(s.x + 0.04f, 0.1f, s.z + 0.04f), yaw,
+               MODE_LIT, shade(color, 0.7f), true, true);
+        break;
+    case PROP_BARRIER:
+        mb_box(b, p, v3(s.x, s.y * 0.35f, s.z), yaw, MODE_LIT, color, true, false);
+        mb_box(b, offset(p, yaw, 0.0f, s.y * 0.35f, 0.0f), v3(s.x, s.y * 0.65f, s.z * 0.45f), yaw,
+               MODE_LIT, color, true, false);
+        break;
+    case PROP_BARREL:
+        mb_cylinder(b, p, s.x * 0.5f, s.y, 10, MODE_LIT, color, true);
+        mb_cylinder(b, v3(p.x, p.y + s.y * 0.3f, p.z), s.x * 0.52f, 0.06f, 10, MODE_LIT,
+                    shade(color, 0.7f), false);
+        mb_cylinder(b, v3(p.x, p.y + s.y * 0.7f, p.z), s.x * 0.52f, 0.06f, 10, MODE_LIT,
+                    shade(color, 0.7f), false);
+        break;
+    case PROP_CONTAINER:
+    {
+        mb_box(b, p, s, yaw, MODE_LIT, color, true, false);
+        /* Ribs along the sides and the doors at one end. */
+        for (int rib = -2; rib <= 2; ++rib)
         {
-            mb_box(b, p, v3(0.18f, s.y, 0.18f), yaw, MODE_LIT, color, true, false);
-            mb_box(b, offset(p, yaw, 0.0f, s.y - 0.15f, 0.55f), v3(0.12f, 0.12f, 1.1f), yaw, MODE_LIT,
-                   color, true, true);
-            mb_box(b, offset(p, yaw, 0.0f, s.y - 0.32f, 1.1f), v3(0.42f, 0.16f, 0.3f), yaw, MODE_GLOW,
-                   CLITERAL(Color){ 255, 236, 196, 255 }, true, true);
-            break;
-        }
-        case PROP_TREE:
-        {
-            mb_box(b, p, v3(0.32f, s.y * 0.5f, 0.32f), yaw, MODE_LIT, CLITERAL(Color){ 92, 66, 46, 255 },
-                   false, false);
-            mb_cylinder(b, v3(p.x, p.y + s.y * 0.32f, p.z), s.x * 0.5f, s.y * 0.42f, 7, MODE_LIT, color, true);
-            mb_cylinder(b, v3(p.x, p.y + s.y * 0.72f, p.z), s.x * 0.33f, s.y * 0.24f, 6, MODE_LIT,
-                        shade(color, 1.12f), true);
-            break;
-        }
-        case PROP_BENCH:
-        {
-            mb_box(b, offset(p, yaw, 0.0f, 0.4f, 0.0f), v3(s.x, 0.08f, 0.45f), yaw, MODE_LIT, color, true, true);
-            mb_box(b, offset(p, yaw, 0.0f, 0.48f, -0.22f), v3(s.x, 0.42f, 0.07f), yaw, MODE_LIT, color, true,
+            mb_box(b, offset(p, yaw, (float)rib * s.x * 0.2f, 0.05f, 0.0f),
+                   v3(0.12f, s.y - 0.1f, s.z + 0.06f), yaw, MODE_LIT, shade(color, 0.82f), false,
                    false);
-            mb_box(b, offset(p, yaw, -s.x * 0.4f, 0.0f, 0.0f), v3(0.08f, 0.4f, 0.4f), yaw, MODE_LIT,
-                   CLITERAL(Color){ 60, 60, 64, 255 }, false, false);
-            mb_box(b, offset(p, yaw, s.x * 0.4f, 0.0f, 0.0f), v3(0.08f, 0.4f, 0.4f), yaw, MODE_LIT,
-                   CLITERAL(Color){ 60, 60, 64, 255 }, false, false);
-            break;
         }
-        case PROP_CRATE:
-            mb_box(b, p, s, yaw, MODE_LIT, color, true, false);
-            mb_box(b, offset(p, yaw, 0.0f, s.y * 0.45f, 0.0f), v3(s.x + 0.04f, 0.1f, s.z + 0.04f), yaw,
-                   MODE_LIT, shade(color, 0.7f), true, true);
-            break;
-        case PROP_BARRIER:
-            mb_box(b, p, v3(s.x, s.y * 0.35f, s.z), yaw, MODE_LIT, color, true, false);
-            mb_box(b, offset(p, yaw, 0.0f, s.y * 0.35f, 0.0f), v3(s.x, s.y * 0.65f, s.z * 0.45f), yaw,
-                   MODE_LIT, color, true, false);
-            break;
-        case PROP_BARREL:
-            mb_cylinder(b, p, s.x * 0.5f, s.y, 10, MODE_LIT, color, true);
-            mb_cylinder(b, v3(p.x, p.y + s.y * 0.3f, p.z), s.x * 0.52f, 0.06f, 10, MODE_LIT,
-                        shade(color, 0.7f), false);
-            mb_cylinder(b, v3(p.x, p.y + s.y * 0.7f, p.z), s.x * 0.52f, 0.06f, 10, MODE_LIT,
-                        shade(color, 0.7f), false);
-            break;
-        case PROP_CONTAINER:
+        mb_box(b, offset(p, yaw, s.x * 0.5f, 0.1f, 0.0f), v3(0.06f, s.y - 0.2f, s.z - 0.2f), yaw,
+               MODE_LIT, shade(color, 0.7f), false, false);
+        break;
+    }
+    case PROP_CRANE:
+    {
+        const Color frame = color;
+        const float hx = s.x * 0.5f - 0.5f;
+        const float hz = s.z * 0.5f;
+        for (int i = -1; i <= 1; i += 2)
         {
-            mb_box(b, p, s, yaw, MODE_LIT, color, true, false);
-            /* Ribs along the sides and the doors at one end. */
-            for (int rib = -2; rib <= 2; ++rib)
+            for (int j = -1; j <= 1; j += 2)
             {
-                mb_box(b, offset(p, yaw, (float)rib * s.x * 0.2f, 0.05f, 0.0f), v3(0.12f, s.y - 0.1f, s.z + 0.06f),
-                       yaw, MODE_LIT, shade(color, 0.82f), false, false);
+                mb_box(b, v3(p.x + hx * (float)i, p.y, p.z + hz * (float)j), v3(1.0f, s.y, 1.0f),
+                       0.0f, MODE_LIT, frame, false, false);
             }
-            mb_box(b, offset(p, yaw, s.x * 0.5f, 0.1f, 0.0f), v3(0.06f, s.y - 0.2f, s.z - 0.2f), yaw, MODE_LIT,
-                   shade(color, 0.7f), false, false);
-            break;
+            mb_box(b, v3(p.x, p.y + s.y - 1.2f, p.z + hz * (float)i), v3(s.x, 1.2f, 1.0f), 0.0f,
+                   MODE_LIT, frame, true, true);
+            mb_box(b, v3(p.x + hx * (float)i, p.y + s.y - 1.2f, p.z), v3(1.0f, 1.2f, s.z), 0.0f,
+                   MODE_LIT, frame, true, true);
         }
-        case PROP_CRANE:
+        mb_box(b, v3(p.x, p.y + s.y - 3.6f, p.z + hz * 0.3f), v3(3.0f, 2.4f, s.z * 0.2f), 0.0f,
+               MODE_LIT, CLITERAL(Color)
+               {
+                   220, 220, 214, 255
+               }
+               , true, true);
+        mb_box(b, v3(p.x - hx, p.y + s.y, p.z - hz), v3(0.3f, 0.3f, 0.3f), 0.0f, MODE_GLOW,
+               CLITERAL(Color)
+               {
+                   255, 60, 40, 255
+               }
+               , true, false);
+        break;
+    }
+    case PROP_STACK:
+        mb_cylinder(b, p, s.x * 0.5f, s.y, 10, MODE_LIT, color, false);
+        mb_cylinder(b, v3(p.x, p.y + s.y * 0.80f, p.z), s.x * 0.52f, 1.3f, 10, MODE_LIT,
+                    CLITERAL(Color)
+                    {
+                        220, 220, 214, 255
+                    }
+                    , false);
+        mb_cylinder(b, v3(p.x, p.y + s.y * 0.90f, p.z), s.x * 0.52f, 1.3f, 10, MODE_LIT,
+                    CLITERAL(Color)
+                    {
+                        190, 50, 40, 255
+                    }
+                    , false);
+        mb_cylinder(b, v3(p.x, p.y + s.y - 0.2f, p.z), s.x * 0.55f, 0.4f, 10, MODE_LIT,
+                    CLITERAL(Color)
+                    {
+                        50, 46, 44, 255
+                    }
+                    , true);
+        mb_box(b, v3(p.x, p.y + s.y + 0.2f, p.z), v3(0.3f, 0.3f, 0.3f), 0.0f, MODE_GLOW,
+               CLITERAL(Color)
+               {
+                   255, 60, 40, 255
+               }
+               , true, false);
+        break;
+    case PROP_TANK:
+        mb_cylinder(b, p, s.x * 0.5f, s.y, 14, MODE_LIT, color, true);
+        mb_cylinder(b, v3(p.x, p.y + s.y, p.z), s.x * 0.3f, 0.6f, 10, MODE_LIT, shade(color, 0.85f),
+                    true);
+        break;
+    case PROP_FOUNTAIN:
+        mb_cylinder(b, p, s.x * 0.5f, s.y, 14, MODE_LIT, color, false);
+        mb_cylinder(b, v3(p.x, p.y + s.y * 0.7f, p.z), s.x * 0.5f - 0.25f, 0.01f, 14, MODE_WATER,
+                    CLITERAL(Color)
+                    {
+                        60, 110, 130, 255
+                    }
+                    , true);
+        mb_cylinder(b, p, 0.35f, s.y + 1.2f, 8, MODE_LIT, color, true);
+        mb_cylinder(b, v3(p.x, p.y + s.y + 1.2f, p.z), 0.9f, 0.15f, 10, MODE_LIT, color, true);
+        break;
+    case PROP_PLANTER:
+        mb_box(b, p, s, yaw, MODE_LIT, color, true, false);
+        mb_box(b, offset(p, yaw, 0.0f, s.y, 0.0f), v3(s.x - 0.3f, 0.4f, s.z - 0.3f), yaw, MODE_LIT,
+               CLITERAL(Color)
+               {
+                   66, 110, 58, 255
+               }
+               , true, false);
+        break;
+    case PROP_FENCE:
+    {
+        const int posts = (int)(s.x / 2.5f) + 1;
+        for (int post = 0; post <= posts; ++post)
         {
-            const Color frame = color;
-            const float hx = s.x * 0.5f - 0.5f;
-            const float hz = s.z * 0.5f;
-            for (int i = -1; i <= 1; i += 2)
-            {
-                for (int j = -1; j <= 1; j += 2)
-                {
-                    mb_box(b, v3(p.x + hx * (float)i, p.y, p.z + hz * (float)j), v3(1.0f, s.y, 1.0f), 0.0f,
-                           MODE_LIT, frame, false, false);
-                }
-                mb_box(b, v3(p.x, p.y + s.y - 1.2f, p.z + hz * (float)i), v3(s.x, 1.2f, 1.0f), 0.0f,
-                       MODE_LIT, frame, true, true);
-                mb_box(b, v3(p.x + hx * (float)i, p.y + s.y - 1.2f, p.z), v3(1.0f, 1.2f, s.z), 0.0f,
-                       MODE_LIT, frame, true, true);
-            }
-            mb_box(b, v3(p.x, p.y + s.y - 3.6f, p.z + hz * 0.3f), v3(3.0f, 2.4f, s.z * 0.2f), 0.0f, MODE_LIT,
-                   CLITERAL(Color){ 220, 220, 214, 255 }, true, true);
-            mb_box(b, v3(p.x - hx, p.y + s.y, p.z - hz), v3(0.3f, 0.3f, 0.3f), 0.0f, MODE_GLOW,
-                   CLITERAL(Color){ 255, 60, 40, 255 }, true, false);
-            break;
+            const float along = -s.x * 0.5f + s.x * (float)post / (float)posts;
+            mb_box(b, offset(p, yaw, along, 0.0f, 0.0f), v3(0.08f, s.y, 0.08f), yaw, MODE_LIT,
+                   color, true, false);
         }
-        case PROP_STACK:
-            mb_cylinder(b, p, s.x * 0.5f, s.y, 10, MODE_LIT, color, false);
-            mb_cylinder(b, v3(p.x, p.y + s.y * 0.80f, p.z), s.x * 0.52f, 1.3f, 10, MODE_LIT,
-                        CLITERAL(Color){ 220, 220, 214, 255 }, false);
-            mb_cylinder(b, v3(p.x, p.y + s.y * 0.90f, p.z), s.x * 0.52f, 1.3f, 10, MODE_LIT,
-                        CLITERAL(Color){ 190, 50, 40, 255 }, false);
-            mb_cylinder(b, v3(p.x, p.y + s.y - 0.2f, p.z), s.x * 0.55f, 0.4f, 10, MODE_LIT,
-                        CLITERAL(Color){ 50, 46, 44, 255 }, true);
-            mb_box(b, v3(p.x, p.y + s.y + 0.2f, p.z), v3(0.3f, 0.3f, 0.3f), 0.0f, MODE_GLOW,
-                   CLITERAL(Color){ 255, 60, 40, 255 }, true, false);
-            break;
-        case PROP_TANK:
-            mb_cylinder(b, p, s.x * 0.5f, s.y, 14, MODE_LIT, color, true);
-            mb_cylinder(b, v3(p.x, p.y + s.y, p.z), s.x * 0.3f, 0.6f, 10, MODE_LIT, shade(color, 0.85f), true);
-            break;
-        case PROP_FOUNTAIN:
-            mb_cylinder(b, p, s.x * 0.5f, s.y, 14, MODE_LIT, color, false);
-            mb_cylinder(b, v3(p.x, p.y + s.y * 0.7f, p.z), s.x * 0.5f - 0.25f, 0.01f, 14, MODE_WATER,
-                        CLITERAL(Color){ 60, 110, 130, 255 }, true);
-            mb_cylinder(b, p, 0.35f, s.y + 1.2f, 8, MODE_LIT, color, true);
-            mb_cylinder(b, v3(p.x, p.y + s.y + 1.2f, p.z), 0.9f, 0.15f, 10, MODE_LIT, color, true);
-            break;
-        case PROP_PLANTER:
-            mb_box(b, p, s, yaw, MODE_LIT, color, true, false);
-            mb_box(b, offset(p, yaw, 0.0f, s.y, 0.0f), v3(s.x - 0.3f, 0.4f, s.z - 0.3f), yaw, MODE_LIT,
-                   CLITERAL(Color){ 66, 110, 58, 255 }, true, false);
-            break;
-        case PROP_FENCE:
+        mb_box(b, offset(p, yaw, 0.0f, s.y - 0.06f, 0.0f), v3(s.x, 0.06f, 0.06f), yaw, MODE_LIT,
+               color, true, true);
+        /* Chain link panel, visible from both sides. */
+        const Vector3 a = offset(p, yaw, -s.x * 0.5f, 0.05f, 0.0f);
+        const Vector3 c = offset(p, yaw, s.x * 0.5f, 0.05f, 0.0f);
+        const Vector3 d = offset(p, yaw, s.x * 0.5f, s.y - 0.06f, 0.0f);
+        const Vector3 e = offset(p, yaw, -s.x * 0.5f, s.y - 0.06f, 0.0f);
+        const Vector3 normal = offset(v3(0.0f, 0.0f, 0.0f), yaw, 0.0f, 0.0f, 1.0f);
+        const Vector3 back =
         {
-            const int posts = (int)(s.x / 2.5f) + 1;
-            for (int post = 0; post <= posts; ++post)
-            {
-                const float along = -s.x * 0.5f + s.x * (float)post / (float)posts;
-                mb_box(b, offset(p, yaw, along, 0.0f, 0.0f), v3(0.08f, s.y, 0.08f), yaw, MODE_LIT, color,
-                       true, false);
-            }
-            mb_box(b, offset(p, yaw, 0.0f, s.y - 0.06f, 0.0f), v3(s.x, 0.06f, 0.06f), yaw, MODE_LIT, color,
-                   true, true);
-            /* Chain link panel, visible from both sides. */
-            const Vector3 a = offset(p, yaw, -s.x * 0.5f, 0.05f, 0.0f);
-            const Vector3 c = offset(p, yaw, s.x * 0.5f, 0.05f, 0.0f);
-            const Vector3 d = offset(p, yaw, s.x * 0.5f, s.y - 0.06f, 0.0f);
-            const Vector3 e = offset(p, yaw, -s.x * 0.5f, s.y - 0.06f, 0.0f);
-            const Vector3 normal = offset(v3(0.0f, 0.0f, 0.0f), yaw, 0.0f, 0.0f, 1.0f);
-            const Vector3 back = { -normal.x, 0.0f, -normal.z };
-            const Vector2 uv0 = { 0.0f, 0.0f };
-            const Vector2 uv1 = { s.x, 0.0f };
-            const Vector2 uv2 = { s.x, s.y };
-            const Vector2 uv3 = { 0.0f, s.y };
-            mb_quad(b, a, c, d, e, normal, uv0, uv1, uv2, uv3, MODE_CHAINLINK, color);
-            mb_quad(b, a, c, d, e, back, uv0, uv1, uv2, uv3, MODE_CHAINLINK, shade(color, 0.9f));
-            break;
+            -normal.x, 0.0f, -normal.z
         }
-        case PROP_AC_UNIT:
-            mb_box(b, p, s, yaw, MODE_LIT, color, true, false);
-            mb_cylinder(b, v3(p.x, p.y + s.y, p.z), fminf(s.x, s.z) * 0.35f, 0.05f, 10, MODE_LIT,
-                        CLITERAL(Color){ 50, 52, 54, 255 }, true);
-            break;
-        case PROP_WATER_TOWER:
+        ;
+        const Vector2 uv0 =
         {
-            const float r = s.x * 0.5f;
-            for (int leg = 0; leg < 4; ++leg)
-            {
-                const float a = (float)leg * PI * 0.5f + PI * 0.25f;
-                mb_box(b, v3(p.x + cosf(a) * r * 0.8f, p.y, p.z + sinf(a) * r * 0.8f), v3(0.15f, 2.2f, 0.15f),
-                       0.0f, MODE_LIT, CLITERAL(Color){ 60, 56, 52, 255 }, false, false);
-            }
-            mb_cylinder(b, v3(p.x, p.y + 2.2f, p.z), r, s.y - 3.0f, 10, MODE_LIT, color, false);
-            mb_cylinder(b, v3(p.x, p.y + s.y - 0.8f, p.z), r * 1.05f, 0.2f, 10, MODE_LIT, shade(color, 0.7f), true);
-            mb_cylinder(b, v3(p.x, p.y + s.y - 0.6f, p.z), r * 0.6f, 0.6f, 8, MODE_LIT, shade(color, 0.7f), true);
-            break;
+            0.0f, 0.0f
         }
-        case PROP_ANTENNA:
-            mb_box(b, p, s, 0.0f, MODE_LIT, color, true, false);
-            mb_box(b, v3(p.x, p.y + s.y, p.z), v3(0.4f, 0.4f, 0.4f), 0.0f, MODE_GLOW,
-                   CLITERAL(Color){ 255, 40, 30, 255 }, true, true);
-            break;
-        case PROP_SIGN:
-            mb_box(b, offset(p, yaw, 0.0f, -s.y * 0.5f - 0.1f, -0.1f), v3(s.x + 0.25f, s.y + 0.2f, 0.18f), yaw,
-                   MODE_LIT, CLITERAL(Color){ 34, 30, 30, 255 }, true, true);
-            mb_box(b, offset(p, yaw, 0.0f, -s.y * 0.5f, 0.02f), v3(s.x, s.y, 0.12f), yaw, MODE_GLOW, color, true,
-                   true);
-            break;
-        case PROP_BANNER:
-            mb_box(b, p, v3(0.1f, s.y, 0.1f), 0.0f, MODE_LIT, CLITERAL(Color){ 50, 50, 54, 255 }, true, false);
-            mb_box(b, offset(p, yaw, s.x * 0.5f, s.y - 1.3f, 0.0f), v3(s.x, 1.1f, 0.05f), yaw, MODE_LIT, color,
-                   true, true);
-            break;
-        case PROP_DUMPSTER:
-            mb_box(b, p, s, yaw, MODE_LIT, color, false, false);
-            mb_box(b, offset(p, yaw, 0.0f, s.y, 0.0f), v3(s.x + 0.06f, 0.08f, s.z + 0.06f), yaw, MODE_LIT,
-                   shade(color, 0.75f), true, true);
-            break;
-        case PROP_BOLLARD:
-        case PROP_HEDGE:
-            mb_box(b, p, s, yaw, MODE_LIT, color, true, false);
-            break;
-        case PROP_AWNING:
-            mb_box(b, p, s, yaw, MODE_LIT, color, true, true);
-            break;
-        case PROP_PATH:
-        case PROP_GRASS:
-        case PROP_STRIPE:
+        ;
+        const Vector2 uv1 =
         {
-            const float lift = prop->type == PROP_GRASS ? 0.015f : (prop->type == PROP_PATH ? 0.03f : 0.05f);
-            mb_flat(b, p.x - s.x * 0.5f, p.z - s.z * 0.5f, p.x + s.x * 0.5f, p.z + s.z * 0.5f,
-                    CURB_HEIGHT + 0.015f + lift, MODE_LIT, color);
-            break;
+            s.x, 0.0f
         }
-        default:
-            mb_box(b, p, s, yaw, MODE_LIT, color, true, false);
-            break;
+        ;
+        const Vector2 uv2 =
+        {
+            s.x, s.y
+        }
+        ;
+        const Vector2 uv3 =
+        {
+            0.0f, s.y
+        }
+        ;
+        mb_quad(b, a, c, d, e, normal, uv0, uv1, uv2, uv3, MODE_CHAINLINK, color);
+        mb_quad(b, a, c, d, e, back, uv0, uv1, uv2, uv3, MODE_CHAINLINK, shade(color, 0.9f));
+        break;
+    }
+    case PROP_AC_UNIT:
+        mb_box(b, p, s, yaw, MODE_LIT, color, true, false);
+        mb_cylinder(b, v3(p.x, p.y + s.y, p.z), fminf(s.x, s.z) * 0.35f, 0.05f, 10, MODE_LIT,
+                    CLITERAL(Color)
+                    {
+                        50, 52, 54, 255
+                    }
+                    , true);
+        break;
+    case PROP_WATER_TOWER:
+    {
+        const float r = s.x * 0.5f;
+        for (int leg = 0; leg < 4; ++leg)
+        {
+            const float a = (float)leg * PI * 0.5f + PI * 0.25f;
+            mb_box(b, v3(p.x + cosf(a) * r * 0.8f, p.y, p.z + sinf(a) * r * 0.8f),
+                   v3(0.15f, 2.2f, 0.15f), 0.0f, MODE_LIT, CLITERAL(Color)
+                   {
+                       60, 56, 52, 255
+                   }
+                   ,
+                   false, false);
+        }
+        mb_cylinder(b, v3(p.x, p.y + 2.2f, p.z), r, s.y - 3.0f, 10, MODE_LIT, color, false);
+        mb_cylinder(b, v3(p.x, p.y + s.y - 0.8f, p.z), r * 1.05f, 0.2f, 10, MODE_LIT,
+                    shade(color, 0.7f), true);
+        mb_cylinder(b, v3(p.x, p.y + s.y - 0.6f, p.z), r * 0.6f, 0.6f, 8, MODE_LIT,
+                    shade(color, 0.7f), true);
+        break;
+    }
+    case PROP_ANTENNA:
+        mb_box(b, p, s, 0.0f, MODE_LIT, color, true, false);
+        mb_box(b, v3(p.x, p.y + s.y, p.z), v3(0.4f, 0.4f, 0.4f), 0.0f, MODE_GLOW,
+               CLITERAL(Color)
+               {
+                   255, 40, 30, 255
+               }
+               , true, true);
+        break;
+    case PROP_SIGN:
+        mb_box(b, offset(p, yaw, 0.0f, -s.y * 0.5f - 0.1f, -0.1f),
+               v3(s.x + 0.25f, s.y + 0.2f, 0.18f), yaw, MODE_LIT,
+               CLITERAL(Color)
+               {
+                   34, 30, 30, 255
+               }
+               , true, true);
+        mb_box(b, offset(p, yaw, 0.0f, -s.y * 0.5f, 0.02f), v3(s.x, s.y, 0.12f), yaw, MODE_GLOW,
+               color, true, true);
+        break;
+    case PROP_BANNER:
+        mb_box(b, p, v3(0.1f, s.y, 0.1f), 0.0f, MODE_LIT, CLITERAL(Color)
+        {
+            50, 50, 54, 255
+        }
+        , true,
+               false);
+        mb_box(b, offset(p, yaw, s.x * 0.5f, s.y - 1.3f, 0.0f), v3(s.x, 1.1f, 0.05f), yaw, MODE_LIT,
+               color, true, true);
+        break;
+    case PROP_DUMPSTER:
+        mb_box(b, p, s, yaw, MODE_LIT, color, false, false);
+        mb_box(b, offset(p, yaw, 0.0f, s.y, 0.0f), v3(s.x + 0.06f, 0.08f, s.z + 0.06f), yaw,
+               MODE_LIT, shade(color, 0.75f), true, true);
+        break;
+    case PROP_BOLLARD:
+    case PROP_HEDGE:
+        mb_box(b, p, s, yaw, MODE_LIT, color, true, false);
+        break;
+    case PROP_AWNING:
+        mb_box(b, p, s, yaw, MODE_LIT, color, true, true);
+        break;
+    case PROP_PATH:
+    case PROP_GRASS:
+    case PROP_STRIPE:
+    {
+        const float lift =
+            prop->type == PROP_GRASS ? 0.015f : (prop->type == PROP_PATH ? 0.03f : 0.05f);
+        mb_flat(b, p.x - s.x * 0.5f, p.z - s.z * 0.5f, p.x + s.x * 0.5f, p.z + s.z * 0.5f,
+                CURB_HEIGHT + 0.015f + lift, MODE_LIT, color);
+        break;
+    }
+    default:
+        mb_box(b, p, s, yaw, MODE_LIT, color, true, false);
+        break;
     }
 }
 
@@ -787,7 +966,12 @@ void citymesh_build(game_t *const game)
             const float x1 = -reach + (float)(tx + 1) * (CITY_SIZE + 2.0f * reach) / 6.0f;
             const float z0 = -reach + (float)tz * (CITY_SIZE + 2.0f * reach) / 6.0f;
             const float z1 = -reach + (float)(tz + 1) * (CITY_SIZE + 2.0f * reach) / 6.0f;
-            mb_flat(&water, x0, z0, x1, z1, WATER_LEVEL, MODE_WATER, CLITERAL(Color){ 36, 74, 96, 255 });
+            mb_flat(&water, x0, z0, x1, z1, WATER_LEVEL, MODE_WATER,
+                    CLITERAL(Color)
+                    {
+                        36, 74, 96, 255
+                    }
+                    );
         }
     }
     render->water = mb_upload(&water);

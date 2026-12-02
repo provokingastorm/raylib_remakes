@@ -18,57 +18,138 @@
 
 typedef enum capture_action_e
 {
-    CAPTURE_SHOT = 0,      /* save the canvas as <name>.png                 */
-    CAPTURE_SELECT,        /* show the select screen with three seats       */
-    CAPTURE_PLAY,          /* three bots start stage 1                      */
-    CAPTURE_STAGE,         /* jump to stage `argument`                      */
-    CAPTURE_BOSS,          /* jump to the boss wave of stage `argument`     */
-    CAPTURE_DEBUG,         /* toggle the F1 overlay                         */
-    CAPTURE_VICTORY,       /* show the victory screen                       */
+    CAPTURE_SHOT = 0, /* save the canvas as <name>.png                 */
+    CAPTURE_SELECT,   /* show the select screen with three seats       */
+    CAPTURE_PLAY,     /* three bots start stage 1                      */
+    CAPTURE_STAGE,    /* jump to stage `argument`                      */
+    CAPTURE_BOSS,     /* jump to the boss wave of stage `argument`     */
+    CAPTURE_DEBUG,    /* toggle the F1 overlay                         */
+    CAPTURE_VICTORY,  /* show the victory screen                       */
     CAPTURE_END
-} capture_action_t;
+}
+capture_action_t;
 
 typedef struct capture_event_s
 {
-    int              frame;
+    int frame;
     capture_action_t action;
-    int              argument;
-    const char      *name;
-} capture_event_t;
+    int argument;
+    const char *name;
+}
+capture_event_t;
 
-static const capture_event_t capture_script[] = {
-    { 50,   CAPTURE_SHOT,    0, "01_title" },
-    { 60,   CAPTURE_SELECT,  0, NULL },
-    { 110,  CAPTURE_SHOT,    0, "02_select" },
-    { 120,  CAPTURE_PLAY,    0, NULL },
-    { 210,  CAPTURE_SHOT,    0, "03_stage1_intro" },
-    { 720,  CAPTURE_SHOT,    0, "04_stage1_fight" },
-    { 1320, CAPTURE_SHOT,    0, "05_stage1_later" },
-    { 1920, CAPTURE_SHOT,    0, "06_stage1_more" },
-    { 2000, CAPTURE_STAGE,   1, NULL },
-    { 2300, CAPTURE_SHOT,    0, "07_stage2" },
-    { 2900, CAPTURE_SHOT,    0, "08_stage2_fight" },
-    { 3000, CAPTURE_STAGE,   2, NULL },
-    { 3300, CAPTURE_SHOT,    0, "09_stage3" },
-    { 3900, CAPTURE_SHOT,    0, "10_stage3_fight" },
-    { 4000, CAPTURE_BOSS,    0, NULL },
-    { 4200, CAPTURE_SHOT,    0, "11_boss_warning" },
-    { 4600, CAPTURE_SHOT,    0, "12_boss_fight" },
-    { 5200, CAPTURE_SHOT,    0, "13_boss_later" },
-    { 5300, CAPTURE_BOSS,    2, NULL },
-    { 5900, CAPTURE_SHOT,    0, "14_kingpin" },
-    { 6150, CAPTURE_DEBUG,   0, NULL },
-    { 6200, CAPTURE_SHOT,    0, "15_debug_overlay" },
-    { 6210, CAPTURE_DEBUG,   0, NULL },
-    { 6300, CAPTURE_VICTORY, 0, NULL },
-    { 6400, CAPTURE_SHOT,    0, "16_victory" },
-    { 6410, CAPTURE_END,     0, NULL },
-};
+static const capture_event_t capture_script[] =
+{
+    {
+        50, CAPTURE_SHOT, 0, "01_title"
+    }
+    ,
+    {
+        60, CAPTURE_SELECT, 0, NULL
+    }
+    ,
+    {
+        110, CAPTURE_SHOT, 0, "02_select"
+    }
+    ,
+    {
+        120, CAPTURE_PLAY, 0, NULL
+    }
+    ,
+    {
+        210, CAPTURE_SHOT, 0, "03_stage1_intro"
+    }
+    ,
+    {
+        720, CAPTURE_SHOT, 0, "04_stage1_fight"
+    }
+    ,
+    {
+        1320, CAPTURE_SHOT, 0, "05_stage1_later"
+    }
+    ,
+    {
+        1920, CAPTURE_SHOT, 0, "06_stage1_more"
+    }
+    ,
+    {
+        2000, CAPTURE_STAGE, 1, NULL
+    }
+    ,
+    {
+        2300, CAPTURE_SHOT, 0, "07_stage2"
+    }
+    ,
+    {
+        2900, CAPTURE_SHOT, 0, "08_stage2_fight"
+    }
+    ,
+    {
+        3000, CAPTURE_STAGE, 2, NULL
+    }
+    ,
+    {
+        3300, CAPTURE_SHOT, 0, "09_stage3"
+    }
+    ,
+    {
+        3900, CAPTURE_SHOT, 0, "10_stage3_fight"
+    }
+    ,
+    {
+        4000, CAPTURE_BOSS, 0, NULL
+    }
+    ,
+    {
+        4200, CAPTURE_SHOT, 0, "11_boss_warning"
+    }
+    ,
+    {
+        4600, CAPTURE_SHOT, 0, "12_boss_fight"
+    }
+    ,
+    {
+        5200, CAPTURE_SHOT, 0, "13_boss_later"
+    }
+    ,
+    {
+        5300, CAPTURE_BOSS, 2, NULL
+    }
+    ,
+    {
+        5900, CAPTURE_SHOT, 0, "14_kingpin"
+    }
+    ,
+    {
+        6150, CAPTURE_DEBUG, 0, NULL
+    }
+    ,
+    {
+        6200, CAPTURE_SHOT, 0, "15_debug_overlay"
+    }
+    ,
+    {
+        6210, CAPTURE_DEBUG, 0, NULL
+    }
+    ,
+    {
+        6300, CAPTURE_VICTORY, 0, NULL
+    }
+    ,
+    {
+        6400, CAPTURE_SHOT, 0, "16_victory"
+    }
+    ,
+    {
+        6410, CAPTURE_END, 0, NULL
+    }
+    ,
+}
+;
 
 #define CAPTURE_EVENT_COUNT ((int)(sizeof(capture_script) / sizeof(capture_script[0])))
 
-bool devtools_parse_args(const int argc, char **const argv,
-                         capture_state_t *const capture)
+bool devtools_parse_args(const int argc, char **const argv, capture_state_t *const capture)
 {
     memset(capture, 0, sizeof(*capture));
     pl_devtools_args_t args;
@@ -80,7 +161,11 @@ bool devtools_parse_args(const int argc, char **const argv,
 /* Seats three bots (no input device) on distinct fighters. */
 static void seat_bots(game_t *const game)
 {
-    static const fighter_id_t picks[3] = { FIGHTER_ROOK, FIGHTER_JUNO, FIGHTER_BRAM };
+    static const fighter_id_t picks[3] =
+    {
+        FIGHTER_ROOK, FIGHTER_JUNO, FIGHTER_BRAM
+    }
+    ;
     for (int slot = 0; slot < MAX_PLAYERS; ++slot)
     {
         game->players[slot].joined = false;
@@ -136,16 +221,15 @@ static void print_summary(game_t *const game, const char *const name)
     }
     printf("[capture] %-18s screen=%d stage=%d wave=%d/%d active=%d camera=%.0f "
            "entities=%d enemies=%d",
-           name, (int)game->screen, game->level.stage_index + 1,
-           game->level.next_wave, level_get_stage(game->level.stage_index)->wave_count,
-           game->level.wave_active ? 1 : 0, game->camera.x, entities, enemies);
+           name, (int)game->screen, game->level.stage_index + 1, game->level.next_wave,
+           level_get_stage(game->level.stage_index)->wave_count, game->level.wave_active ? 1 : 0,
+           game->camera.x, entities, enemies);
     for (int slot = 0; slot < MAX_PLAYERS; ++slot)
     {
         const entity_t *const player = player_get_entity(game, slot);
         if (player != NULL)
         {
-            printf(" %s=%d/%d", roster_get_name(player), player->health,
-                   player->max_health);
+            printf(" %s=%d/%d", roster_get_name(player), player->health, player->max_health);
         }
     }
     const entity_t *const boss = entity_from_handle(game, game->level.boss);
@@ -165,8 +249,7 @@ static void save_shot(game_t *const game, const capture_state_t *const capture,
     print_summary(game, name);
 }
 
-bool devtools_capture_after_frame(game_t *const game,
-                                  capture_state_t *const capture)
+bool devtools_capture_after_frame(game_t *const game, capture_state_t *const capture)
 {
     capture->frame += 1;
     while (capture->next_event < CAPTURE_EVENT_COUNT &&
@@ -176,40 +259,40 @@ bool devtools_capture_after_frame(game_t *const game,
         capture->next_event += 1;
         switch (event->action)
         {
-            case CAPTURE_SHOT:
-                save_shot(game, capture, event->name);
-                break;
-            case CAPTURE_SELECT:
-                game_return_to_title(game);
-                game_join_player(game, INPUT_DEVICE_KEYBOARD_A);
-                game_join_player(game, INPUT_DEVICE_KEYBOARD_B);
-                game_join_player(game, INPUT_DEVICE_GAMEPAD_0);
-                game->players[0].confirmed = true;
-                game->players[2].fighter = FIGHTER_JUNO;
-                game_set_screen(game, GAME_SCREEN_SELECT);
-                break;
-            case CAPTURE_PLAY:
-                game_return_to_title(game);
-                seat_bots(game);
-                game_start_new_game(game);
-                break;
-            case CAPTURE_STAGE:
-                level_start_stage(game, event->argument);
-                respawn_everyone(game);
-                break;
-            case CAPTURE_BOSS:
-                jump_to_boss(game, event->argument);
-                break;
-            case CAPTURE_DEBUG:
-                game->debug_draw = !game->debug_draw;
-                break;
-            case CAPTURE_VICTORY:
-                entity_clear_all(game);
-                game_set_screen(game, GAME_SCREEN_VICTORY);
-                break;
-            case CAPTURE_END:
-            default:
-                return false;
+        case CAPTURE_SHOT:
+            save_shot(game, capture, event->name);
+            break;
+        case CAPTURE_SELECT:
+            game_return_to_title(game);
+            game_join_player(game, INPUT_DEVICE_KEYBOARD_A);
+            game_join_player(game, INPUT_DEVICE_KEYBOARD_B);
+            game_join_player(game, INPUT_DEVICE_GAMEPAD_0);
+            game->players[0].confirmed = true;
+            game->players[2].fighter = FIGHTER_JUNO;
+            game_set_screen(game, GAME_SCREEN_SELECT);
+            break;
+        case CAPTURE_PLAY:
+            game_return_to_title(game);
+            seat_bots(game);
+            game_start_new_game(game);
+            break;
+        case CAPTURE_STAGE:
+            level_start_stage(game, event->argument);
+            respawn_everyone(game);
+            break;
+        case CAPTURE_BOSS:
+            jump_to_boss(game, event->argument);
+            break;
+        case CAPTURE_DEBUG:
+            game->debug_draw = !game->debug_draw;
+            break;
+        case CAPTURE_VICTORY:
+            entity_clear_all(game);
+            game_set_screen(game, GAME_SCREEN_VICTORY);
+            break;
+        case CAPTURE_END:
+        default:
+            return false;
         }
     }
     return true;

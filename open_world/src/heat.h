@@ -33,20 +33,22 @@ typedef enum crime_e
     CRIME_COP_ASSAULT,
     CRIME_COP_KILL,
     CRIME_CAR_THEFT
-} crime_t;
+}
+crime_t;
 
 typedef struct heat_state_s
 {
-    int     level;
-    float   evade_timer;      /* seconds since an officer last saw the player */
-    float   evade_needed;     /* for the HUD meter                            */
+    int level;
+    float evade_timer;  /* seconds since an officer last saw the player */
+    float evade_needed; /* for the HUD meter                            */
     Vector3 last_seen;
-    float   dispatch_timer;
-    float   report_timer;     /* > 0: a civilian is phoning it in             */
-    int     report_level;
-    float   flash;            /* HUD pulse when the level rises               */
-    bool    seen_this_step;
-} heat_state_t;
+    float dispatch_timer;
+    float report_timer; /* > 0: a civilian is phoning it in             */
+    int report_level;
+    float flash; /* HUD pulse when the level rises               */
+    bool seen_this_step;
+}
+heat_state_t;
 
 void heat_reset(game_t *game);
 void heat_crime(game_t *game, crime_t crime, Vector3 position);

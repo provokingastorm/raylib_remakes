@@ -36,20 +36,21 @@
 typedef struct vehicle_def_s
 {
     const char *name;
-    Vector3     size;           /* width (x), height (y), length (z)         */
-    float       wheelbase;
-    float       mass;
-    float       top_speed;      /* m/s                                       */
-    float       acceleration;   /* m/s^2 from rest                           */
-    float       reverse_speed;
-    float       grip;           /* sideways velocity decay rate              */
-    float       health;
-    int         seats;          /* including the driver                      */
-    float       cabin_front;    /* cabin span as fractions of the length,    */
-    float       cabin_back;     /*   +0.5 = nose, -0.5 = tail                */
-    float       body_height;    /* fraction of the height that is body       */
-    Color       paints[4];
-} vehicle_def_t;
+    Vector3 size; /* width (x), height (y), length (z)         */
+    float wheelbase;
+    float mass;
+    float top_speed;    /* m/s                                       */
+    float acceleration; /* m/s^2 from rest                           */
+    float reverse_speed;
+    float grip; /* sideways velocity decay rate              */
+    float health;
+    int seats;         /* including the driver                      */
+    float cabin_front; /* cabin span as fractions of the length,    */
+    float cabin_back;  /*   +0.5 = nose, -0.5 = tail                */
+    float body_height; /* fraction of the height that is body       */
+    Color paints[4];
+}
+vehicle_def_t;
 
 const vehicle_def_t *vehicle_def(vehicle_model_t model);
 

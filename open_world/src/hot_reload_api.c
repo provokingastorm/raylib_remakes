@@ -15,7 +15,8 @@ typedef struct port_calder_module_state_s
     bool net_test_done;
     bool windowed;
     int result;
-} port_calder_module_state_t;
+}
+port_calder_module_state_t;
 
 static bool configure(int argc, char **argv, void *memory, pl_game_module_config_t *config)
 {
@@ -85,12 +86,24 @@ static bool frame(void *memory, float delta_seconds)
 }
 
 static void shutdown(void *memory)
-{ game_shutdown(&((port_calder_module_state_t *)memory)->game); }
+{
+    game_shutdown(&((port_calder_module_state_t *)memory)->game);
+}
 static int exit_code(const void *memory)
-{ return ((const port_calder_module_state_t *)memory)->result; }
+{
+    return ((const port_calder_module_state_t *)memory)->result;
+}
 
-static const pl_game_module_api_t api = {
-    PL_GAME_MODULE_API_VERSION, 1, sizeof(port_calder_module_state_t),
-    configure, init, frame, shutdown, exit_code
-};
+static const pl_game_module_api_t api =
+{
+    PL_GAME_MODULE_API_VERSION,
+                                          1,
+                                          sizeof(port_calder_module_state_t),
+                                          configure,
+                                          init,
+                                          frame,
+                                          shutdown,
+                                          exit_code
+                                          }
+                                          ;
 PL_GAME_MODULE_DEFINE_ENTRY(&api)

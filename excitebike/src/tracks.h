@@ -33,41 +33,44 @@
 typedef struct track_block_s
 {
     const char *rows[TRACK_ROWS];
-} track_block_t;
+}
+track_block_t;
 
 typedef struct track_def_s
 {
-    const char          *name;
-    const char          *blurb;          /* one line for the menus          */
-    int                  venue;
-    int                  laps;
-    int                  block_count;
+    const char *name;
+    const char *blurb; /* one line for the menus          */
+    int venue;
+    int laps;
+    int block_count;
     const track_block_t *blocks;
-} track_def_t;
+}
+track_def_t;
 
 /* Colors and names for one venue; background.c and render.c read these. */
 typedef struct venue_def_s
 {
     const char *name;
     const char *subtitle;
-    Color       sky_top;
-    Color       sky_bottom;
-    Color       celestial;              /* sun or moon                       */
-    Color       far_hills;
-    Color       mid_hills;
-    Color       near_hills;
-    Color       soil_top;               /* the riding surface                */
-    Color       soil_face;              /* the cut face at the near edge     */
-    Color       soil_groove;            /* lane ruts                          */
-    Color       mud;
-    Color       water;
-    Color       rocks;
-    Color       fence;
-    Color       fence_accent;
-    Color       foreground;
-    Color       ambient_tint;           /* multiplied over riders            */
-    bool        night;
-} venue_def_t;
+    Color sky_top;
+    Color sky_bottom;
+    Color celestial; /* sun or moon                       */
+    Color far_hills;
+    Color mid_hills;
+    Color near_hills;
+    Color soil_top;    /* the riding surface                */
+    Color soil_face;   /* the cut face at the near edge     */
+    Color soil_groove; /* lane ruts                          */
+    Color mud;
+    Color water;
+    Color rocks;
+    Color fence;
+    Color fence_accent;
+    Color foreground;
+    Color ambient_tint; /* multiplied over riders            */
+    bool night;
+}
+venue_def_t;
 
 /* 0..TRACK_COUNT-1 are the built-in tracks.  TRACK_CUSTOM is whatever the
  * track editor has bound (NULL when nothing is). */

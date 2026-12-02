@@ -14,34 +14,128 @@ typedef enum profile_button_e
     PROFILE_CHASE,
     PROFILE_AVOID,
     PROFILE_BUTTON_COUNT
-} profile_button_t;
+}
+profile_button_t;
 
-static const float stations[PROFILE_KNOT_COUNT] = {40, 160, 280, 400, 520, 640, 760};
+static const float stations[PROFILE_KNOT_COUNT] =
+{
+    40, 160, 280, 400, 520, 640, 760
+}
+;
 
-static const pl_input_binding_t bindings[PROFILE_BUTTON_COUNT] = {
-    [PROFILE_LEFT] = {.keys = {KEY_LEFT}},       [PROFILE_RIGHT] = {.keys = {KEY_RIGHT}},
-    [PROFILE_UP] = {.keys = {KEY_UP}},           [PROFILE_DOWN] = {.keys = {KEY_DOWN}},
-    [PROFILE_SWITCH_VIEW] = {.keys = {KEY_TAB}}, [PROFILE_RESET] = {.keys = {KEY_R}},
-    [PROFILE_PAUSE] = {.keys = {KEY_SPACE}},     [PROFILE_PATROL] = {.keys = {KEY_ONE}},
-    [PROFILE_CHASE] = {.keys = {KEY_TWO}},       [PROFILE_AVOID] = {.keys = {KEY_THREE}}};
+static const pl_input_binding_t bindings[PROFILE_BUTTON_COUNT] =
+{
+    [PROFILE_LEFT] =
+    {
+        .keys =
+        {
+            KEY_LEFT
+        }
+    }
+    ,       [PROFILE_RIGHT] =
+    {
+        .keys =
+        {
+            KEY_RIGHT
+        }
+    }
+    ,
+    [PROFILE_UP] =
+    {
+        .keys =
+        {
+            KEY_UP
+        }
+    }
+    ,           [PROFILE_DOWN] =
+    {
+        .keys =
+        {
+            KEY_DOWN
+        }
+    }
+    ,
+    [PROFILE_SWITCH_VIEW] =
+    {
+        .keys =
+        {
+            KEY_TAB
+        }
+    }
+    , [PROFILE_RESET] =
+    {
+        .keys =
+        {
+            KEY_R
+        }
+    }
+    ,
+    [PROFILE_PAUSE] =
+    {
+        .keys =
+        {
+            KEY_SPACE
+        }
+    }
+    ,     [PROFILE_PATROL] =
+    {
+        .keys =
+        {
+            KEY_ONE
+        }
+    }
+    ,
+    [PROFILE_CHASE] =
+    {
+        .keys =
+        {
+            KEY_TWO
+        }
+    }
+    ,       [PROFILE_AVOID] =
+    {
+        .keys =
+        {
+            KEY_THREE
+        }
+    }
+}
+;
 
-static const pl_input_config_t controls = {.bindings = bindings,
-                                           .button_count = PROFILE_BUTTON_COUNT,
-                                           .left = PROFILE_LEFT,
-                                           .right = PROFILE_RIGHT,
-                                           .up = PROFILE_UP,
-                                           .down = PROFILE_DOWN,
-                                           .stick_deadzone = 0.25f,
-                                           .stick_menu_threshold = 0.6f};
+static const pl_input_config_t controls =
+{
+    .bindings = bindings,
+                                            .button_count = PROFILE_BUTTON_COUNT,
+                                            .left = PROFILE_LEFT,
+                                            .right = PROFILE_RIGHT,
+                                            .up = PROFILE_UP,
+                                            .down = PROFILE_DOWN,
+                                            .stick_deadzone = 0.25f,
+                                            .stick_menu_threshold = 0.6f
+                                            }
+                                            ;
 
 static spline_t profile_surface(profile_t *profile)
 {
-    return (spline_t){stations, PROFILE_KNOT_COUNT, profile->a, profile->b, profile->c, profile->d};
+    return (
+        spline_t)
+        {
+            stations, PROFILE_KNOT_COUNT, profile->a, profile->b, profile->c, profile->d
+        }
+        ;
 }
 
 void profile_init(profile_t *profile)
 {
-    *profile = (profile_t){.height = {210, 220, 195, 115, 160, 215, 205}, .selected = -1};
+    *profile = (profile_t)
+    {
+        .height =
+        {
+            210, 220, 195, 115, 160, 215, 205
+        }
+        , .selected = -1
+    }
+    ;
     spline_t surface = profile_surface(profile);
     spline_compute(&surface, profile->height);
     rider_view_init(&profile->rider);
@@ -54,7 +148,11 @@ static void edit_surface(profile_t *profile, const spline_t *surface)
     {
         for (int i = 0; i < PROFILE_KNOT_COUNT; ++i)
         {
-            if (CheckCollisionPointCircle(mouse, (Vector2){stations[i], profile->height[i]}, 12))
+            if (CheckCollisionPointCircle(mouse, (Vector2)
+            {
+                stations[i], profile->height[i]
+            }
+            , 12))
             {
                 profile->selected = i;
             }
@@ -71,17 +169,29 @@ static void edit_surface(profile_t *profile, const spline_t *surface)
     }
     DrawText("Wave profile", 32, 18, 24, RAYWHITE);
     DrawText("Drag a knot to change the surface     Tab   Watch surfer AI", 32, 328, 16, LIGHTGRAY);
-    Vector2 previous = {stations[0], profile->height[0]};
+    Vector2 previous =
+    {
+        stations[0], profile->height[0]
+    }
+    ;
     for (int pixel = (int)stations[0] + 1; pixel <= (int)stations[PROFILE_KNOT_COUNT - 1]; ++pixel)
     {
         float x = (float)pixel;
-        Vector2 next = {x, spline_height(surface, x)};
+        Vector2 next =
+        {
+            x, spline_height(surface, x)
+        }
+        ;
         DrawLineEx(previous, next, 2, SKYBLUE);
         previous = next;
     }
     for (int i = 0; i < PROFILE_KNOT_COUNT; ++i)
     {
-        DrawCircleV((Vector2){stations[i], profile->height[i]}, 6, GOLD);
+        DrawCircleV((Vector2)
+        {
+            stations[i], profile->height[i]
+        }
+        , 6, GOLD);
     }
 }
 
@@ -119,11 +229,19 @@ void profile_frame(profile_t *profile, float seconds)
     }
     spline_t surface = profile_surface(profile);
     BeginDrawing();
-    ClearBackground((Color){19, 37, 49, 255});
+    ClearBackground((Color)
+    {
+        19, 37, 49, 255
+    }
+    );
     if (profile->show_rider)
     {
         rider_controls(&profile->rider, &profile->input);
-        Vector2 stick = {profile->input.move.x, -profile->input.move.y};
+        Vector2 stick =
+        {
+            profile->input.move.x, -profile->input.move.y
+        }
+        ;
         rider_view_frame(&profile->rider, &surface, stick, seconds);
     }
     else

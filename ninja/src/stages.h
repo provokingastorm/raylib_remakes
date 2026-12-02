@@ -28,11 +28,12 @@
 typedef struct stage_def_s
 {
     const char *name;
-    const char *hint;            /* teaching line shown when the stage opens */
-    int         district;        /* 0 .. DISTRICT_COUNT - 1                  */
-    float       par_seconds;     /* beat it to earn the moon seal            */
+    const char *hint;  /* teaching line shown when the stage opens */
+    int district;      /* 0 .. DISTRICT_COUNT - 1                  */
+    float par_seconds; /* beat it to earn the moon seal            */
     const char *rows[GRID_HEIGHT];
-} stage_def_t;
+}
+stage_def_t;
 
 const stage_def_t *stages_get(int stage_index);
 

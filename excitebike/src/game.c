@@ -20,8 +20,8 @@
 #include "screens.h"
 #include "tracks.h"
 
-#define MAX_FRAME_SECONDS     0.25f
-#define SHAKE_DECAY           10.0f
+#define MAX_FRAME_SECONDS 0.25f
+#define SHAKE_DECAY 10.0f
 
 /* ========================================================================== */
 /* Flow                                                                       */
@@ -60,7 +60,8 @@ void game_cup_table(const game_t *const game, int out_roster_ids[ROSTER_COUNT])
     {
         const int id = out_roster_ids[index];
         int position = index;
-        while (position > 0 && game->cup.points[out_roster_ids[position - 1]] < game->cup.points[id])
+        while (position > 0 &&
+               game->cup.points[out_roster_ids[position - 1]] < game->cup.points[id])
         {
             out_roster_ids[position] = out_roster_ids[position - 1];
             --position;
@@ -124,8 +125,7 @@ void game_start_exhibition(game_t *const game, const int track_index)
     begin_race(game, track_index, false, NULL);
 }
 
-void game_start_practice(game_t *const game, const int track_index, const float x,
-                         const int lane)
+void game_start_practice(game_t *const game, const int track_index, const float x, const int lane)
 {
     game->cup.active = false;
     race_begin_practice(game, track_index, x, lane);
@@ -289,44 +289,44 @@ static void step(game_t *const game, const float delta_seconds)
 
     switch (game->screen)
     {
-        case GAME_SCREEN_TITLE:
-            screens_update_title(game, delta_seconds);
-            break;
-        case GAME_SCREEN_CUP_SELECT:
-            screens_update_cup_select(game, delta_seconds);
-            break;
-        case GAME_SCREEN_TRACK_SELECT:
-            screens_update_track_select(game, delta_seconds);
-            break;
-        case GAME_SCREEN_RACING:
-            if (game->paused)
-            {
-                screens_update_pause(game);
-            }
-            else
-            {
-                step_racing(game, delta_seconds);
-            }
-            break;
-        case GAME_SCREEN_RESULTS:
-            /* The pack keeps rolling behind the card. */
-            game_step_race(game, delta_seconds);
-            screens_update_results(game, delta_seconds);
-            break;
-        case GAME_SCREEN_STANDINGS:
-            screens_update_standings(game, delta_seconds);
-            break;
-        case GAME_SCREEN_TROPHY:
-            screens_update_trophy(game, delta_seconds);
-            break;
-        case GAME_SCREEN_EDITOR_SLOTS:
-            editor_update_slots(game, delta_seconds);
-            break;
-        case GAME_SCREEN_EDITOR:
-            editor_update(game, delta_seconds);
-            break;
-        default:
-            break;
+    case GAME_SCREEN_TITLE:
+        screens_update_title(game, delta_seconds);
+        break;
+    case GAME_SCREEN_CUP_SELECT:
+        screens_update_cup_select(game, delta_seconds);
+        break;
+    case GAME_SCREEN_TRACK_SELECT:
+        screens_update_track_select(game, delta_seconds);
+        break;
+    case GAME_SCREEN_RACING:
+        if (game->paused)
+        {
+            screens_update_pause(game);
+        }
+        else
+        {
+            step_racing(game, delta_seconds);
+        }
+        break;
+    case GAME_SCREEN_RESULTS:
+        /* The pack keeps rolling behind the card. */
+        game_step_race(game, delta_seconds);
+        screens_update_results(game, delta_seconds);
+        break;
+    case GAME_SCREEN_STANDINGS:
+        screens_update_standings(game, delta_seconds);
+        break;
+    case GAME_SCREEN_TROPHY:
+        screens_update_trophy(game, delta_seconds);
+        break;
+    case GAME_SCREEN_EDITOR_SLOTS:
+        editor_update_slots(game, delta_seconds);
+        break;
+    case GAME_SCREEN_EDITOR:
+        editor_update(game, delta_seconds);
+        break;
+    default:
+        break;
     }
 }
 
@@ -349,42 +349,42 @@ static void draw(game_t *const game)
     ClearBackground(BLACK);
     switch (game->screen)
     {
-        case GAME_SCREEN_TITLE:
-            screens_draw_title(game);
-            break;
-        case GAME_SCREEN_CUP_SELECT:
-            screens_draw_cup_select(game);
-            break;
-        case GAME_SCREEN_TRACK_SELECT:
-            screens_draw_track_select(game);
-            break;
-        case GAME_SCREEN_RACING:
-            render_world(game);
-            hud_draw(game);
-            if (game->paused)
-            {
-                screens_draw_pause(game);
-            }
-            break;
-        case GAME_SCREEN_RESULTS:
-            render_world(game);
-            hud_draw(game);
-            screens_draw_results(game);
-            break;
-        case GAME_SCREEN_STANDINGS:
-            screens_draw_standings(game);
-            break;
-        case GAME_SCREEN_TROPHY:
-            screens_draw_trophy(game);
-            break;
-        case GAME_SCREEN_EDITOR_SLOTS:
-            editor_draw_slots(game);
-            break;
-        case GAME_SCREEN_EDITOR:
-            editor_draw(game);
-            break;
-        default:
-            break;
+    case GAME_SCREEN_TITLE:
+        screens_draw_title(game);
+        break;
+    case GAME_SCREEN_CUP_SELECT:
+        screens_draw_cup_select(game);
+        break;
+    case GAME_SCREEN_TRACK_SELECT:
+        screens_draw_track_select(game);
+        break;
+    case GAME_SCREEN_RACING:
+        render_world(game);
+        hud_draw(game);
+        if (game->paused)
+        {
+            screens_draw_pause(game);
+        }
+        break;
+    case GAME_SCREEN_RESULTS:
+        render_world(game);
+        hud_draw(game);
+        screens_draw_results(game);
+        break;
+    case GAME_SCREEN_STANDINGS:
+        screens_draw_standings(game);
+        break;
+    case GAME_SCREEN_TROPHY:
+        screens_draw_trophy(game);
+        break;
+    case GAME_SCREEN_EDITOR_SLOTS:
+        editor_draw_slots(game);
+        break;
+    case GAME_SCREEN_EDITOR:
+        editor_draw(game);
+        break;
+    default:
+        break;
     }
     EndTextureMode();
 

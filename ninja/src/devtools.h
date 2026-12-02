@@ -34,16 +34,18 @@ typedef enum devtools_mode_e
     DEVTOOLS_MODE_NONE = 0,
     DEVTOOLS_MODE_VERIFY,
     DEVTOOLS_MODE_CAPTURE
-} devtools_mode_t;
+}
+devtools_mode_t;
 
 typedef struct capture_state_s
 {
     devtools_mode_t mode;
-    int             verify_stage;   /* -1 = all                              */
-    char            folder[260];
-    int             frame;
-    int             next_event;
-} capture_state_t;
+    int verify_stage; /* -1 = all                              */
+    char folder[260];
+    int frame;
+    int next_event;
+}
+capture_state_t;
 
 /* Reads command line flags. */
 devtools_mode_t devtools_parse_args(int argc, char **argv, capture_state_t *capture);

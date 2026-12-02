@@ -17,7 +17,6 @@
 #include "level.h"
 
 void background_draw(stage_theme_t theme, float camera_x, float time);
-void background_draw_foreground(stage_theme_t theme, float camera_x,
-                                float time);
+void background_draw_foreground(stage_theme_t theme, float camera_x, float time);
 
 #endif /* BACKGROUND_H */

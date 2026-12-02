@@ -25,7 +25,7 @@
 #include "raylib.h"
 #include "entity.h"
 
-#define AUDIO_VOICES_PER_SOUND  6
+#define AUDIO_VOICES_PER_SOUND 6
 
 typedef enum sfx_id_e
 {
@@ -59,7 +59,8 @@ typedef enum sfx_id_e
     SFX_MENU_CONFIRM,
     SFX_MENU_BACK,
     SFX_COUNT
-} sfx_id_t;
+}
+sfx_id_t;
 
 typedef enum music_id_e
 {
@@ -67,21 +68,22 @@ typedef enum music_id_e
     MUSIC_TITLE = 0,
     MUSIC_ACTION,
     MUSIC_COUNT
-} music_id_t;
+}
+music_id_t;
 
 typedef struct audio_state_s
 {
-    bool        ready;
-    Sound       sounds[SFX_COUNT];
-    Sound       voices[SFX_COUNT][AUDIO_VOICES_PER_SOUND];
-    int         next_voice[SFX_COUNT];
-    Sound       music[MUSIC_COUNT];
-    music_id_t  current_music;
-    float       music_volume;
-    float       music_target;
-    float       sfx_volume;
+    bool ready;
+    Sound sounds[SFX_COUNT];
+    Sound voices[SFX_COUNT][AUDIO_VOICES_PER_SOUND];
+    int next_voice[SFX_COUNT];
+    Sound music[MUSIC_COUNT];
+    music_id_t current_music;
+    float music_volume;
+    float music_target;
+    float sfx_volume;
     AudioStream stream;
-    bool        stream_ready;
+    bool stream_ready;
 
     /* Stream voices (targets set per frame, smoothed per sample). */
     float engine_phase;
@@ -100,7 +102,8 @@ typedef struct audio_state_s
     float horn_target_volume;
     float hum_filter;
     float hum_volume;
-} audio_state_t;
+}
+audio_state_t;
 
 void audio_init(game_t *game);
 void audio_shutdown(game_t *game);

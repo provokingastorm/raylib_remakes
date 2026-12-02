@@ -17,17 +17,21 @@
 #include "turf.h"
 #include "weapon.h"
 
-#define SPAWN_INTERVAL      0.35f
-#define SPAWN_ATTEMPTS      12
+#define SPAWN_INTERVAL 0.35f
+#define SPAWN_ATTEMPTS 12
 
 faction_t district_gang(const district_t district)
 {
     switch (district)
     {
-        case DISTRICT_DOCKS:   return FACTION_TIDEWATER;
-        case DISTRICT_FOUNDRY: return FACTION_CINDER;
-        case DISTRICT_SPIRE:   return FACTION_VELVET;
-        default:               return FACTION_NONE;
+    case DISTRICT_DOCKS:
+        return FACTION_TIDEWATER;
+    case DISTRICT_FOUNDRY:
+        return FACTION_CINDER;
+    case DISTRICT_SPIRE:
+        return FACTION_VELVET;
+    default:
+        return FACTION_NONE;
     }
 }
 
@@ -88,7 +92,11 @@ static Vector3 random_sidewalk_point(const Vector3 around, const float max_radiu
     *out_block_x = block_x;
     *out_block_z = block_z;
     *out_next_corner = (corner + 1) & 3;
-    return CLITERAL(Vector3){ a.x + (b.x - a.x) * t, CURB_HEIGHT, a.z + (b.z - a.z) * t };
+    return CLITERAL(Vector3)
+    {
+        a.x + (b.x - a.x) * t, CURB_HEIGHT, a.z + (b.z - a.z) * t
+    }
+    ;
 }
 
 bool crowd_find_spawn_point(game_t *const game, const Vector3 around, const float min_radius,
@@ -99,8 +107,12 @@ bool crowd_find_spawn_point(game_t *const game, const Vector3 around, const floa
     {
         const float angle = pl_random_float_range(0.0f, 2.0f * PI);
         const float radius = pl_random_float_range(min_radius, max_radius);
-        const Vector3 guess = { around.x + sinf(angle) * radius, CURB_HEIGHT,
-                                around.z + cosf(angle) * radius };
+        const Vector3 guess =
+        {
+            around.x + sinf(angle) * radius, CURB_HEIGHT,
+                                around.z + cosf(angle) * radius
+                                }
+                                ;
         if (!city_on_land(guess.x, guess.z))
         {
             continue;
@@ -123,8 +135,8 @@ bool crowd_find_spawn_point(game_t *const game, const Vector3 around, const floa
 
 entity_t *crowd_spawn_civilian(game_t *const game, const Vector3 position)
 {
-    entity_t *const person = human_spawn(game, FACTION_NONE, position,
-                                         pl_random_float_range(-PI, PI));
+    entity_t *const person =
+        human_spawn(game, FACTION_NONE, position, pl_random_float_range(-PI, PI));
     if (person == NULL)
     {
         return NULL;
@@ -137,9 +149,8 @@ entity_t *crowd_spawn_civilian(game_t *const game, const Vector3 position)
     return person;
 }
 
-entity_t *crowd_spawn_combatant(game_t *const game, const faction_t faction,
-                                const Vector3 position, const weapon_id_t weapon,
-                                const ai_style_t style)
+entity_t *crowd_spawn_combatant(game_t *const game, const faction_t faction, const Vector3 position,
+                                const weapon_id_t weapon, const ai_style_t style)
 {
     entity_t *const person = human_spawn(game, faction, position, pl_random_float_range(-PI, PI));
     if (person == NULL)
@@ -164,7 +175,8 @@ typedef struct census_s
     int civilians;
     int walkers;
     int patrol_police;
-} census_t;
+}
+census_t;
 
 static bool is_ambient(const entity_t *const person)
 {
@@ -173,7 +185,11 @@ static bool is_ambient(const entity_t *const person)
 
 static census_t take_census(game_t *const game, const Vector3 center, const float dt)
 {
-    census_t census = { 0, 0, 0 };
+    census_t census =
+    {
+        0, 0, 0
+    }
+    ;
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
         entity_t *const person = &game->entities[index];
@@ -191,7 +207,8 @@ static census_t take_census(game_t *const game, const Vector3 center, const floa
             if (person->death_timer > CORPSE_SECONDS ||
                 (far && person->death_timer > 4.0f && !crowd_point_in_view(game, person->position)))
             {
-                if ((person->flags & ENTITY_FLAG_MISSION) == 0u || person->death_timer > CORPSE_SECONDS)
+                if ((person->flags & ENTITY_FLAG_MISSION) == 0u ||
+                    person->death_timer > CORPSE_SECONDS)
                 {
                     entity_destroy(person);
                 }
@@ -238,8 +255,8 @@ static void spawn_civilian_near(game_t *const game, const Vector3 center)
         int block_x;
         int block_z;
         int corner;
-        const Vector3 point = random_sidewalk_point(center, CROWD_SPAWN_MAX, &block_x, &block_z,
-                                                    &corner);
+        const Vector3 point =
+            random_sidewalk_point(center, CROWD_SPAWN_MAX, &block_x, &block_z, &corner);
         const float dx = point.x - center.x;
         const float dz = point.z - center.z;
         const float distance_sq = dx * dx + dz * dz;
@@ -255,7 +272,7 @@ static void spawn_civilian_near(game_t *const game, const Vector3 center)
         const district_t district = city_district_at(&game->city, point.x, point.z);
         if ((district == DISTRICT_DOCKS || district == DISTRICT_FOUNDRY) && pl_random_chance(0.55f))
         {
-            return;   /* the industrial districts are quieter */
+            return; /* the industrial districts are quieter */
         }
         if (!city_point_free(&game->city, point.x, point.z, HUMAN_RADIUS))
         {
@@ -277,8 +294,8 @@ static void spawn_walkers_near(game_t *const game, const Vector3 center, const b
         int block_x;
         int block_z;
         int corner;
-        const Vector3 point = random_sidewalk_point(center, CROWD_SPAWN_MAX, &block_x, &block_z,
-                                                    &corner);
+        const Vector3 point =
+            random_sidewalk_point(center, CROWD_SPAWN_MAX, &block_x, &block_z, &corner);
         const float dx = point.x - center.x;
         const float dz = point.z - center.z;
         const float distance_sq = dx * dx + dz * dz;
@@ -324,7 +341,12 @@ static void spawn_walkers_near(game_t *const game, const Vector3 center, const b
                 weapon = count == 0 ? WEAPON_PISTOL : WEAPON_SHOTGUN;
                 style = count == 0 ? AI_STYLE_GRUNT : AI_STYLE_ENFORCER;
             }
-            const Vector3 at = { point.x + (float)count * 0.8f, point.y, point.z + (float)count * 0.4f };
+            const Vector3 at =
+            {
+                point.x + (float)count * 0.8f, point.y,
+                                 point.z + (float)count * 0.4f
+                                 }
+                                 ;
             entity_t *const person = crowd_spawn_combatant(game, faction, at, weapon, style);
             if (person == NULL)
             {
@@ -368,11 +390,11 @@ void crowd_update(game_t *const game, const float dt)
     }
     const int crew = game_player_count(game);
     crowd->spawn_timer = SPAWN_INTERVAL / (float)(crew > 0 ? crew : 1);
-    crowd->anchor_slot = (crowd->anchor_slot + 1) % MAX_PLAYERS;   /* next round: someone else */
+    crowd->anchor_slot = (crowd->anchor_slot + 1) % MAX_PLAYERS; /* next round: someone else */
 
     const float night = game_night_factor(game);
-    const int civilian_target = (int)((float)CROWD_TARGET_DAY +
-                                      (float)(CROWD_TARGET_NIGHT - CROWD_TARGET_DAY) * night);
+    const int civilian_target =
+        (int)((float)CROWD_TARGET_DAY + (float)(CROWD_TARGET_NIGHT - CROWD_TARGET_DAY) * night);
     if (census.civilians < civilian_target)
     {
         spawn_civilian_near(game, center);

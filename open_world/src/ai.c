@@ -27,24 +27,24 @@
 #include "weapon.h"
 
 /* Behavior tags (which tree branch applies). */
-#define TAG_IDLE     (1u << 0)
-#define TAG_ALERT    (1u << 1)
-#define TAG_COMBAT   (1u << 2)
+#define TAG_IDLE (1u << 0)
+#define TAG_ALERT (1u << 1)
+#define TAG_COMBAT (1u << 2)
 
 /* Stimuli. */
-#define STIM_DAMAGED  0
-#define STIM_GUNFIRE  1
-#define STIM_GRENADE  2
+#define STIM_DAMAGED 0
+#define STIM_GUNFIRE 1
+#define STIM_GRENADE 2
 
-#define ARRIVE_DISTANCE      0.9f
-#define WAYPOINT_DISTANCE    0.7f
-#define SIDEWALK_INSET       2.6f     /* walking line, meters inside the curb */
-#define COVER_STANDOFF       0.75f
-#define COVER_RESEARCH       1.5f
-#define STRAFE_NEAR          7.0f
-#define STRAFE_FAR           24.0f
+#define ARRIVE_DISTANCE 0.9f
+#define WAYPOINT_DISTANCE 0.7f
+#define SIDEWALK_INSET 2.6f /* walking line, meters inside the curb */
+#define COVER_STANDOFF 0.75f
+#define COVER_RESEARCH 1.5f
+#define STRAFE_NEAR 7.0f
+#define STRAFE_FAR 24.0f
 
-static game_t *active_game = NULL;    /* valid only inside ai_update_all      */
+static game_t *active_game = NULL; /* valid only inside ai_update_all      */
 
 static entity_t *as_person(void *const context)
 {
@@ -85,28 +85,54 @@ static void bark(game_t *const game, entity_t *const person, const char *const t
     }
     person->bark_timer = pl_random_float_range(6.0f, 12.0f);
     const Color color = faction_color(person->faction);
-    particles_text(game, CLITERAL(Vector3){ person->position.x, person->position.y + 2.2f,
-                                            person->position.z },
-                   text, color);
+    particles_text(
+        game,
+        CLITERAL(Vector3)
+        {
+            person->position.x, person->position.y + 2.2f, person->position.z
+        }
+        ,
+        text, color);
 }
 
 static const char *spot_line(const faction_t faction)
 {
-    static const char *const police_lines[] = { "POLICE! DROP IT!", "Suspect sighted!",
-                                                "Hands where I see 'em!" };
-    static const char *const tide_lines[] = { "Kings run this dock!", "Wrong pier, friend.",
-                                              "Get 'em!" };
-    static const char *const cinder_lines[] = { "Light 'em up!", "Crew, on me!", "Burn!" };
-    static const char *const velvet_lines[] = { "Mr. Vane sends regards.", "Take them down.",
-                                                "Contain the problem." };
+    static const char *const police_lines[] =
+    {
+        "POLICE! DROP IT!", "Suspect sighted!",
+                                                "Hands where I see 'em!"
+                                                }
+                                                ;
+    static const char *const tide_lines[] =
+    {
+        "Kings run this dock!", "Wrong pier, friend.",
+                                              "Get 'em!"
+                                              }
+                                              ;
+    static const char *const cinder_lines[] =
+    {
+        "Light 'em up!", "Crew, on me!", "Burn!"
+    }
+    ;
+    static const char *const velvet_lines[] =
+    {
+        "Mr. Vane sends regards.", "Take them down.",
+                                                "Contain the problem."
+                                                }
+                                                ;
     const int pick = GetRandomValue(0, 2);
     switch (faction)
     {
-        case FACTION_POLICE:    return police_lines[pick];
-        case FACTION_TIDEWATER: return tide_lines[pick];
-        case FACTION_CINDER:    return cinder_lines[pick];
-        case FACTION_VELVET:    return velvet_lines[pick];
-        default:                return "Hey!";
+    case FACTION_POLICE:
+        return police_lines[pick];
+    case FACTION_TIDEWATER:
+        return tide_lines[pick];
+    case FACTION_CINDER:
+        return cinder_lines[pick];
+    case FACTION_VELVET:
+        return velvet_lines[pick];
+    default:
+        return "Hey!";
     }
 }
 
@@ -123,10 +149,30 @@ Vector3 ai_walk_corner(const int block_x, const int block_z, const int corner)
     const float z1 = curb.y + curb.height - SIDEWALK_INSET;
     switch (corner & 3)
     {
-        case 0:  return CLITERAL(Vector3){ x0, CURB_HEIGHT, z0 };
-        case 1:  return CLITERAL(Vector3){ x1, CURB_HEIGHT, z0 };
-        case 2:  return CLITERAL(Vector3){ x1, CURB_HEIGHT, z1 };
-        default: return CLITERAL(Vector3){ x0, CURB_HEIGHT, z1 };
+    case 0:
+        return CLITERAL(Vector3)
+        {
+            x0, CURB_HEIGHT, z0
+        }
+        ;
+    case 1:
+        return CLITERAL(Vector3)
+        {
+            x1, CURB_HEIGHT, z0
+        }
+        ;
+    case 2:
+        return CLITERAL(Vector3)
+        {
+            x1, CURB_HEIGHT, z1
+        }
+        ;
+    default:
+        return CLITERAL(Vector3)
+        {
+            x0, CURB_HEIGHT, z1
+        }
+        ;
     }
 }
 
@@ -171,7 +217,11 @@ static void walk_sidewalk(entity_t *const person, const float speed)
         person->walk_corner = (corner + person->walk_dir + 4) & 3;
         return;
     }
-    person->ctl_move = CLITERAL(Vector2){ dx / distance, dz / distance };
+    person->ctl_move = CLITERAL(Vector2)
+    {
+        dx / distance, dz / distance
+    }
+    ;
     person->ctl_speed = speed;
     person->ctl_face_yaw = yaw_from_direction(dx, dz);
 }
@@ -199,8 +249,8 @@ static bool move_to(entity_t *const person, const Vector3 final_goal, const floa
         person->repath_timer = AI_REPATH_SECONDS + pl_random_float_range(0.0f, 0.6f);
         person->path_goal = goal;
         person->path_index = 0;
-        person->path_count = nav_find_path(&game->nav, person->position, goal, person->path,
-                                           MAX_PATH_POINTS, NULL);
+        person->path_count =
+            nav_find_path(&game->nav, person->position, goal, person->path, MAX_PATH_POINTS, NULL);
         if (person->path_count == 0)
         {
             /* Nothing better: head straight there and slide along walls. */
@@ -220,7 +270,12 @@ static bool move_to(entity_t *const person, const Vector3 final_goal, const floa
     const float length = sqrtf(dx * dx + dz * dz);
     if (length > 1.0e-3f)
     {
-        person->ctl_move = human_steer_around_cars(game, person, CLITERAL(Vector2){ dx / length, dz / length });
+        person->ctl_move =
+            human_steer_around_cars(game, person, CLITERAL(Vector2)
+            {
+                dx / length, dz / length
+            }
+            );
         person->ctl_speed = speed;
         if (face_motion)
         {
@@ -239,8 +294,12 @@ static Vector3 target_point(const entity_t *const target)
 {
     if (target->state == HUMAN_STATE_IN_VEHICLE)
     {
-        return CLITERAL(Vector3){ target->position.x, target->position.y + 0.5f,
-                                  target->position.z };
+        return CLITERAL(Vector3)
+        {
+            target->position.x, target->position.y + 0.5f,
+                                  target->position.z
+                                  }
+                                  ;
     }
     return human_chest(target);
 }
@@ -259,8 +318,8 @@ static bool engage(entity_t *const person, const float dt, const float burst_sca
     const weapon_def_t *const def = weapon_def(person->weapon);
     const Vector3 aim = target_point(target);
     const float distance = flat_distance(person->position, target->position);
-    person->ctl_face_yaw = yaw_from_direction(aim.x - person->position.x,
-                                              aim.z - person->position.z);
+    person->ctl_face_yaw =
+        yaw_from_direction(aim.x - person->position.x, aim.z - person->position.z);
     person->aiming = true;
     if (distance > def->range * 0.85f)
     {
@@ -269,13 +328,17 @@ static bool engage(entity_t *const person, const float dt, const float burst_sca
 
     /* Systematic error: worse with distance and a moving target, better
      * with skill.  The weapon's spread is added on top. */
-    const float target_speed = sqrtf(target->velocity.x * target->velocity.x +
-                                     target->velocity.z * target->velocity.z);
-    const float error = (0.15f + distance * 0.022f + target_speed * 0.05f) /
-                        fmaxf(0.3f, person->accuracy);
-    person->ctl_aim_point = CLITERAL(Vector3){ aim.x + pl_random_float_range(-error, error),
+    const float target_speed =
+        sqrtf(target->velocity.x * target->velocity.x + target->velocity.z * target->velocity.z);
+    const float error =
+        (0.15f + distance * 0.022f + target_speed * 0.05f) / fmaxf(0.3f, person->accuracy);
+    person->ctl_aim_point = CLITERAL(Vector3)
+    {
+        aim.x + pl_random_float_range(-error, error),
                                                aim.y + pl_random_float_range(-error, error) * 0.6f,
-                                               aim.z + pl_random_float_range(-error, error) };
+                                               aim.z + pl_random_float_range(-error, error)
+                                               }
+                                               ;
 
     if (person->reaction_timer > 0.0f)
     {
@@ -304,9 +367,17 @@ static bool engage(entity_t *const person, const float dt, const float burst_sca
         {
             /* Do not start a burst into the back of an ally. */
             const Vector3 muzzle = weapon_muzzle(person);
-            const Vector3 delta = { aim.x - muzzle.x, aim.y - muzzle.y, aim.z - muzzle.z };
+            const Vector3 delta =
+            {
+                aim.x - muzzle.x, aim.y - muzzle.y, aim.z - muzzle.z
+            }
+            ;
             const float length = sqrtf(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
-            const Vector3 dir = { delta.x / length, delta.y / length, delta.z / length };
+            const Vector3 dir =
+            {
+                delta.x / length, delta.y / length, delta.z / length
+            }
+            ;
             const combat_hit_t hit = combat_raycast(game, muzzle, dir, length, person);
             if (hit.entity != NULL && hit.entity->kind == ENTITY_KIND_HUMAN &&
                 hit.entity->faction == person->faction)
@@ -315,8 +386,8 @@ static bool engage(entity_t *const person, const float dt, const float burst_sca
                 return true;
             }
             const bool automatic = def->automatic;
-            person->burst_timer = automatic ? pl_random_float_range(0.4f, 1.1f) * burst_scale
-                                            : 0.05f;
+            person->burst_timer =
+                automatic ? pl_random_float_range(0.4f, 1.1f) * burst_scale : 0.05f;
         }
     }
     return true;
@@ -330,8 +401,16 @@ static bool engage(entity_t *const person, const float dt, const float burst_sca
 static bool cover_protects(const game_t *const game, const int box_index, const Vector3 point,
                            const Vector3 threat)
 {
-    const Vector3 eye = { point.x, CURB_HEIGHT + 0.8f, point.z };
-    const Vector3 at = { threat.x, threat.y + 1.2f, threat.z };
+    const Vector3 eye =
+    {
+        point.x, CURB_HEIGHT + 0.8f, point.z
+    }
+    ;
+    const Vector3 at =
+    {
+        threat.x, threat.y + 1.2f, threat.z
+    }
+    ;
     const float dx = at.x - eye.x;
     const float dy = at.y - eye.y;
     const float dz = at.z - eye.z;
@@ -340,13 +419,16 @@ static bool cover_protects(const game_t *const game, const int box_index, const 
     {
         return false;
     }
-    const Vector3 dir = { dx / length, dy / length, dz / length };
+    const Vector3 dir =
+    {
+        dx / length, dy / length, dz / length
+    }
+    ;
     const city_hit_t hit = city_raycast(&game->city, eye, dir, length, BOX_FLAG_SHOTS);
     return hit.hit && hit.box == box_index && hit.distance < 2.0f;
 }
 
-static bool cover_claimed(const game_t *const game, const entity_t *const self,
-                          const Vector3 point)
+static bool cover_claimed(const game_t *const game, const entity_t *const self, const Vector3 point)
 {
     for (int index = 0; index < MAX_ENTITIES; ++index)
     {
@@ -368,12 +450,16 @@ static bool find_cover(game_t *const game, entity_t *const person, const Vector3
 {
     int boxes[96];
     const float radius = AI_COVER_SEARCH_RADIUS;
-    const int count = city_query_boxes(&game->city, person->position.x - radius,
-                                       person->position.z - radius, person->position.x + radius,
-                                       person->position.z + radius, boxes, 96);
+    const int count =
+        city_query_boxes(&game->city, person->position.x - radius, person->position.z - radius,
+                         person->position.x + radius, person->position.z + radius, boxes, 96);
     float best_score = 1.0e9f;
     int best_box = -1;
-    Vector3 best_point = { 0.0f, 0.0f, 0.0f };
+    Vector3 best_point =
+    {
+        0.0f, 0.0f, 0.0f
+    }
+    ;
     for (int index = 0; index < count; ++index)
     {
         const city_box_t *const box = &game->city.boxes[boxes[index]];
@@ -389,15 +475,27 @@ static bool find_cover(game_t *const game, entity_t *const person, const Vector3
         Vector3 candidate;
         if (fabsf(tx) > fabsf(tz))
         {
-            const float side = tx > 0.0f ? box->min.x - COVER_STANDOFF : box->max.x + COVER_STANDOFF;
-            candidate = CLITERAL(Vector3){ side, CURB_HEIGHT, fmaxf(box->min.z + 0.3f,
-                                                                    fminf(box->max.z - 0.3f, threat.z)) };
+            const float side =
+                tx > 0.0f ? box->min.x - COVER_STANDOFF : box->max.x + COVER_STANDOFF;
+            candidate =
+                CLITERAL(Vector3)
+                {
+                    side, CURB_HEIGHT,
+                                   fmaxf(box->min.z + 0.3f, fminf(box->max.z - 0.3f, threat.z))
+                                   }
+                                   ;
         }
         else
         {
-            const float side = tz > 0.0f ? box->min.z - COVER_STANDOFF : box->max.z + COVER_STANDOFF;
-            candidate = CLITERAL(Vector3){ fmaxf(box->min.x + 0.3f, fminf(box->max.x - 0.3f, threat.x)),
-                                           CURB_HEIGHT, side };
+            const float side =
+                tz > 0.0f ? box->min.z - COVER_STANDOFF : box->max.z + COVER_STANDOFF;
+            candidate =
+                CLITERAL(Vector3)
+                {
+                    fmaxf(box->min.x + 0.3f, fminf(box->max.x - 0.3f, threat.x)),
+                                   CURB_HEIGHT, side
+                                   }
+                                   ;
         }
         const float to_threat = flat_distance(candidate, threat);
         if (to_threat < 5.0f || to_threat > 38.0f)
@@ -413,8 +511,8 @@ static bool find_cover(game_t *const game, entity_t *const person, const Vector3
         {
             continue;
         }
-        const float score = flat_distance(person->position, candidate) +
-                            fabsf(to_threat - 14.0f) * 0.4f;
+        const float score =
+            flat_distance(person->position, candidate) + fabsf(to_threat - 14.0f) * 0.4f;
         if (score < best_score)
         {
             best_score = score;
@@ -461,7 +559,11 @@ static pl_behavior_status_t evade_update(void *const context, const float dt)
     {
         return PL_BEHAVIOR_STATUS_SUCCEEDED;
     }
-    person->ctl_move = CLITERAL(Vector2){ dx / length, dz / length };
+    person->ctl_move = CLITERAL(Vector2)
+    {
+        dx / length, dz / length
+    }
+    ;
     person->ctl_speed = SPRINT_SPEED;
     person->ctl_face_yaw = yaw_from_direction(dx, dz);
     person->aiming = false;
@@ -504,7 +606,11 @@ static pl_behavior_status_t reload_update(void *const context, const float dt)
             const float dx = person->position.x - target->position.x;
             const float dz = person->position.z - target->position.z;
             const float length = sqrtf(dx * dx + dz * dz) + 0.01f;
-            person->ctl_move = CLITERAL(Vector2){ dx / length * 0.6f, dz / length * 0.6f };
+            person->ctl_move = CLITERAL(Vector2)
+            {
+                dx / length * 0.6f, dz / length * 0.6f
+            }
+            ;
             person->ctl_speed = RUN_SPEED * 0.6f;
             person->ctl_face_yaw = yaw_from_direction(-dx, -dz);
         }
@@ -532,8 +638,12 @@ static void retreat_enter(void *const context)
     const float dx = person->position.x - target->position.x;
     const float dz = person->position.z - target->position.z;
     const float length = sqrtf(dx * dx + dz * dz) + 0.01f;
-    const Vector3 away = { person->position.x + dx / length * 14.0f, CURB_HEIGHT,
-                           person->position.z + dz / length * 14.0f };
+    const Vector3 away =
+    {
+        person->position.x + dx / length * 14.0f, CURB_HEIGHT,
+                           person->position.z + dz / length * 14.0f
+                           }
+                           ;
     person->move_goal = nav_nearest_walkable(&active_game->nav, away, 6.0f);
     bark(active_game, person, "I'm hit! Falling back!");
 }
@@ -646,7 +756,11 @@ static pl_behavior_status_t cover_update(void *const context, const float dt)
     if (dx * dx + dz * dz > 0.25f)
     {
         const float length = sqrtf(dx * dx + dz * dz);
-        person->ctl_move = CLITERAL(Vector2){ dx / length, dz / length };
+        person->ctl_move = CLITERAL(Vector2)
+        {
+            dx / length, dz / length
+        }
+        ;
         person->ctl_speed = 2.0f;
     }
     const entity_t *const target = target_of(person);
@@ -730,7 +844,11 @@ static pl_behavior_status_t strafe_update(void *const context, const float dt)
         person->strafe_dir = -person->strafe_dir;
         person->strafe_timer = 1.0f;
     }
-    person->ctl_move = CLITERAL(Vector2){ move_x / length, move_z / length };
+    person->ctl_move = CLITERAL(Vector2)
+    {
+        move_x / length, move_z / length
+    }
+    ;
     person->ctl_speed = distance > STRAFE_FAR ? RUN_SPEED : AIM_MOVE_SPEED + 0.6f;
     engage(person, dt, 1.0f);
     return PL_BEHAVIOR_STATUS_RUNNING;
@@ -780,9 +898,13 @@ static pl_behavior_status_t investigate_update(void *const context, const float 
     if (person->aiming)
     {
         const Vector3 forward = yaw_forward(person->yaw);
-        person->ctl_aim_point = CLITERAL(Vector3){ person->position.x + forward.x * 10.0f,
-                                                   person->position.y + 1.4f,
-                                                   person->position.z + forward.z * 10.0f };
+        person->ctl_aim_point =
+            CLITERAL(Vector3)
+            {
+                person->position.x + forward.x * 10.0f, person->position.y + 1.4f,
+                               person->position.z + forward.z * 10.0f
+                               }
+                               ;
     }
     return PL_BEHAVIOR_STATUS_RUNNING;
 }
@@ -803,8 +925,12 @@ static pl_behavior_status_t guard_update(void *const context, const float dt)
         person->idle_timer = pl_random_float_range(4.0f, 9.0f);
         const float angle = pl_random_float_range(0.0f, 2.0f * PI);
         const float radius = pl_random_float_range(0.0f, person->home_radius);
-        const Vector3 spot = { person->home.x + sinf(angle) * radius, CURB_HEIGHT,
-                               person->home.z + cosf(angle) * radius };
+        const Vector3 spot =
+        {
+            person->home.x + sinf(angle) * radius, CURB_HEIGHT,
+                               person->home.z + cosf(angle) * radius
+                               }
+                               ;
         person->move_goal = nav_nearest_walkable(&active_game->nav, spot, 4.0f);
     }
     if (move_to(person, person->move_goal, WALK_SPEED, true))
@@ -851,13 +977,21 @@ static void flee_enter(void *const context)
     const float dx = person->position.x - person->danger_position.x;
     const float dz = person->position.z - person->danger_position.z;
     const float length = sqrtf(dx * dx + dz * dz) + 0.01f;
-    const Vector3 away = { person->position.x + dx / length * 28.0f, CURB_HEIGHT,
-                           person->position.z + dz / length * 28.0f };
+    const Vector3 away =
+    {
+        person->position.x + dx / length * 28.0f, CURB_HEIGHT,
+                           person->position.z + dz / length * 28.0f
+                           }
+                           ;
     person->move_goal = nav_nearest_walkable(&active_game->nav, away, 8.0f);
     person->path_count = 0;
     if (pl_random_chance(0.3f))
     {
-        static const char *const screams[] = { "Aaah!", "Run!", "Somebody help!", "Get down!" };
+        static const char *const screams[] =
+        {
+            "Aaah!", "Run!", "Somebody help!", "Get down!"
+        }
+        ;
         bark(active_game, person, screams[GetRandomValue(0, 3)]);
     }
 }
@@ -868,7 +1002,7 @@ static pl_behavior_status_t flee_update(void *const context, const float dt)
     (void)dt;
     if (move_to(person, person->move_goal, RUN_SPEED * 0.95f, true))
     {
-        person->ctl_crouch = true;   /* cower */
+        person->ctl_crouch = true; /* cower */
     }
     return PL_BEHAVIOR_STATUS_RUNNING;
 }
@@ -898,50 +1032,112 @@ void ai_init(game_t *const game)
     pl_behavior_tree_t *const tree = &ai->combat_tree;
     pl_behavior_tree_init(tree);
     const int root = pl_behavior_add_decider(tree, PL_BEHAVIOR_NODE_PRIORITY,
-                                             &(pl_behavior_node_config_t){ .name = "root" });
+                                             &(pl_behavior_node_config_t)
+                                             {
+                                                 .name = "root"
+                                             }
+                                             );
     const int evade = pl_behavior_add_action(
-        tree, &(pl_behavior_node_config_t){ .name = "evade", .update = evade_update,
-                                            .stimulus_mask = 1u << STIM_GRENADE });
+        tree, &(pl_behavior_node_config_t)
+        {
+                  .name = "evade", .update = evade_update, .stimulus_mask = 1u << STIM_GRENADE
+                  }
+                  );
     const int combat = pl_behavior_add_decider(
         tree, PL_BEHAVIOR_NODE_PRIORITY,
-        &(pl_behavior_node_config_t){ .name = "combat", .tag_mask = TAG_COMBAT });
+        &(pl_behavior_node_config_t)
+        {
+            .name = "combat", .tag_mask = TAG_COMBAT
+        }
+        );
     const int reload = pl_behavior_add_action(
-        tree, &(pl_behavior_node_config_t){ .name = "reload", .relevance = reload_relevant,
+        tree, &(pl_behavior_node_config_t)
+        {
+            .name = "reload",
+                                            .relevance = reload_relevant,
                                             .update = reload_update,
-                                            .flags = PL_BEHAVIOR_FLAG_NON_INTERRUPTIBLE });
-    const int retreat = pl_behavior_add_action(
-        tree, &(pl_behavior_node_config_t){ .name = "retreat", .relevance = retreat_relevant,
-                                            .enter = retreat_enter, .update = retreat_update,
-                                            .cooldown_seconds = 15.0f, .max_run_seconds = 5.0f });
-    const int charge = pl_behavior_add_action(
-        tree, &(pl_behavior_node_config_t){ .name = "charge", .relevance = charge_relevant,
-                                            .update = charge_update, .max_run_seconds = 6.0f,
-                                            .cooldown_seconds = 4.0f });
-    const int cover = pl_behavior_add_action(
-        tree, &(pl_behavior_node_config_t){ .name = "cover", .relevance = cover_relevant,
-                                            .enter = cover_enter, .update = cover_update,
-                                            .exit = cover_exit, .max_run_seconds = 14.0f });
+                                            .flags = PL_BEHAVIOR_FLAG_NON_INTERRUPTIBLE
+                                            }
+                                            );
+    const int retreat =
+        pl_behavior_add_action(tree, &(pl_behavior_node_config_t)
+        {
+            .name = "retreat",
+                                                                   .relevance = retreat_relevant,
+                                                                   .enter = retreat_enter,
+                                                                   .update = retreat_update,
+                                                                   .cooldown_seconds = 15.0f,
+                                                                   .max_run_seconds = 5.0f
+                                                                   }
+                                                                   );
+    const int charge =
+        pl_behavior_add_action(tree, &(pl_behavior_node_config_t)
+        {
+            .name = "charge",
+                                                                   .relevance = charge_relevant,
+                                                                   .update = charge_update,
+                                                                   .max_run_seconds = 6.0f,
+                                                                   .cooldown_seconds = 4.0f
+                                                                   }
+                                                                   );
+    const int cover =
+        pl_behavior_add_action(tree, &(pl_behavior_node_config_t)
+        {
+            .name = "cover",
+                                                                   .relevance = cover_relevant,
+                                                                   .enter = cover_enter,
+                                                                   .update = cover_update,
+                                                                   .exit = cover_exit,
+                                                                   .max_run_seconds = 14.0f
+                                                                   }
+                                                                   );
     const int strafe = pl_behavior_add_action(
-        tree, &(pl_behavior_node_config_t){ .name = "strafe", .relevance = strafe_relevant,
-                                            .update = strafe_update });
-    const int search = pl_behavior_add_action(
-        tree, &(pl_behavior_node_config_t){ .name = "search", .relevance = search_relevant,
-                                            .enter = search_enter, .update = search_update,
-                                            .cooldown_seconds = 2.0f });
+        tree, &(pl_behavior_node_config_t)
+        {
+                  .name = "strafe", .relevance = strafe_relevant, .update = strafe_update
+                  }
+                  );
+    const int search =
+        pl_behavior_add_action(tree, &(pl_behavior_node_config_t)
+        {
+            .name = "search",
+                                                                   .relevance = search_relevant,
+                                                                   .enter = search_enter,
+                                                                   .update = search_update,
+                                                                   .cooldown_seconds = 2.0f
+                                                                   }
+                                                                   );
     const int investigate = pl_behavior_add_action(
-        tree, &(pl_behavior_node_config_t){ .name = "investigate", .update = investigate_update,
-                                            .tag_mask = TAG_ALERT });
+        tree, &(pl_behavior_node_config_t)
+        {
+                  .name = "investigate", .update = investigate_update, .tag_mask = TAG_ALERT
+                  }
+                  );
     const int idle = pl_behavior_add_decider(
         tree, PL_BEHAVIOR_NODE_PRIORITY,
-        &(pl_behavior_node_config_t){ .name = "idle", .tag_mask = TAG_IDLE });
+        &(pl_behavior_node_config_t)
+        {
+            .name = "idle", .tag_mask = TAG_IDLE
+        }
+        );
     const int guard = pl_behavior_add_action(
-        tree, &(pl_behavior_node_config_t){ .name = "guard", .relevance = guard_relevant,
-                                            .update = guard_update });
+        tree, &(pl_behavior_node_config_t)
+        {
+                  .name = "guard", .relevance = guard_relevant, .update = guard_update
+                  }
+                  );
     const int wander = pl_behavior_add_action(
-        tree, &(pl_behavior_node_config_t){ .name = "wander", .relevance = wander_relevant,
-                                            .update = wander_update });
+        tree, &(pl_behavior_node_config_t)
+        {
+                  .name = "wander", .relevance = wander_relevant, .update = wander_update
+                  }
+                  );
     const int stand = pl_behavior_add_action(
-        tree, &(pl_behavior_node_config_t){ .name = "stand", .update = stand_update });
+        tree, &(pl_behavior_node_config_t)
+        {
+            .name = "stand", .update = stand_update
+        }
+        );
 
     pl_behavior_add_child(tree, root, evade);
     pl_behavior_add_child(tree, root, combat);
@@ -965,17 +1161,35 @@ void ai_init(game_t *const game)
     pl_behavior_tree_t *const civ = &ai->civilian_tree;
     pl_behavior_tree_init(civ);
     const int civ_root = pl_behavior_add_decider(civ, PL_BEHAVIOR_NODE_PRIORITY,
-                                                 &(pl_behavior_node_config_t){ .name = "root" });
+                                                 &(pl_behavior_node_config_t)
+                                                 {
+                                                     .name = "root"
+                                                 }
+                                                 );
     const int flee = pl_behavior_add_action(
-        civ, &(pl_behavior_node_config_t){
-                 .name = "flee", .enter = flee_enter, .update = flee_update, .exit = flee_exit,
-                 .stimulus_mask = (1u << STIM_GUNFIRE) | (1u << STIM_DAMAGED) |
-                                  (1u << STIM_GRENADE) });
+        civ,
+        &(pl_behavior_node_config_t)
+        {
+            .name = "flee",
+                                      .enter = flee_enter,
+                                      .update = flee_update,
+                                      .exit = flee_exit,
+                                      .stimulus_mask = (1u << STIM_GUNFIRE) | (1u << STIM_DAMAGED) |
+                                                       (1u << STIM_GRENADE)
+                                                       }
+                                                       );
     const int civ_wander = pl_behavior_add_action(
-        civ, &(pl_behavior_node_config_t){ .name = "wander", .relevance = wander_relevant,
-                                           .update = wander_update });
+        civ, &(pl_behavior_node_config_t)
+        {
+                 .name = "wander", .relevance = wander_relevant, .update = wander_update
+                 }
+                 );
     const int civ_stand = pl_behavior_add_action(
-        civ, &(pl_behavior_node_config_t){ .name = "stand", .update = stand_update });
+        civ, &(pl_behavior_node_config_t)
+        {
+            .name = "stand", .update = stand_update
+        }
+        );
     pl_behavior_add_child(civ, civ_root, flee);
     pl_behavior_add_child(civ, civ_root, civ_wander);
     pl_behavior_add_child(civ, civ_root, civ_stand);
@@ -1012,11 +1226,26 @@ bool ai_attach(game_t *const game, entity_t *const person, const ai_style_t styl
     person->think_timer = pl_random_float_range(0.0f, AI_THINK_INTERVAL);
     switch (style)
     {
-        case AI_STYLE_ENFORCER: person->accuracy = 0.8f; person->aggression = 0.9f; break;
-        case AI_STYLE_MARKSMAN: person->accuracy = 1.5f; person->aggression = 0.3f; break;
-        case AI_STYLE_POLICE:   person->accuracy = 1.1f; person->aggression = 0.5f; break;
-        case AI_STYLE_BOSS:     person->accuracy = 1.4f; person->aggression = 0.6f; break;
-        default:                person->accuracy = 1.0f; person->aggression = 0.5f; break;
+    case AI_STYLE_ENFORCER:
+        person->accuracy = 0.8f;
+        person->aggression = 0.9f;
+        break;
+    case AI_STYLE_MARKSMAN:
+        person->accuracy = 1.5f;
+        person->aggression = 0.3f;
+        break;
+    case AI_STYLE_POLICE:
+        person->accuracy = 1.1f;
+        person->aggression = 0.5f;
+        break;
+    case AI_STYLE_BOSS:
+        person->accuracy = 1.4f;
+        person->aggression = 0.6f;
+        break;
+    default:
+        person->accuracy = 1.0f;
+        person->aggression = 0.5f;
+        break;
     }
     return true;
 }
@@ -1233,8 +1462,12 @@ static bool can_see(const game_t *const game, const entity_t *const viewer,
         return true;
     }
     /* A crouched target's head may still show over cover. */
-    const Vector3 head = { target->position.x, target->position.y + human_height(target) - 0.1f,
-                           target->position.z };
+    const Vector3 head =
+    {
+        target->position.x, target->position.y + human_height(target) - 0.1f,
+                           target->position.z
+                           }
+                           ;
     return target->state != HUMAN_STATE_IN_VEHICLE &&
            city_line_clear(&game->city, eye, head, BOX_FLAG_SHOTS);
 }
@@ -1336,7 +1569,8 @@ void ai_update_all(game_t *const game, const float dt)
         /* Drivers ride without a brain; they get one when they step out. */
         if (person->brain_index < 0)
         {
-            if (!human_can_act(person) || attached >= 4 || (person->flags & ENTITY_FLAG_CONTACT) != 0u)
+            if (!human_can_act(person) || attached >= 4 ||
+                (person->flags & ENTITY_FLAG_CONTACT) != 0u)
             {
                 continue;
             }
@@ -1387,7 +1621,11 @@ void ai_update_all(game_t *const game, const float dt)
         }
 
         /* Behaviors write fresh controls every step. */
-        person->ctl_move = CLITERAL(Vector2){ 0.0f, 0.0f };
+        person->ctl_move = CLITERAL(Vector2)
+        {
+            0.0f, 0.0f
+        }
+        ;
         person->ctl_speed = 0.0f;
         person->ctl_fire = false;
         person->ctl_crouch = false;

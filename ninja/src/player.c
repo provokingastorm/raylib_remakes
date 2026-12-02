@@ -16,14 +16,14 @@
 #include "particles.h"
 #include "solver.h"
 
-#define RUN_DUST_SPEED        240.0f
-#define RUN_DUST_INTERVAL     0.11f
-#define SLIDE_DUST_INTERVAL   0.07f
-#define LAND_SOUND_SPEED      240.0f
-#define SCARF_DAMPING         0.90f
-#define SCARF_GRAVITY         420.0f
-#define SCARF_BREEZE          120.0f
-#define SCARF_ITERATIONS      3
+#define RUN_DUST_SPEED 240.0f
+#define RUN_DUST_INTERVAL 0.11f
+#define SLIDE_DUST_INTERVAL 0.07f
+#define LAND_SOUND_SPEED 240.0f
+#define SCARF_DAMPING 0.90f
+#define SCARF_GRAVITY 420.0f
+#define SCARF_BREEZE 120.0f
+#define SCARF_ITERATIONS 3
 
 /* ========================================================================== */
 /* Scarf                                                                      */
@@ -133,8 +133,15 @@ void player_spawn(game_t *const game)
     player->player_state = PLAYER_STATE_ALIVE;
     scarf_reset(player);
     game->level.player = entity_get_handle(game, player);
-    particles_puff(game, (Vector2){ spawn.x, spawn.y + 4.0f }, 6,
-                   (Color){ 190, 195, 230, 140 });
+    particles_puff(game, (Vector2)
+    {
+        spawn.x, spawn.y + 4.0f
+    }
+    , 6, (Color)
+    {
+        190, 195, 230, 140
+    }
+    );
 }
 
 void player_kill(game_t *const game, const death_cause_t cause)
@@ -150,8 +157,16 @@ void player_kill(game_t *const game, const death_cause_t cause)
     player->hook_anchor = -1;
     game->level.deaths += 1;
 
-    particles_death_burst(game, (Vector2){ player->x, player->y },
-                          (Vector2){ player->vx, player->vy });
+    particles_death_burst(game, (Vector2)
+    {
+        player->x, player->y
+    }
+    ,
+                          (Vector2)
+                          {
+                              player->vx, player->vy
+                          }
+                          );
     audio_play(game, SFX_DEATH, 0.05f);
     game_shake(game, SHAKE_DEATH);
 }
@@ -163,8 +178,15 @@ void player_begin_exit(game_t *const game, entity_t *const player)
     player->hook_anchor = -1;
     player->vy = 0.0f;
     audio_play(game, SFX_EXIT, 0.0f);
-    particles_ring(game, (Vector2){ player->x, player->y }, (Color){ 230, 240, 255, 230 },
-                   46.0f);
+    particles_ring(game, (Vector2)
+    {
+        player->x, player->y
+    }
+    , (Color)
+    {
+        230, 240, 255, 230
+    }
+    , 46.0f);
 }
 
 void player_setup_figure(entity_t *const figure, const Vector2 feet, const int facing)
@@ -190,7 +212,11 @@ void player_animate_figure(entity_t *const figure, const float delta_seconds)
 
 static move_input_t read_input(game_t *const game, const entity_t *const player)
 {
-    move_input_t input = { 0 };
+    move_input_t input =
+    {
+        0
+    }
+    ;
     if (solver_bot_input(game, &input))
     {
         input.jump_pressed = input.jump_held && !player->jump_held_last;
@@ -207,11 +233,19 @@ static move_input_t read_input(game_t *const game, const entity_t *const player)
 }
 
 /* Sounds, particles and squash for whatever the step reported. */
-static void react(game_t *const game, entity_t *const player,
-                  const move_events_t *const events, const float delta_seconds)
+static void react(game_t *const game, entity_t *const player, const move_events_t *const events,
+                  const float delta_seconds)
 {
-    const Vector2 feet = { player->x, player->y + player->half_height };
-    const Color dust = { 205, 200, 220, 150 };
+    const Vector2 feet =
+    {
+        player->x, player->y + player->half_height
+    }
+    ;
+    const Color dust =
+    {
+        205, 200, 220, 150
+    }
+    ;
 
     if (events->jumped)
     {
@@ -222,8 +256,11 @@ static void react(game_t *const game, entity_t *const player,
     if (events->wall_jumped)
     {
         audio_play(game, SFX_WALL_JUMP, 0.06f);
-        const Vector2 wall = { player->x - (float)player->facing * player->half_width,
-                               player->y };
+        const Vector2 wall =
+        {
+            player->x - (float)player->facing * player->half_width, player->y
+        }
+        ;
         particles_dust(game, wall, 6, dust);
         player->squash = 0.22f;
     }
@@ -243,16 +280,28 @@ static void react(game_t *const game, entity_t *const player,
     {
         level_bump_drum(game, events->drum_x, events->drum_y);
         audio_play(game, SFX_DRUM, 0.04f);
-        const Vector2 skin = { (float)(events->drum_x * TILE_SIZE) + (float)TILE_SIZE * 0.5f,
-                               (float)(events->drum_y * TILE_SIZE) };
-        particles_ring(game, skin, (Color){ 255, 210, 160, 200 }, 30.0f);
+        const Vector2 skin =
+        {
+            (float)(events->drum_x * TILE_SIZE) + (float)TILE_SIZE * 0.5f,
+                               (float)(events->drum_y * TILE_SIZE)
+                               }
+                               ;
+        particles_ring(game, skin, (Color)
+        {
+            255, 210, 160, 200
+        }
+        , 30.0f);
         player->squash = 0.35f;
     }
     if (events->hooked && player->hook_anchor >= 0)
     {
         audio_play(game, SFX_HOOK, 0.05f);
         particles_sparks(game, game->level.anchors[player->hook_anchor], 5,
-                         (Color){ 255, 230, 180, 255 });
+                         (Color)
+                         {
+                             255, 230, 180, 255
+                         }
+                         );
     }
     if (events->unhooked && !events->rope_jumped)
     {
@@ -277,14 +326,22 @@ static void react(game_t *const game, entity_t *const player,
     {
         if (events->wall_sliding)
         {
-            const Vector2 contact = { player->x + (float)player->wall_side * player->half_width,
-                                      player->y - 4.0f };
+            const Vector2 contact =
+            {
+                player->x + (float)player->wall_side * player->half_width,
+                                      player->y - 4.0f
+                                      }
+                                      ;
             particles_dust(game, contact, 1, dust);
             player->dust_timer = SLIDE_DUST_INTERVAL;
         }
         else if (player->on_ground && fabsf(player->vx) > RUN_DUST_SPEED)
         {
-            const Vector2 heel = { player->x - (float)player->facing * 6.0f, feet.y - 2.0f };
+            const Vector2 heel =
+            {
+                player->x - (float)player->facing * 6.0f, feet.y - 2.0f
+            }
+            ;
             particles_dust(game, heel, 1, dust);
             player->dust_timer = RUN_DUST_INTERVAL;
         }

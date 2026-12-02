@@ -20,11 +20,11 @@
 #include "player.h"
 #include "stages.h"
 
-#define LOS_STEP_PIXELS        4.0f
-#define RAYCAST_STEP_PIXELS    2.0f
-#define HINT_SECONDS           6.0f
-#define GATE_TRIGGER_HALF      11.0f
-#define EMBER_RATE             2.5f    /* embers per second per lit lantern */
+#define LOS_STEP_PIXELS 4.0f
+#define RAYCAST_STEP_PIXELS 2.0f
+#define HINT_SECONDS 6.0f
+#define GATE_TRIGGER_HALF 11.0f
+#define EMBER_RATE 2.5f /* embers per second per lit lantern */
 
 /* ========================================================================== */
 /* Tile queries                                                               */
@@ -40,8 +40,7 @@ static int tile_of(const float pixels)
     return (int)floorf(pixels / (float)TILE_SIZE);
 }
 
-tile_type_t level_tile(const level_state_t *const level, const int tile_x,
-                       const int tile_y)
+tile_type_t level_tile(const level_state_t *const level, const int tile_x, const int tile_y)
 {
     if (!in_grid(tile_x, tile_y))
     {
@@ -50,24 +49,22 @@ tile_type_t level_tile(const level_state_t *const level, const int tile_x,
     return (tile_type_t)level->tiles[tile_y][tile_x];
 }
 
-bool level_tile_blocks(const level_state_t *const level, const int tile_x,
-                       const int tile_y)
+bool level_tile_blocks(const level_state_t *const level, const int tile_x, const int tile_y)
 {
     switch (level_tile(level, tile_x, tile_y))
     {
-        case TILE_SOLID:
-        case TILE_DRUM:
-        case TILE_TRAP:
-            return true;
-        case TILE_CRUMBLE:
-            return level->crumble[tile_y][tile_x] != CRUMBLE_GONE;
-        default:
-            return false;
+    case TILE_SOLID:
+    case TILE_DRUM:
+    case TILE_TRAP:
+        return true;
+    case TILE_CRUMBLE:
+        return level->crumble[tile_y][tile_x] != CRUMBLE_GONE;
+    default:
+        return false;
     }
 }
 
-bool level_tile_is_one_way(const level_state_t *const level, const int tile_x,
-                           const int tile_y)
+bool level_tile_is_one_way(const level_state_t *const level, const int tile_x, const int tile_y)
 {
     return level_tile(level, tile_x, tile_y) == TILE_ONE_WAY;
 }
@@ -91,8 +88,7 @@ bool level_rect_hits_solid(const level_state_t *const level, const Rectangle rec
     return false;
 }
 
-Rectangle level_spike_box(const level_state_t *const level, const int tile_x,
-                          const int tile_y)
+Rectangle level_spike_box(const level_state_t *const level, const int tile_x, const int tile_y)
 {
     const float left = (float)(tile_x * TILE_SIZE);
     const float top = (float)(tile_y * TILE_SIZE);
@@ -100,23 +96,37 @@ Rectangle level_spike_box(const level_state_t *const level, const int tile_x,
     Rectangle box;
     switch ((direction_t)level->tile_dir[tile_y][tile_x])
     {
-        case DIRECTION_DOWN:   /* hanging from a ceiling */
-            box = (Rectangle){ left + SPIKE_INSET, top, size - 2.0f * SPIKE_INSET,
-                               SPIKE_DEPTH };
-            break;
-        case DIRECTION_RIGHT:  /* on a wall to the left */
-            box = (Rectangle){ left, top + SPIKE_INSET, SPIKE_DEPTH,
-                               size - 2.0f * SPIKE_INSET };
-            break;
-        case DIRECTION_LEFT:   /* on a wall to the right */
-            box = (Rectangle){ left + size - SPIKE_DEPTH, top + SPIKE_INSET,
-                               SPIKE_DEPTH, size - 2.0f * SPIKE_INSET };
-            break;
-        case DIRECTION_UP:     /* on a floor */
-        default:
-            box = (Rectangle){ left + SPIKE_INSET, top + size - SPIKE_DEPTH,
-                               size - 2.0f * SPIKE_INSET, SPIKE_DEPTH };
-            break;
+    case DIRECTION_DOWN: /* hanging from a ceiling */
+        box = (Rectangle)
+        {
+            left + SPIKE_INSET, top, size - 2.0f * SPIKE_INSET, SPIKE_DEPTH
+        }
+        ;
+        break;
+    case DIRECTION_RIGHT: /* on a wall to the left */
+        box = (Rectangle)
+        {
+            left, top + SPIKE_INSET, SPIKE_DEPTH, size - 2.0f * SPIKE_INSET
+        }
+        ;
+        break;
+    case DIRECTION_LEFT: /* on a wall to the right */
+        box = (Rectangle)
+        {
+            left + size - SPIKE_DEPTH, top + SPIKE_INSET, SPIKE_DEPTH,
+                           size - 2.0f * SPIKE_INSET
+                           }
+                           ;
+        break;
+    case DIRECTION_UP: /* on a floor */
+    default:
+        box = (Rectangle)
+        {
+            left + SPIKE_INSET, top + size - SPIKE_DEPTH, size - 2.0f * SPIKE_INSET,
+                           SPIKE_DEPTH
+                           }
+                           ;
+        break;
     }
     return box;
 }
@@ -141,8 +151,7 @@ bool level_rect_hits_spikes(const level_state_t *const level, const Rectangle re
     return false;
 }
 
-bool level_line_of_sight(const level_state_t *const level, const Vector2 from,
-                         const Vector2 to)
+bool level_line_of_sight(const level_state_t *const level, const Vector2 from, const Vector2 to)
 {
     const float dx = to.x - from.x;
     const float dy = to.y - from.y;
@@ -161,8 +170,8 @@ bool level_line_of_sight(const level_state_t *const level, const Vector2 from,
     return true;
 }
 
-float level_raycast(const level_state_t *const level, const Vector2 origin,
-                    const Vector2 direction, const float max_distance)
+float level_raycast(const level_state_t *const level, const Vector2 origin, const Vector2 direction,
+                    const float max_distance)
 {
     for (float distance = 0.0f; distance < max_distance; distance += RAYCAST_STEP_PIXELS)
     {
@@ -176,8 +185,7 @@ float level_raycast(const level_state_t *const level, const Vector2 origin,
     return max_distance;
 }
 
-bool level_rect_touches_circle(const Rectangle rect, const Vector2 center,
-                               const float radius)
+bool level_rect_touches_circle(const Rectangle rect, const Vector2 center, const float radius)
 {
     const float nearest_x = fmaxf(rect.x, fminf(center.x, rect.x + rect.width));
     const float nearest_y = fmaxf(rect.y, fminf(center.y, rect.y + rect.height));
@@ -192,7 +200,11 @@ bool level_body_in_gate(const level_state_t *const level, const Rectangle body)
     {
         return false;
     }
-    const Vector2 center = { body.x + body.width * 0.5f, body.y + body.height * 0.5f };
+    const Vector2 center =
+    {
+        body.x + body.width * 0.5f, body.y + body.height * 0.5f
+    }
+    ;
     return CheckCollisionPointRec(center, level->gate_rect);
 }
 
@@ -244,16 +256,35 @@ static void parse_tiles(level_state_t *const level, const stage_def_t *const sta
             tile_type_t type = TILE_EMPTY;
             switch (glyph)
             {
-                case '#': type = TILE_SOLID;   break;
-                case '=': type = TILE_ONE_WAY; break;
-                case 'x': type = TILE_SPIKES;  break;
-                case 'C': type = TILE_CRUMBLE; break;
-                case 'D': type = TILE_DRUM;    break;
-                case '>': add_trap(level, tile_x, tile_y, DIRECTION_RIGHT); continue;
-                case '<': add_trap(level, tile_x, tile_y, DIRECTION_LEFT);  continue;
-                case 'v': add_trap(level, tile_x, tile_y, DIRECTION_DOWN);  continue;
-                case '^': add_trap(level, tile_x, tile_y, DIRECTION_UP);    continue;
-                default:  break;
+            case '#':
+                type = TILE_SOLID;
+                break;
+            case '=':
+                type = TILE_ONE_WAY;
+                break;
+            case 'x':
+                type = TILE_SPIKES;
+                break;
+            case 'C':
+                type = TILE_CRUMBLE;
+                break;
+            case 'D':
+                type = TILE_DRUM;
+                break;
+            case '>':
+                add_trap(level, tile_x, tile_y, DIRECTION_RIGHT);
+                continue;
+            case '<':
+                add_trap(level, tile_x, tile_y, DIRECTION_LEFT);
+                continue;
+            case 'v':
+                add_trap(level, tile_x, tile_y, DIRECTION_DOWN);
+                continue;
+            case '^':
+                add_trap(level, tile_x, tile_y, DIRECTION_UP);
+                continue;
+            default:
+                break;
             }
             level->tiles[tile_y][tile_x] = (unsigned char)type;
         }
@@ -337,10 +368,12 @@ static void spawn_gate(game_t *const game, const int tile_x, const int tile_y)
     gate->half_height = (float)TILE_SIZE;
     gate->flags |= ENTITY_FLAG_GLOW;
     level->has_gate = true;
-    level->gate_rect = (Rectangle){ gate->x - GATE_TRIGGER_HALF,
-                                    gate->y - (float)TILE_SIZE + 10.0f,
-                                    GATE_TRIGGER_HALF * 2.0f,
-                                    (float)TILE_SIZE * 2.0f - 10.0f };
+    level->gate_rect = (Rectangle)
+    {
+        gate->x - GATE_TRIGGER_HALF, gate->y - (float)TILE_SIZE + 10.0f,
+                                    GATE_TRIGGER_HALF * 2.0f, (float)TILE_SIZE * 2.0f - 10.0f
+                                    }
+                                    ;
 }
 
 /* Second pass: everything that is not terrain. */
@@ -356,37 +389,37 @@ static void parse_objects(game_t *const game, const stage_def_t *const stage)
         {
             switch (row[tile_x])
             {
-                case 'o':
-                    if (level->anchor_count < MAX_ANCHORS)
-                    {
-                        level->anchors[level->anchor_count++] = tile_center(tile_x, tile_y);
-                    }
-                    break;
-                case 'L':
-                    spawn_lantern(game, tile_x, tile_y);
-                    break;
-                case '*':
-                    spawn_charm(game, tile_x, tile_y);
-                    break;
-                case 'G':
-                    spawn_gate(game, tile_x, tile_y);
-                    break;
-                case 'P':
-                    level->spawn.x = (float)(tile_x * TILE_SIZE) + (float)TILE_SIZE * 0.5f;
-                    level->spawn.y = (float)((tile_y + 1) * TILE_SIZE) - PLAYER_HALF_HEIGHT;
-                    has_spawn = true;
-                    break;
-                case 'w':
-                    guard_spawn(game, tile_x, tile_y);
-                    break;
-                case 'h':
-                    hazards_spawn_blade(game, tile_x, tile_y, false);
-                    break;
-                case 'j':
-                    hazards_spawn_blade(game, tile_x, tile_y, true);
-                    break;
-                default:
-                    break;
+            case 'o':
+                if (level->anchor_count < MAX_ANCHORS)
+                {
+                    level->anchors[level->anchor_count++] = tile_center(tile_x, tile_y);
+                }
+                break;
+            case 'L':
+                spawn_lantern(game, tile_x, tile_y);
+                break;
+            case '*':
+                spawn_charm(game, tile_x, tile_y);
+                break;
+            case 'G':
+                spawn_gate(game, tile_x, tile_y);
+                break;
+            case 'P':
+                level->spawn.x = (float)(tile_x * TILE_SIZE) + (float)TILE_SIZE * 0.5f;
+                level->spawn.y = (float)((tile_y + 1) * TILE_SIZE) - PLAYER_HALF_HEIGHT;
+                has_spawn = true;
+                break;
+            case 'w':
+                guard_spawn(game, tile_x, tile_y);
+                break;
+            case 'h':
+                hazards_spawn_blade(game, tile_x, tile_y, false);
+                break;
+            case 'j':
+                hazards_spawn_blade(game, tile_x, tile_y, true);
+                break;
+            default:
+                break;
             }
         }
     }
@@ -514,9 +547,13 @@ static void update_tiles(game_t *const game, const float delta_seconds)
                 *timer -= delta_seconds;
                 if (*timer <= 0.0f)
                 {
-                    const Rectangle tile = { center.x - (float)TILE_SIZE * 0.5f,
-                                             center.y - (float)TILE_SIZE * 0.5f,
-                                             (float)TILE_SIZE, (float)TILE_SIZE };
+                    const Rectangle tile =
+                    {
+                        center.x - (float)TILE_SIZE * 0.5f,
+                                             center.y - (float)TILE_SIZE * 0.5f, (float)TILE_SIZE,
+                                             (float)TILE_SIZE
+                                             }
+                                             ;
                     const bool blocked = player != NULL &&
                                          player->player_state == PLAYER_STATE_ALIVE &&
                                          CheckCollisionRecs(tile, entity_rect(player));
@@ -527,7 +564,11 @@ static void update_tiles(game_t *const game, const float delta_seconds)
                     else
                     {
                         *state = CRUMBLE_INTACT;
-                        particles_puff(game, center, 4, (Color){ 200, 190, 170, 120 });
+                        particles_puff(game, center, 4, (Color)
+                        {
+                            200, 190, 170, 120
+                        }
+                        );
                     }
                 }
             }
@@ -546,21 +587,40 @@ static void light_lantern(game_t *const game, entity_t *const lantern)
     lantern->collected_time = 0.0f;
     level->lanterns_lit += 1;
 
-    const Vector2 center = { lantern->x, lantern->y };
+    const Vector2 center =
+    {
+        lantern->x, lantern->y
+    }
+    ;
     particles_lantern_lit(game, center);
-    audio_play_pitched(game, SFX_LANTERN, 1.0f + 0.09f * (float)(level->lanterns_lit - 1),
-                       0.9f);
+    audio_play_pitched(game, SFX_LANTERN, 1.0f + 0.09f * (float)(level->lanterns_lit - 1), 0.9f);
 
     if (level->lanterns_lit >= level->lantern_total && !level->gate_open)
     {
         level->gate_open = true;
         level->gate_open_time = 0.0f;
         audio_play(game, SFX_GATE_OPEN, 0.0f);
-        const Vector2 gate = { level->gate_rect.x + level->gate_rect.width * 0.5f,
-                               level->gate_rect.y + level->gate_rect.height * 0.5f };
-        particles_ring(game, gate, (Color){ 220, 235, 255, 220 }, 60.0f);
-        particles_text(game, (Vector2){ gate.x, gate.y - 46.0f }, "GATE OPEN",
-                       (Color){ 230, 240, 255, 255 });
+        const Vector2 gate =
+        {
+            level->gate_rect.x + level->gate_rect.width * 0.5f,
+                               level->gate_rect.y + level->gate_rect.height * 0.5f
+                               }
+                               ;
+        particles_ring(game, gate, (Color)
+        {
+            220, 235, 255, 220
+        }
+        , 60.0f);
+        particles_text(game, (Vector2)
+        {
+            gate.x, gate.y - 46.0f
+        }
+        , "GATE OPEN",
+                       (Color)
+                       {
+                           230, 240, 255, 255
+                       }
+                       );
     }
 }
 
@@ -569,7 +629,11 @@ static void take_charm(game_t *const game, entity_t *const charm)
     charm->flags |= ENTITY_FLAG_COLLECTED;
     charm->collected_time = 0.0f;
     game->level.charms_taken += 1;
-    particles_charm_taken(game, (Vector2){ charm->x, charm->y });
+    particles_charm_taken(game, (Vector2)
+    {
+        charm->x, charm->y
+    }
+    );
     audio_play(game, SFX_CHARM, 0.03f);
 }
 
@@ -585,7 +649,11 @@ static void check_objectives(game_t *const game, entity_t *const player)
         {
             continue;
         }
-        const Vector2 center = { entity->x, entity->y };
+        const Vector2 center =
+        {
+            entity->x, entity->y
+        }
+        ;
         if (entity->kind == ENTITY_KIND_LANTERN &&
             level_rect_touches_circle(body, center, entity->radius))
         {
@@ -646,11 +714,14 @@ void level_update(game_t *const game, const float delta_seconds)
             entity->collected_time += delta_seconds;
         }
         /* Lit lanterns breathe a few embers. */
-        if (entity->kind == ENTITY_KIND_LANTERN &&
-            entity_has_flag(entity, ENTITY_FLAG_COLLECTED) &&
+        if (entity->kind == ENTITY_KIND_LANTERN && entity_has_flag(entity, ENTITY_FLAG_COLLECTED) &&
             pl_random_chance(delta_seconds * EMBER_RATE))
         {
-            particles_ember(game, (Vector2){ entity->x, entity->y - 6.0f });
+            particles_ember(game, (Vector2)
+            {
+                entity->x, entity->y - 6.0f
+            }
+            );
         }
     }
 
