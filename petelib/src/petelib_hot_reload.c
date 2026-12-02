@@ -232,6 +232,17 @@ static bool load_current_build(pl_hot_module_t *const module,
         remove(copy_path);
         return false;
     }
+    if (module->handle != NULL && module->accept != NULL &&
+        !module->accept(api, module->accept_user))
+    {
+        set_error("new build rejected", module->source_path);
+        close_library(handle);
+        remove(copy_path);
+        /* Remember the time so the rejected build is not loaded again. */
+        module->loaded_write_time = write_time;
+        module->load_count += 1;
+        return false;
+    }
 
     /* The new build is good: release the old one. */
     if (module->handle != NULL)
@@ -281,6 +292,14 @@ bool pl_hot_module_load(pl_hot_module_t *const module,
         return false;
     }
     return load_current_build(module, write_time);
+}
+
+void pl_hot_module_set_accept(pl_hot_module_t *const module,
+                              const pl_hot_module_accept_fn accept,
+                              void *const user)
+{
+    module->accept = accept;
+    module->accept_user = user;
 }
 
 bool pl_hot_module_poll(pl_hot_module_t *const module)

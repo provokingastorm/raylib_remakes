@@ -43,6 +43,11 @@ extern "C"
 /* Signature of the library's entry point. */
 typedef const void *(*pl_hot_module_entry_fn)(void);
 
+/* Optional check of a new build's entry() result before it replaces the
+ * running one.  Return false to reject the build (the old one keeps
+ * running, and the same file is not retried until it changes again). */
+typedef bool (*pl_hot_module_accept_fn)(const void *api, void *user);
+
 typedef struct pl_hot_module_s
 {
     char        source_path[PL_HOT_RELOAD_MAX_PATH];  /* as built           */
@@ -55,12 +60,19 @@ typedef struct pl_hot_module_s
     double      pending_since_seconds;
     bool        is_change_pending;
     int         load_count;          /* successful loads, names the copies  */
+    pl_hot_module_accept_fn accept;  /* NULL: accept every build            */
+    void       *accept_user;
 } pl_hot_module_t;
 
 /* Loads the library at `library_path` and calls `entry_symbol`.  Returns
  * false (and leaves the module unloaded) on failure. */
 bool pl_hot_module_load(pl_hot_module_t *module, const char *library_path,
                         const char *entry_symbol);
+
+/* Installs a check run on every later build before it is swapped in (the
+ * first load is not checked: inspect module->api after loading instead). */
+void pl_hot_module_set_accept(pl_hot_module_t *module,
+                              pl_hot_module_accept_fn accept, void *user);
 
 /* Call once per frame.  Returns true on the frame a new build was loaded;
  * module->api then points at the new library's table. */

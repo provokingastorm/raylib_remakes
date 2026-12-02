@@ -33,6 +33,7 @@ add_library(petelib STATIC
     src/petelib_behavior.c
     src/petelib_hot_reload.c
     src/petelib_math.c
+    src/petelib_plugin.c
     src/petelib_random.c
     src/petelib_text.c
 )
@@ -78,4 +79,19 @@ if (PETELIB_BUILD_TESTS)
     endif()
 
     add_test(NAME petelib_behavior COMMAND petelib_test_behavior)
+
+    add_executable(petelib_test_plugin tests/test_plugin.c)
+    target_link_libraries(petelib_test_plugin PRIVATE petelib)
+    set_target_properties(petelib_test_plugin PROPERTIES
+        C_STANDARD 99
+        C_STANDARD_REQUIRED ON
+    )
+    if (MSVC)
+        target_compile_options(petelib_test_plugin PRIVATE /W4)
+    else()
+        target_compile_options(petelib_test_plugin PRIVATE
+            -Wall -Wextra -Wpedantic)
+    endif()
+
+    add_test(NAME petelib_plugin COMMAND petelib_test_plugin)
 endif()
