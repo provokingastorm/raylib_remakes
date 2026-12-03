@@ -500,25 +500,27 @@ static void tree(city_t *const city, const float x, const float z, const float s
                  BOX_FLAG_SOLID | BOX_FLAG_SHOTS);
 }
 
+/* A street lamp.  Posts are drawn and knocked over by lamps.c / render.c
+ * from lamp_posts, not as props. */
 static void lamp(city_t *const city, const float x, const float z, const float yaw)
 {
-    city_add_prop(city, PROP_LAMP, v3(x, GROUND, z), v3(0.25f, 5.6f, 0.25f), yaw,
-                  CLITERAL(Color)
-                  {
-                      70, 74, 80, 255
-                  }
-                  );
-    city_add_box(city, v3(x - 0.14f, GROUND, z - 0.14f), v3(x + 0.14f, GROUND + 5.6f, z + 0.14f),
-                 BOX_FLAG_SOLID);
-    if (city->lamp_count < MAX_CITY_LAMPS)
+    if (city->lamp_count >= MAX_CITY_LAMPS)
     {
-        const Vector3 arm =
-        {
-            sinf(yaw) * 1.1f, 0.0f, cosf(yaw) * 1.1f
-        }
-        ;
-        city->lamps[city->lamp_count++] = v3(x + arm.x, GROUND + 5.45f, z + arm.z);
+        return;
     }
+    const int box = city_add_box(city, v3(x - 0.14f, GROUND, z - 0.14f),
+                                 v3(x + 0.14f, GROUND + LAMP_POST_HEIGHT, z + 0.14f),
+                                 BOX_FLAG_SOLID | BOX_FLAG_LAMP);
+    const Vector3 arm =
+    {
+        sinf(yaw) * 1.1f, 0.0f, cosf(yaw) * 1.1f
+    }
+    ;
+    city->lamps[city->lamp_count] = v3(x + arm.x, GROUND + 5.45f, z + arm.z);
+    city->lamp_posts[city->lamp_count].base = v3(x, GROUND, z);
+    city->lamp_posts[city->lamp_count].yaw = yaw;
+    city->lamp_posts[city->lamp_count].box = box;
+    city->lamp_count += 1;
 }
 
 static void flat(city_t *const city, const prop_type_t type, const float x0, const float z0,

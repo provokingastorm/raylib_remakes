@@ -62,6 +62,7 @@
 #define MAX_CITY_PIECES 1600 /* rendered building volumes      */
 #define MAX_CITY_PROPS 6144
 #define MAX_CITY_LAMPS 1024
+#define LAMP_POST_HEIGHT 5.6f
 #define MAX_CITY_MARKERS 1024
 #define COLLISION_CELL 8.0f
 #define COLLISION_ORIGIN (-928.0f) /* reaches the interiors (below)  */

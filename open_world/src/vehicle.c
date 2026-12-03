@@ -14,6 +14,7 @@
 
 #include "audio.h"
 #include "combat.h"
+#include "lamps.h"
 #include "game.h"
 #include "human.h"
 #include "particles.h"
@@ -965,6 +966,39 @@ static void collide_city(game_t *const game, entity_t *const car)
                 box->min.y > car->position.y + def->size.y)
             {
                 continue;
+            }
+            /* A lamp post gives way to anything faster than walking pace:
+             * it falls and the car ploughs on, a little slower. */
+            if ((box->flags & BOX_FLAG_LAMP) != 0u)
+            {
+                const float speed = sqrtf(car->velocity.x * car->velocity.x +
+                                          car->velocity.z * car->velocity.z);
+                const obb_t self = vehicle_obb(car);
+                obb_t post;
+                post.cx = (box->min.x + box->max.x) * 0.5f;
+                post.cz = (box->min.z + box->max.z) * 0.5f;
+                post.fx = 0.0f;
+                post.fz = 1.0f;
+                post.rx = -1.0f;
+                post.rz = 0.0f;
+                post.half_w = (box->max.x - box->min.x) * 0.5f;
+                post.half_l = (box->max.z - box->min.z) * 0.5f;
+                float nx;
+                float nz;
+                float depth;
+                if (speed > LAMP_BREAK_SPEED && obb_overlap(&self, &post, &nx, &nz, &depth) &&
+                    lamps_knock_down(game, lamps_from_box(game, boxes[index]), car->velocity))
+                {
+                    car->velocity.x *= 0.85f;
+                    car->velocity.z *= 0.85f;
+                    car->forward_speed *= 0.85f;
+                    if (vehicle_driver(game, car) != NULL &&
+                        (vehicle_driver(game, car)->flags & ENTITY_FLAG_PLAYER) != 0u)
+                    {
+                        camera_shake(game, 1.5f);
+                    }
+                    continue;
+                }
             }
             obb_t wall;
             wall.cx = (box->min.x + box->max.x) * 0.5f;

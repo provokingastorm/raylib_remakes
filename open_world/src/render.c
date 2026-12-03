@@ -19,6 +19,7 @@
 #include "game.h"
 #include "hud.h"
 #include "interior.h"
+#include "lamps.h"
 #include "human.h"
 #include "meshbuild.h"
 #include "mission.h"
@@ -531,6 +532,53 @@ static bool sphere_visible(const game_t *const game, const Vector3 center, const
     return along > -radius && along / distance > -0.2f - radius / distance;
 }
 
+static bool near_camera(const game_t *game, Vector3 point, float limit);
+
+/* A post that is falling or lying in the street, tipped about its foot. */
+static void draw_fallen_lamp(game_t *const game, const int lamp)
+{
+    const city_lamp_post_t *const post = &game->city.lamp_posts[lamp];
+    const lamp_state_t *const state = &game->lamps.lamps[lamp];
+    const float angle = lamps_fall_amount(state) * 1.48f;   /* lies just off the ground */
+    const Vector3 axis = { cosf(state->fall_yaw), 0.0f, -sinf(state->fall_yaw) };
+    const Matrix tip = MatrixRotate(axis, angle);
+    const Matrix spin = MatrixRotateY(post->yaw);
+    const Matrix place = MatrixTranslate(post->base.x, post->base.y, post->base.z);
+    for (int part = 0; part < 3; ++part)
+    {
+        Vector3 size;
+        Vector3 offset;
+        citymesh_lamp_part(part, &size, &offset);
+        Matrix m = MatrixScale(size.x, size.y, size.z);
+        m = MatrixMultiply(m, MatrixTranslate(offset.x, offset.y, offset.z));
+        m = MatrixMultiply(m, spin);
+        m = MatrixMultiply(m, tip);
+        m = MatrixMultiply(m, place);
+        /* The bulb is dead once it hits the ground. */
+        render_draw_mesh(game, game->render.unit_cube, m,
+                         part == 2 ? CLITERAL(Color){ 90, 88, 84, 255 }
+                                   : CLITERAL(Color){ 70, 74, 80, 255 });
+    }
+}
+
+/* Rebuilds the lamp meshes of chunks where a post fell or came back. */
+static void refresh_lamp_chunks(game_t *const game)
+{
+    const unsigned long long dirty = game->lamps.dirty_chunks;
+    if (dirty == 0ull)
+    {
+        return;
+    }
+    for (int chunk = 0; chunk < RENDER_CHUNKS * RENDER_CHUNKS; ++chunk)
+    {
+        if ((dirty & (1ull << chunk)) != 0ull)
+        {
+            citymesh_build_lamps(game, chunk);
+        }
+    }
+    game->lamps.dirty_chunks = 0ull;
+}
+
 static void draw_city(game_t *const game)
 {
     render_state_t *const render = &game->render;
@@ -551,6 +599,20 @@ static void draw_city(game_t *const game)
                 drawn.maps[MATERIAL_MAP_DIFFUSE].color = WHITE;
                 DrawMesh(chunk->meshes[material], drawn, MatrixIdentity());
             }
+        }
+        if (chunk->has_lamps)
+        {
+            Material drawn = render->materials[RENDER_MATERIAL_PLAIN];
+            drawn.maps[MATERIAL_MAP_DIFFUSE].color = WHITE;
+            DrawMesh(chunk->lamps, drawn, MatrixIdentity());
+        }
+    }
+    for (int lamp = 0; lamp < game->city.lamp_count; ++lamp)
+    {
+        if (game->lamps.lamps[lamp].down &&
+            near_camera(game, game->city.lamp_posts[lamp].base, LAMP_LIGHT_DISTANCE * 1.5f))
+        {
+            draw_fallen_lamp(game, lamp);
         }
     }
     Material water = render->materials[RENDER_MATERIAL_PLAIN];
@@ -697,7 +759,7 @@ static void draw_night_lights(game_t *const game)
     for (int index = 0; index < game->city.lamp_count; ++index)
     {
         const Vector3 lamp = game->city.lamps[index];
-        const float on = lamp_on(render, index);
+        const float on = game->lamps.lamps[index].down ? 0.0f : lamp_on(render, index);
         if (on <= 0.0f || !near_camera(game, lamp, LAMP_LIGHT_DISTANCE))
         {
             continue;
@@ -771,7 +833,7 @@ static void draw_night_lights(game_t *const game)
     for (int index = 0; index < game->city.lamp_count; ++index)
     {
         const Vector3 lamp = game->city.lamps[index];
-        const float on = lamp_on(render, index);
+        const float on = game->lamps.lamps[index].down ? 0.0f : lamp_on(render, index);
         if (on <= 0.0f || !near_camera(game, lamp, LAMP_LIGHT_DISTANCE * 1.5f))
         {
             continue;
@@ -1093,6 +1155,7 @@ static void draw_debug(game_t *const game)
 
 void render_frame(game_t *const game)
 {
+    refresh_lamp_chunks(game);
     BeginDrawing();
     ClearBackground(BLACK);
     compute_lighting(game);

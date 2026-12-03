@@ -17,6 +17,7 @@
 #include "heat.h"
 #include "human.h"
 #include "interior.h"
+#include "lamps.h"
 #include "mission.h"
 #include "petelib_devtools.h"
 #include "petelib_net.h"
@@ -890,6 +891,189 @@ static int verify_driveby(game_t *const game)
     return failures;
 }
 
+/* A lamp post that a car can reach from the road in a straight line, away
+ * from the player and from `avoid` (another test lamp), or -1. */
+static int pick_test_lamp(const game_t *const game, const Vector3 player, const int avoid_a,
+                          const int avoid_b)
+{
+    const city_t *const city = &game->city;
+    for (int lamp = 0; lamp < city->lamp_count; ++lamp)
+    {
+        const city_lamp_post_t *const post = &city->lamp_posts[lamp];
+        const Vector3 out = yaw_forward(post->yaw);
+        const Vector3 start = { post->base.x + out.x * 12.0f, 0.0f, post->base.z + out.z * 12.0f };
+        const float px = post->base.x - player.x;
+        const float pz = post->base.z - player.z;
+        if (lamp == avoid_a || lamp == avoid_b || px * px + pz * pz < 120.0f * 120.0f ||
+            !city_on_road(start.x, start.z))
+        {
+            continue;
+        }
+        bool clear = true;
+        const int others[2] = { avoid_a, avoid_b };
+        for (int other = 0; other < 2; ++other)
+        {
+            if (others[other] >= 0)
+            {
+                const Vector3 b = city->lamp_posts[others[other]].base;
+                const float dx = b.x - post->base.x;
+                const float dz = b.z - post->base.z;
+                clear = clear && dx * dx + dz * dz > 60.0f * 60.0f;
+            }
+        }
+        /* Nothing else solid between the start and the post. */
+        for (float t = 2.0f; t < 11.0f && clear; t += 1.0f)
+        {
+            clear = city_point_free(city, post->base.x + out.x * t, post->base.z + out.z * t, 1.2f) ||
+                    !city_on_land(post->base.x + out.x * t, post->base.z + out.z * t);
+        }
+        if (clear)
+        {
+            return lamp;
+        }
+    }
+    return -1;
+}
+
+/* The player drives a fresh car straight at a lamp post from `distance`
+ * out, holding `throttle` for `seconds`.  Returns the car; `top_speed`
+ * gets the fastest it went. */
+static entity_t *drive_at_lamp(game_t *const game, entity_t *const player, const int lamp,
+                               const float distance, const float throttle, const float seconds,
+                               float *const top_speed)
+{
+    if (player->state == HUMAN_STATE_IN_VEHICLE)
+    {
+        vehicle_exit(game, player);
+    }
+    const city_lamp_post_t *const post = &game->city.lamp_posts[lamp];
+    const Vector3 out = yaw_forward(post->yaw);
+    const Vector3 start = { post->base.x + out.x * distance, 0.0f,
+                            post->base.z + out.z * distance };
+    entity_t *const car = vehicle_spawn(game, VEHICLE_SPORTS, start, wrap_angle(post->yaw + PI),
+                                        CLITERAL(Color){ 200, 60, 40, 255 });
+    *top_speed = 0.0f;
+    if (car == NULL || !vehicle_enter(game, car, player, 0))
+    {
+        return NULL;
+    }
+    const int frames = (int)(seconds / FIXED_TIMESTEP);
+    for (int frame = 0; frame < frames; ++frame)
+    {
+        game->input.accelerate = throttle;
+        game_frame(game, FIXED_TIMESTEP);
+        *top_speed = fmaxf(*top_speed, fabsf(car->forward_speed));
+    }
+    game->input.accelerate = 0.0f;
+    return car;
+}
+
+/* Lamp posts: a fast car knocks one over and carries on, a slow one bumps
+ * off, a blast flattens one, and they come back once nobody is near. */
+static int verify_lamps(game_t *const game)
+{
+    game_new(game);
+    entity_t *const player = game_player(game);
+    if (player == NULL)
+    {
+        printf("  FAIL: no player\n");
+        return 1;
+    }
+    player->flags |= ENTITY_FLAG_GOD;
+    const Vector3 home = player->position;
+    const int fast = pick_test_lamp(game, home, -1, -1);
+    const int slow = pick_test_lamp(game, home, fast, -1);
+    const int blast = pick_test_lamp(game, home, fast, slow);
+    if (fast < 0 || slow < 0 || blast < 0)
+    {
+        printf("  FAIL: no lamp posts with a clear run-up (%d %d %d)\n", fast, slow, blast);
+        return 1;
+    }
+    int failures = 0;
+    const city_t *const city = &game->city;
+
+    /* Flat out from 20 m: down it goes, and the car keeps going. */
+    float fast_top = 0.0f;
+    const entity_t *const rammer = drive_at_lamp(game, player, fast, 20.0f, 1.0f, 2.5f, &fast_top);
+    const city_lamp_post_t *const fast_post = &city->lamp_posts[fast];
+    const Vector3 out = yaw_forward(fast_post->yaw);
+    const float past = rammer != NULL ? -((rammer->position.x - fast_post->base.x) * out.x +
+                                         (rammer->position.z - fast_post->base.z) * out.z)
+                                      : -1.0f;
+    if (!game->lamps.lamps[fast].down ||
+        (city->boxes[fast_post->box].flags & BOX_FLAG_SOLID) != 0u)
+    {
+        printf("  FAIL: a car at %.1f m/s did not knock lamp %d down\n", fast_top, fast);
+        ++failures;
+    }
+    else if (past < 0.0f)
+    {
+        /* Bounced off, the car's center would stop ~2.3 m short of the post;
+         * past it, the car went through.  (Whatever is behind the sidewalk
+         * may stop it after that.) */
+        printf("  FAIL: the car stopped at the lamp it knocked down (%.1f m past)\n", past);
+        ++failures;
+    }
+
+    /* A gentle push from just in front: it touches and the post stands. */
+    float slow_top = 0.0f;
+    const entity_t *const nudger = drive_at_lamp(game, player, slow, 3.4f, 0.25f, 1.5f, &slow_top);
+    const city_lamp_post_t *const slow_post = &city->lamp_posts[slow];
+    const float gap = nudger != NULL
+                          ? sqrtf((nudger->position.x - slow_post->base.x) *
+                                      (nudger->position.x - slow_post->base.x) +
+                                  (nudger->position.z - slow_post->base.z) *
+                                      (nudger->position.z - slow_post->base.z)) -
+                                vehicle_def(nudger->model)->size.z * 0.5f
+                          : 99.0f;
+    if (game->lamps.lamps[slow].down ||
+        (city->boxes[slow_post->box].flags & BOX_FLAG_SOLID) == 0u)
+    {
+        printf("  FAIL: a car at %.1f m/s knocked lamp %d down\n", slow_top, slow);
+        ++failures;
+    }
+    else if (gap > 0.4f || slow_top >= LAMP_BREAK_SPEED)
+    {
+        printf("  FAIL: the slow car never touched the post (gap %.2f m, %.1f m/s)\n", gap,
+               slow_top);
+        ++failures;
+    }
+
+    const Vector3 at = city->lamp_posts[blast].base;
+    combat_explosion(game, CLITERAL(Vector3){ at.x + 2.0f, at.y + 0.5f, at.z }, 6.0f, 0.0f,
+                     ENTITY_HANDLE_NONE);
+    if (!game->lamps.lamps[blast].down)
+    {
+        printf("  FAIL: an explosion 2 m away left lamp %d standing\n", blast);
+        ++failures;
+    }
+    run_seconds(game, 1.0f);
+    const int down = game->lamps.down_count;
+
+    /* Long enough, with the player far away: back up and solid. */
+    if (player->state == HUMAN_STATE_IN_VEHICLE)
+    {
+        vehicle_exit(game, player);
+    }
+    player->position = home;
+    player->prev_position = home;
+    lamps_update(game, LAMP_RESPAWN_SECONDS + 1.0f);
+    if (game->lamps.down_count != 0 || game->lamps.lamps[fast].down ||
+        (city->boxes[fast_post->box].flags & BOX_FLAG_SOLID) == 0u)
+    {
+        printf("  FAIL: %d lamps still down after the respawn time\n", game->lamps.down_count);
+        ++failures;
+    }
+    if (failures == 0)
+    {
+        printf("  lamps: ok (hit at %.1f m/s, through to %.1f m past the post; %.1f m/s push held; "
+               "%d down, "
+               "all back up later)\n",
+               fast_top, past, slow_top, down);
+    }
+    return failures;
+}
+
 static int verify_cover(game_t *const game)
 {
     game_new(game);
@@ -1030,6 +1214,8 @@ int devtools_run_verify(game_t *const game, const capture_state_t *const capture
         failures += verify_interiors(game);
         printf("== Drive-by ==\n");
         failures += verify_driveby(game);
+        printf("== Lamp posts ==\n");
+        failures += verify_lamps(game);
     }
     printf("== Missions ==\n");
     for (int index = 0; index < MISSION_COUNT; ++index)
@@ -1075,6 +1261,7 @@ typedef enum capture_phase_e
     CAPTURE_INTERIORS,
     CAPTURE_DUSK,
     CAPTURE_DRIVEBY,
+    CAPTURE_LAMPS,
     CAPTURE_DRIVING,
     CAPTURE_NIGHT,
     CAPTURE_POLICE,
@@ -1455,6 +1642,77 @@ bool devtools_capture_after_frame(game_t *const game, capture_state_t *const cap
             player->flags &= ~ENTITY_FLAG_GOD;
             player->flags |= ENTITY_FLAG_AUTOPILOT;
             heat_reset(game);
+            next_phase(capture);
+        }
+        break;
+    }
+    case CAPTURE_LAMPS:
+    {
+        /* Driving through a lamp post at night: mid-fall, then lying in
+         * the street with its light out. */
+        static int capture_lamp = -1;
+        static int fell_at = -1;
+        if (player == NULL)
+        {
+            next_phase(capture);
+            break;
+        }
+        if (frame == 0)
+        {
+            game->has_waypoint = false;
+            game->clock_hours = 21.0f;
+            player->flags &= ~ENTITY_FLAG_AUTOPILOT;
+            player->flags |= ENTITY_FLAG_GOD;
+            if (player->state == HUMAN_STATE_IN_VEHICLE)
+            {
+                vehicle_exit(game, player);
+            }
+            capture_lamp = pick_test_lamp(game, player->position, -1, -1);
+            fell_at = -1;
+            if (capture_lamp >= 0)
+            {
+                const city_lamp_post_t *const post = &game->city.lamp_posts[capture_lamp];
+                const Vector3 out = yaw_forward(post->yaw);
+                const Vector3 start = { post->base.x + out.x * 22.0f, 0.0f,
+                                        post->base.z + out.z * 22.0f };
+                place_player(game, start, wrap_angle(post->yaw + PI));
+                entity_t *const car =
+                    vehicle_spawn(game, VEHICLE_SPORTS, start, wrap_angle(post->yaw + PI),
+                                  CLITERAL(Color){ 200, 60, 40, 255 });
+                if (car == NULL || !vehicle_enter(game, car, player, 0))
+                {
+                    capture_lamp = -1;
+                }
+            }
+        }
+        if (capture_lamp < 0)
+        {
+            next_phase(capture);
+            break;
+        }
+        const city_lamp_post_t *const post = &game->city.lamp_posts[capture_lamp];
+        game->camera.yaw = wrap_angle(post->yaw + PI + 0.5f);
+        game->camera.pitch = -0.12f;
+        game->input.accelerate = fell_at < 0 ? 1.0f : 0.0f;
+        game->input.brake = fell_at < 0 ? 0.0f : 1.0f;
+        if (fell_at < 0 && game->lamps.lamps[capture_lamp].down)
+        {
+            fell_at = frame;
+        }
+        if (fell_at >= 0 && frame == fell_at + 14)
+        {
+            shoot(game, capture, "lamp_falling");
+        }
+        if ((fell_at >= 0 && frame == fell_at + 80) || frame > 400)
+        {
+            if (fell_at >= 0)
+            {
+                shoot(game, capture, "lamp_down");
+            }
+            game->input.accelerate = 0.0f;
+            game->input.brake = 0.0f;
+            player->flags &= ~ENTITY_FLAG_GOD;
+            player->flags |= ENTITY_FLAG_AUTOPILOT;
             next_phase(capture);
         }
         break;

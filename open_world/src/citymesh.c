@@ -605,6 +605,64 @@ static Vector3 offset(const Vector3 base, const float yaw, const float right, co
     return v3(base.x + right * c + forward * s, base.y + up, base.z - right * s + forward * c);
 }
 
+void citymesh_lamp_part(const int part, Vector3 *const size, Vector3 *const offset_out)
+{
+    const float h = LAMP_POST_HEIGHT;
+    switch (part)
+    {
+    case 0:
+        *size = v3(0.18f, h, 0.18f);
+        *offset_out = v3(0.0f, 0.0f, 0.0f);
+        break;
+    case 1:
+        *size = v3(0.12f, 0.12f, 1.1f);
+        *offset_out = v3(0.0f, h - 0.15f, 0.55f);
+        break;
+    default:
+        *size = v3(0.42f, 0.16f, 0.3f);
+        *offset_out = v3(0.0f, h - 0.32f, 1.1f);
+        break;
+    }
+}
+
+void citymesh_build_lamps(game_t *const game, const int chunk)
+{
+    render_state_t *const render = &game->render;
+    render_chunk_t *const target = &render->chunks[chunk];
+    if (target->has_lamps)
+    {
+        UnloadMesh(target->lamps);
+        target->has_lamps = false;
+    }
+    const Color post_color = { 70, 74, 80, 255 };
+    const Color bulb_color = { 255, 236, 196, 255 };
+    mesh_builder_t builder;
+    mb_init(&builder);
+    for (int lamp = 0; lamp < game->city.lamp_count; ++lamp)
+    {
+        const city_lamp_post_t *const post = &game->city.lamp_posts[lamp];
+        if (game->lamps.lamps[lamp].down || chunk_of(post->base.x, post->base.z) != chunk)
+        {
+            continue;
+        }
+        for (int part = 0; part < 3; ++part)
+        {
+            Vector3 size;
+            Vector3 at;
+            citymesh_lamp_part(part, &size, &at);
+            mb_box(&builder, offset(post->base, post->yaw, at.x, at.y, at.z), size, post->yaw,
+                   part == 2 ? MODE_GLOW : MODE_LIT, part == 2 ? bulb_color : post_color, true,
+                   part != 0);
+        }
+    }
+    if (builder.count > 0)
+    {
+        target->lamps = mb_upload(&builder);
+        target->has_lamps = true;
+    }
+    mb_free(&builder);
+}
+
 static void build_prop(const city_prop_t *const prop)
 {
     mesh_builder_t *const b = plain_at(prop->position.x, prop->position.z);
@@ -615,18 +673,7 @@ static void build_prop(const city_prop_t *const prop)
     switch (prop->type)
     {
     case PROP_LAMP:
-    {
-        mb_box(b, p, v3(0.18f, s.y, 0.18f), yaw, MODE_LIT, color, true, false);
-        mb_box(b, offset(p, yaw, 0.0f, s.y - 0.15f, 0.55f), v3(0.12f, 0.12f, 1.1f), yaw, MODE_LIT,
-               color, true, true);
-        mb_box(b, offset(p, yaw, 0.0f, s.y - 0.32f, 1.1f), v3(0.42f, 0.16f, 0.3f), yaw, MODE_GLOW,
-               CLITERAL(Color)
-               {
-                   255, 236, 196, 255
-               }
-               , true, true);
-        break;
-    }
+        break;   /* lamp posts are drawn from city->lamp_posts */
     case PROP_TREE:
     {
         mb_box(b, p, v3(0.32f, s.y * 0.5f, 0.32f), yaw, MODE_LIT,
@@ -952,6 +999,7 @@ void citymesh_build(game_t *const game)
             }
             mb_free(builder);
         }
+        citymesh_build_lamps(game, chunk);
     }
 
     /* The harbor: one big sheet past the fog. */
@@ -990,6 +1038,11 @@ void citymesh_free(render_state_t *const render)
                 UnloadMesh(render->chunks[chunk].meshes[material]);
                 render->chunks[chunk].has[material] = false;
             }
+        }
+        if (render->chunks[chunk].has_lamps)
+        {
+            UnloadMesh(render->chunks[chunk].lamps);
+            render->chunks[chunk].has_lamps = false;
         }
     }
     UnloadMesh(render->water);

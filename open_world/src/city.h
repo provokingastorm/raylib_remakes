@@ -158,6 +158,7 @@ spot_t;
 #define BOX_FLAG_COVER (1u << 2)      /* low: AI can crouch behind it        */
 #define BOX_FLAG_BUILDING (1u << 3)   /* a building (camera, minimap)        */
 #define BOX_FLAG_WATER_WALL (1u << 4) /* sea wall: keeps cars on the island  */
+#define BOX_FLAG_LAMP (1u << 5)       /* a lamp post: lamps.c knocks it over */
 
 /* ========================================================================== */
 /* Records                                                                    */
@@ -223,6 +224,15 @@ city_hideout_t;
 
 #define MAX_HIDEOUTS 9
 
+/* A street lamp post (lamps.c can knock it down). */
+typedef struct city_lamp_post_s
+{
+    Vector3 base; /* foot of the post, on the sidewalk         */
+    float yaw;    /* the way the arm reaches                   */
+    int box;      /* its collision box                         */
+}
+city_lamp_post_t;
+
 /* A door on the island and the room it leads to (interior.c). */
 typedef struct city_interior_s
 {
@@ -249,6 +259,7 @@ typedef struct city_s
     city_prop_t props[MAX_CITY_PROPS];
     int prop_count;
     Vector3 lamps[MAX_CITY_LAMPS]; /* bulb positions       */
+    city_lamp_post_t lamp_posts[MAX_CITY_LAMPS];
     int lamp_count;
     city_marker_t markers[MAX_CITY_MARKERS];
     int marker_count;

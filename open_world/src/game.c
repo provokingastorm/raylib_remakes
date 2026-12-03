@@ -19,6 +19,7 @@
 #include "heat.h"
 #include "human.h"
 #include "interior.h"
+#include "lamps.h"
 #include "level_data.h"
 #include "mission.h"
 #include "nav.h"
@@ -492,6 +493,7 @@ static void update_contacts(game_t *const game)
 /* Fresh world around the player at the safehouse. */
 static void start_world(game_t *const game)
 {
+    lamps_reset(game);
     entity_clear_all(game);
     memset(game->traffic.parking_used, 0, sizeof(game->traffic.parking_used));
     memset(game->traffic.parking_cooldown, 0, sizeof(game->traffic.parking_cooldown));
@@ -549,6 +551,7 @@ void game_continue(game_t *const game)
 
 void game_return_to_title(game_t *const game)
 {
+    lamps_reset(game);
     if (game->net.role == NET_ROLE_HOST)
     {
         netgame_stop(game, NULL);
@@ -738,6 +741,7 @@ void game_step_world(game_t *const game, const float dt)
     human_update_all(game, dt);
     world_update(game, dt);
     particles_update(game, dt);
+    lamps_update(game, dt);
     heat_update(game, dt);
     turf_update(game, dt);
     mission_update(game, dt);

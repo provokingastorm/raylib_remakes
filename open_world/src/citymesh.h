@@ -26,6 +26,13 @@
 
 void citymesh_make_textures(render_state_t *render);
 void citymesh_build(game_t *game);
+
+/* (Re)builds one chunk's mesh of standing lamp posts (lamps.c). */
+void citymesh_build_lamps(game_t *game, int chunk);
+
+/* A lamp post's parts, for drawing one that is falling: post, arm, bulb.
+ * Sizes and offsets from the post's foot before its yaw. */
+void citymesh_lamp_part(int part, Vector3 *size, Vector3 *offset);
 void citymesh_free(render_state_t *render);
 
 #endif /* CITYMESH_H */
