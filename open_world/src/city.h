@@ -158,7 +158,7 @@ spot_t;
 #define BOX_FLAG_COVER (1u << 2)      /* low: AI can crouch behind it        */
 #define BOX_FLAG_BUILDING (1u << 3)   /* a building (camera, minimap)        */
 #define BOX_FLAG_WATER_WALL (1u << 4) /* sea wall: keeps cars on the island  */
-#define BOX_FLAG_LAMP (1u << 5)       /* a lamp post: lamps.c knocks it over */
+#define BOX_FLAG_BREAKABLE (1u << 5)  /* lamp post or tree: breakables.c     */
 
 /* ========================================================================== */
 /* Records                                                                    */
@@ -224,14 +224,25 @@ city_hideout_t;
 
 #define MAX_HIDEOUTS 9
 
-/* A street lamp post (lamps.c can knock it down). */
-typedef struct city_lamp_post_s
+/* Street furniture a car can knock over (breakables.c). */
+typedef enum breakable_kind_e
 {
-    Vector3 base; /* foot of the post, on the sidewalk         */
-    float yaw;    /* the way the arm reaches                   */
+    BREAKABLE_LAMP = 0,
+    BREAKABLE_TREE,
+    BREAKABLE_KIND_COUNT
+}
+breakable_kind_t;
+
+typedef struct city_breakable_s
+{
+    breakable_kind_t kind;
+    Vector3 base; /* foot, on the ground                       */
+    float yaw;    /* a lamp's arm; a tree's turn               */
+    Vector3 size; /* a tree's crown width (x) and height (y)   */
+    Color color;  /* a tree's leaves                           */
     int box;      /* its collision box                         */
 }
-city_lamp_post_t;
+city_breakable_t;
 
 /* A door on the island and the room it leads to (interior.c). */
 typedef struct city_interior_s
@@ -259,8 +270,10 @@ typedef struct city_s
     city_prop_t props[MAX_CITY_PROPS];
     int prop_count;
     Vector3 lamps[MAX_CITY_LAMPS]; /* bulb positions       */
-    city_lamp_post_t lamp_posts[MAX_CITY_LAMPS];
+    int lamp_breakable[MAX_CITY_LAMPS]; /* each lamp's post   */
     int lamp_count;
+    city_breakable_t breakables[MAX_CITY_BREAKABLES];
+    int breakable_count;
     city_marker_t markers[MAX_CITY_MARKERS];
     int marker_count;
 

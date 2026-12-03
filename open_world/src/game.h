@@ -54,7 +54,7 @@
 #include "heat.h"
 #include "hud.h"
 #include "input.h"
-#include "lamps.h"
+#include "breakables.h"
 #include "mission.h"
 #include "nav.h"
 #include "netgame.h"
@@ -135,7 +135,7 @@ struct game_s
     traffic_state_t traffic;
     heat_state_t heat;
     turf_state_t turf;
-    lamps_state_t lamps;
+    breakables_state_t breakables;
     mission_state_t mission;
     hud_state_t hud;
     input_state_t input;

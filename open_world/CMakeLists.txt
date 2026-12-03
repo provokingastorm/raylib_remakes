@@ -65,7 +65,7 @@ set(PORT_CALDER_GAME_SOURCES
     src/crowd.c
     src/heat.c
     src/interior.c
-    src/lamps.c
+    src/breakables.c
     src/turf.c
     src/mission.c
     src/missions.c

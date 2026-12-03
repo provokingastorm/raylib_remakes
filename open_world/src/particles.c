@@ -331,6 +331,32 @@ void particles_glass(game_t *const game, const Vector3 point, const int count)
     }
 }
 
+void particles_leaves(game_t *const game, const Vector3 point, const Color color, const int count)
+{
+    record(game, NET_EVENT_LEAVES, point, CLITERAL(Vector3){ 0.0f, 0.0f, 0.0f }, color, count,
+           0.0f, NULL);
+    for (int index = 0; index < count; ++index)
+    {
+        const Vector3 dir = random_direction();
+        const Vector3 at = { point.x + dir.x * 1.2f, point.y + dir.y * 0.8f, point.z + dir.z * 1.2f };
+        const float tint = pl_random_float_range(0.8f, 1.15f);
+        const Color leaf = { (unsigned char)fminf(255.0f, (float)color.r * tint),
+                             (unsigned char)fminf(255.0f, (float)color.g * tint),
+                             (unsigned char)fminf(255.0f, (float)color.b * tint), 235 };
+        entity_t *const bit = particle_spawn(
+            game, PARTICLE_GLASS, at,
+            CLITERAL(Vector3){ dir.x * 2.0f, fabsf(dir.y) * 1.5f + 0.5f, dir.z * 2.0f }, leaf,
+            pl_random_float_range(0.08f, 0.14f), pl_random_float_range(2.0f, 3.2f));
+        if (bit != NULL)
+        {
+            bit->gravity = 2.5f;   /* leaves drift */
+            bit->drag = 1.2f;
+            bit->spin = pl_random_float_range(-6.0f, 6.0f);
+            bit->flags |= ENTITY_FLAG_GRAVITY;
+        }
+    }
+}
+
 entity_t *particles_smoke(game_t *const game, const Vector3 position, const float darkness,
                           const float size)
 {

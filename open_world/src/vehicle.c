@@ -14,7 +14,7 @@
 
 #include "audio.h"
 #include "combat.h"
-#include "lamps.h"
+#include "breakables.h"
 #include "game.h"
 #include "human.h"
 #include "particles.h"
@@ -967,10 +967,14 @@ static void collide_city(game_t *const game, entity_t *const car)
             {
                 continue;
             }
-            /* A lamp post gives way to anything faster than walking pace:
-             * it falls and the car ploughs on, a little slower. */
-            if ((box->flags & BOX_FLAG_LAMP) != 0u)
+            /* A lamp post or tree gives way to a car going fast enough: it
+             * falls and the car ploughs on, slower. */
+            const int breakable =
+                (box->flags & BOX_FLAG_BREAKABLE) != 0u ? breakables_from_box(game, boxes[index]) : -1;
+            if (breakable >= 0)
             {
+                const breakable_kind_def_t *const kind =
+                    breakable_kind_def(game->city.breakables[breakable].kind);
                 const float speed = sqrtf(car->velocity.x * car->velocity.x +
                                           car->velocity.z * car->velocity.z);
                 const obb_t self = vehicle_obb(car);
@@ -986,12 +990,12 @@ static void collide_city(game_t *const game, entity_t *const car)
                 float nx;
                 float nz;
                 float depth;
-                if (speed > LAMP_BREAK_SPEED && obb_overlap(&self, &post, &nx, &nz, &depth) &&
-                    lamps_knock_down(game, lamps_from_box(game, boxes[index]), car->velocity))
+                if (speed > kind->break_speed && obb_overlap(&self, &post, &nx, &nz, &depth) &&
+                    breakables_knock_down(game, breakable, car->velocity))
                 {
-                    car->velocity.x *= 0.85f;
-                    car->velocity.z *= 0.85f;
-                    car->forward_speed *= 0.85f;
+                    car->velocity.x *= kind->keep_speed;
+                    car->velocity.z *= kind->keep_speed;
+                    car->forward_speed *= kind->keep_speed;
                     if (vehicle_driver(game, car) != NULL &&
                         (vehicle_driver(game, car)->flags & ENTITY_FLAG_PLAYER) != 0u)
                     {

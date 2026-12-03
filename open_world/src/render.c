@@ -19,7 +19,7 @@
 #include "game.h"
 #include "hud.h"
 #include "interior.h"
-#include "lamps.h"
+#include "breakables.h"
 #include "human.h"
 #include "meshbuild.h"
 #include "mission.h"
@@ -534,37 +534,38 @@ static bool sphere_visible(const game_t *const game, const Vector3 center, const
 
 static bool near_camera(const game_t *game, Vector3 point, float limit);
 
-/* A post that is falling or lying in the street, tipped about its foot. */
-static void draw_fallen_lamp(game_t *const game, const int lamp)
+/* A lamp post or tree that is falling or lying in the street, tipped about
+ * its foot. */
+static void draw_fallen(game_t *const game, const int index)
 {
-    const city_lamp_post_t *const post = &game->city.lamp_posts[lamp];
-    const lamp_state_t *const state = &game->lamps.lamps[lamp];
-    const float angle = lamps_fall_amount(state) * 1.48f;   /* lies just off the ground */
+    const city_breakable_t *const item = &game->city.breakables[index];
+    const breakable_state_t *const state = &game->breakables.items[index];
+    const float angle =
+        breakables_fall_amount(game, index) * breakable_kind_def(item->kind)->lie_angle;
     const Vector3 axis = { cosf(state->fall_yaw), 0.0f, -sinf(state->fall_yaw) };
     const Matrix tip = MatrixRotate(axis, angle);
-    const Matrix spin = MatrixRotateY(post->yaw);
-    const Matrix place = MatrixTranslate(post->base.x, post->base.y, post->base.z);
-    for (int part = 0; part < 3; ++part)
+    const Matrix spin = MatrixRotateY(item->yaw);
+    const Matrix place = MatrixTranslate(item->base.x, item->base.y, item->base.z);
+    breakable_part_t parts[4];
+    const int count = citymesh_breakable_parts(item, parts);
+    for (int part = 0; part < count; ++part)
     {
-        Vector3 size;
-        Vector3 offset;
-        citymesh_lamp_part(part, &size, &offset);
-        Matrix m = MatrixScale(size.x, size.y, size.z);
-        m = MatrixMultiply(m, MatrixTranslate(offset.x, offset.y, offset.z));
+        const breakable_part_t *const p = &parts[part];
+        Matrix m = MatrixScale(p->size.x, p->size.y, p->size.z);
+        m = MatrixMultiply(m, MatrixTranslate(p->offset.x, p->offset.y, p->offset.z));
         m = MatrixMultiply(m, spin);
         m = MatrixMultiply(m, tip);
         m = MatrixMultiply(m, place);
-        /* The bulb is dead once it hits the ground. */
-        render_draw_mesh(game, game->render.unit_cube, m,
-                         part == 2 ? CLITERAL(Color){ 90, 88, 84, 255 }
-                                   : CLITERAL(Color){ 70, 74, 80, 255 });
+        /* A lamp's bulb is dead once it hits the ground. */
+        render_draw_mesh(game, p->cylinder ? game->render.unit_cylinder : game->render.unit_cube, m,
+                         p->glow ? CLITERAL(Color){ 90, 88, 84, 255 } : p->color);
     }
 }
 
-/* Rebuilds the lamp meshes of chunks where a post fell or came back. */
-static void refresh_lamp_chunks(game_t *const game)
+/* Rebuilds the meshes of chunks where something fell or came back. */
+static void refresh_breakable_chunks(game_t *const game)
 {
-    const unsigned long long dirty = game->lamps.dirty_chunks;
+    const unsigned long long dirty = game->breakables.dirty_chunks;
     if (dirty == 0ull)
     {
         return;
@@ -573,10 +574,10 @@ static void refresh_lamp_chunks(game_t *const game)
     {
         if ((dirty & (1ull << chunk)) != 0ull)
         {
-            citymesh_build_lamps(game, chunk);
+            citymesh_build_breakables(game, chunk);
         }
     }
-    game->lamps.dirty_chunks = 0ull;
+    game->breakables.dirty_chunks = 0ull;
 }
 
 static void draw_city(game_t *const game)
@@ -600,19 +601,19 @@ static void draw_city(game_t *const game)
                 DrawMesh(chunk->meshes[material], drawn, MatrixIdentity());
             }
         }
-        if (chunk->has_lamps)
+        if (chunk->has_breakables)
         {
             Material drawn = render->materials[RENDER_MATERIAL_PLAIN];
             drawn.maps[MATERIAL_MAP_DIFFUSE].color = WHITE;
-            DrawMesh(chunk->lamps, drawn, MatrixIdentity());
+            DrawMesh(chunk->breakables, drawn, MatrixIdentity());
         }
     }
-    for (int lamp = 0; lamp < game->city.lamp_count; ++lamp)
+    for (int index = 0; index < game->city.breakable_count; ++index)
     {
-        if (game->lamps.lamps[lamp].down &&
-            near_camera(game, game->city.lamp_posts[lamp].base, LAMP_LIGHT_DISTANCE * 1.5f))
+        if (game->breakables.items[index].down &&
+            near_camera(game, game->city.breakables[index].base, LAMP_LIGHT_DISTANCE * 1.5f))
         {
-            draw_fallen_lamp(game, lamp);
+            draw_fallen(game, index);
         }
     }
     Material water = render->materials[RENDER_MATERIAL_PLAIN];
@@ -759,7 +760,7 @@ static void draw_night_lights(game_t *const game)
     for (int index = 0; index < game->city.lamp_count; ++index)
     {
         const Vector3 lamp = game->city.lamps[index];
-        const float on = game->lamps.lamps[index].down ? 0.0f : lamp_on(render, index);
+        const float on = breakables_lamp_down(game, index) ? 0.0f : lamp_on(render, index);
         if (on <= 0.0f || !near_camera(game, lamp, LAMP_LIGHT_DISTANCE))
         {
             continue;
@@ -833,7 +834,7 @@ static void draw_night_lights(game_t *const game)
     for (int index = 0; index < game->city.lamp_count; ++index)
     {
         const Vector3 lamp = game->city.lamps[index];
-        const float on = game->lamps.lamps[index].down ? 0.0f : lamp_on(render, index);
+        const float on = breakables_lamp_down(game, index) ? 0.0f : lamp_on(render, index);
         if (on <= 0.0f || !near_camera(game, lamp, LAMP_LIGHT_DISTANCE * 1.5f))
         {
             continue;
@@ -1155,7 +1156,7 @@ static void draw_debug(game_t *const game)
 
 void render_frame(game_t *const game)
 {
-    refresh_lamp_chunks(game);
+    refresh_breakable_chunks(game);
     BeginDrawing();
     ClearBackground(BLACK);
     compute_lighting(game);

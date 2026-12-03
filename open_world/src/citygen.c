@@ -494,32 +494,49 @@ static void tree(city_t *const city, const float x, const float z, const float s
                            (unsigned char)city_randi(city, 50, 70), 255
                            }
                            ;
-    city_add_prop(city, PROP_TREE, v3(x, GROUND, z), v3(3.2f * scale, 6.5f * scale, 3.2f * scale),
-                  city_randf(city, 0.0f, 6.28f), leaves);
-    city_add_box(city, v3(x - 0.25f, GROUND, z - 0.25f), v3(x + 0.25f, GROUND + 3.0f, z + 0.25f),
-                 BOX_FLAG_SOLID | BOX_FLAG_SHOTS);
+    const float yaw = city_randf(city, 0.0f, 6.28f);
+    if (city->breakable_count >= MAX_CITY_BREAKABLES)
+    {
+        return;
+    }
+    /* Drawn and knocked over by breakables.c / render.c, not as a prop. */
+    city_breakable_t *const item = &city->breakables[city->breakable_count++];
+    item->kind = BREAKABLE_TREE;
+    item->base = v3(x, GROUND, z);
+    item->yaw = yaw;
+    item->size = v3(3.2f * scale, 6.5f * scale, 3.2f * scale);
+    item->color = leaves;
+    item->box = city_add_box(city, v3(x - 0.25f, GROUND, z - 0.25f),
+                             v3(x + 0.25f, GROUND + 3.0f, z + 0.25f),
+                             BOX_FLAG_SOLID | BOX_FLAG_SHOTS | BOX_FLAG_BREAKABLE);
 }
 
-/* A street lamp.  Posts are drawn and knocked over by lamps.c / render.c
- * from lamp_posts, not as props. */
+/* A street lamp.  Posts are drawn and knocked over by breakables.c /
+ * render.c, not as props. */
 static void lamp(city_t *const city, const float x, const float z, const float yaw)
 {
-    if (city->lamp_count >= MAX_CITY_LAMPS)
+    if (city->lamp_count >= MAX_CITY_LAMPS || city->breakable_count >= MAX_CITY_BREAKABLES)
     {
         return;
     }
     const int box = city_add_box(city, v3(x - 0.14f, GROUND, z - 0.14f),
                                  v3(x + 0.14f, GROUND + LAMP_POST_HEIGHT, z + 0.14f),
-                                 BOX_FLAG_SOLID | BOX_FLAG_LAMP);
+                                 BOX_FLAG_SOLID | BOX_FLAG_BREAKABLE);
     const Vector3 arm =
     {
         sinf(yaw) * 1.1f, 0.0f, cosf(yaw) * 1.1f
     }
     ;
     city->lamps[city->lamp_count] = v3(x + arm.x, GROUND + 5.45f, z + arm.z);
-    city->lamp_posts[city->lamp_count].base = v3(x, GROUND, z);
-    city->lamp_posts[city->lamp_count].yaw = yaw;
-    city->lamp_posts[city->lamp_count].box = box;
+    city_breakable_t *const item = &city->breakables[city->breakable_count];
+    item->kind = BREAKABLE_LAMP;
+    item->base = v3(x, GROUND, z);
+    item->yaw = yaw;
+    item->size = v3(0.25f, LAMP_POST_HEIGHT, 0.25f);
+    item->color = CLITERAL(Color){ 70, 74, 80, 255 };
+    item->box = box;
+    city->lamp_breakable[city->lamp_count] = city->breakable_count;
+    city->breakable_count += 1;
     city->lamp_count += 1;
 }
 

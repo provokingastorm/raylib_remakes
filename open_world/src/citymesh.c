@@ -605,60 +605,70 @@ static Vector3 offset(const Vector3 base, const float yaw, const float right, co
     return v3(base.x + right * c + forward * s, base.y + up, base.z - right * s + forward * c);
 }
 
-void citymesh_lamp_part(const int part, Vector3 *const size, Vector3 *const offset_out)
+int citymesh_breakable_parts(const city_breakable_t *const item, breakable_part_t *const parts)
 {
-    const float h = LAMP_POST_HEIGHT;
-    switch (part)
+    memset(parts, 0, sizeof(breakable_part_t) * 4);
+    const Vector3 s = item->size;
+    if (item->kind == BREAKABLE_LAMP)
     {
-    case 0:
-        *size = v3(0.18f, h, 0.18f);
-        *offset_out = v3(0.0f, 0.0f, 0.0f);
-        break;
-    case 1:
-        *size = v3(0.12f, 0.12f, 1.1f);
-        *offset_out = v3(0.0f, h - 0.15f, 0.55f);
-        break;
-    default:
-        *size = v3(0.42f, 0.16f, 0.3f);
-        *offset_out = v3(0.0f, h - 0.32f, 1.1f);
-        break;
+        const Color post = item->color;
+        parts[0] = (breakable_part_t){ false, v3(0.18f, s.y, 0.18f), v3(0.0f, 0.0f, 0.0f), post,
+                                       false };
+        parts[1] = (breakable_part_t){ false, v3(0.12f, 0.12f, 1.1f), v3(0.0f, s.y - 0.15f, 0.55f),
+                                       post, false };
+        parts[2] = (breakable_part_t){ false, v3(0.42f, 0.16f, 0.3f), v3(0.0f, s.y - 0.32f, 1.1f),
+                                       CLITERAL(Color){ 255, 236, 196, 255 }, true };
+        return 3;
     }
+    parts[0] = (breakable_part_t){ false, v3(0.32f, s.y * 0.5f, 0.32f), v3(0.0f, 0.0f, 0.0f),
+                                   CLITERAL(Color){ 92, 66, 46, 255 }, false };
+    parts[1] = (breakable_part_t){ true, v3(s.x, s.y * 0.42f, s.x), v3(0.0f, s.y * 0.32f, 0.0f),
+                                   item->color, false };
+    parts[2] = (breakable_part_t){ true, v3(s.x * 0.66f, s.y * 0.24f, s.x * 0.66f),
+                                   v3(0.0f, s.y * 0.72f, 0.0f), shade(item->color, 1.12f), false };
+    return 3;
 }
 
-void citymesh_build_lamps(game_t *const game, const int chunk)
+void citymesh_build_breakables(game_t *const game, const int chunk)
 {
     render_state_t *const render = &game->render;
     render_chunk_t *const target = &render->chunks[chunk];
-    if (target->has_lamps)
+    if (target->has_breakables)
     {
-        UnloadMesh(target->lamps);
-        target->has_lamps = false;
+        UnloadMesh(target->breakables);
+        target->has_breakables = false;
     }
-    const Color post_color = { 70, 74, 80, 255 };
-    const Color bulb_color = { 255, 236, 196, 255 };
     mesh_builder_t builder;
     mb_init(&builder);
-    for (int lamp = 0; lamp < game->city.lamp_count; ++lamp)
+    for (int index = 0; index < game->city.breakable_count; ++index)
     {
-        const city_lamp_post_t *const post = &game->city.lamp_posts[lamp];
-        if (game->lamps.lamps[lamp].down || chunk_of(post->base.x, post->base.z) != chunk)
+        const city_breakable_t *const item = &game->city.breakables[index];
+        if (game->breakables.items[index].down || chunk_of(item->base.x, item->base.z) != chunk)
         {
             continue;
         }
-        for (int part = 0; part < 3; ++part)
+        breakable_part_t parts[4];
+        const int count = citymesh_breakable_parts(item, parts);
+        for (int part = 0; part < count; ++part)
         {
-            Vector3 size;
-            Vector3 at;
-            citymesh_lamp_part(part, &size, &at);
-            mb_box(&builder, offset(post->base, post->yaw, at.x, at.y, at.z), size, post->yaw,
-                   part == 2 ? MODE_GLOW : MODE_LIT, part == 2 ? bulb_color : post_color, true,
-                   part != 0);
+            const breakable_part_t *const p = &parts[part];
+            const Vector3 at = offset(item->base, item->yaw, p->offset.x, p->offset.y, p->offset.z);
+            if (p->cylinder)
+            {
+                mb_cylinder(&builder, at, p->size.x * 0.5f, p->size.y, part == 1 ? 7 : 6, MODE_LIT,
+                            p->color, true);
+            }
+            else
+            {
+                mb_box(&builder, at, p->size, item->yaw, p->glow ? MODE_GLOW : MODE_LIT, p->color,
+                       true, part != 0);
+            }
         }
     }
     if (builder.count > 0)
     {
-        target->lamps = mb_upload(&builder);
-        target->has_lamps = true;
+        target->breakables = mb_upload(&builder);
+        target->has_breakables = true;
     }
     mb_free(&builder);
 }
@@ -673,7 +683,7 @@ static void build_prop(const city_prop_t *const prop)
     switch (prop->type)
     {
     case PROP_LAMP:
-        break;   /* lamp posts are drawn from city->lamp_posts */
+        break;   /* lamp posts and trees are drawn from city->breakables */
     case PROP_TREE:
     {
         mb_box(b, p, v3(0.32f, s.y * 0.5f, 0.32f), yaw, MODE_LIT,
@@ -999,7 +1009,7 @@ void citymesh_build(game_t *const game)
             }
             mb_free(builder);
         }
-        citymesh_build_lamps(game, chunk);
+        citymesh_build_breakables(game, chunk);
     }
 
     /* The harbor: one big sheet past the fog. */
@@ -1039,10 +1049,10 @@ void citymesh_free(render_state_t *const render)
                 render->chunks[chunk].has[material] = false;
             }
         }
-        if (render->chunks[chunk].has_lamps)
+        if (render->chunks[chunk].has_breakables)
         {
-            UnloadMesh(render->chunks[chunk].lamps);
-            render->chunks[chunk].has_lamps = false;
+            UnloadMesh(render->chunks[chunk].breakables);
+            render->chunks[chunk].has_breakables = false;
         }
     }
     UnloadMesh(render->water);

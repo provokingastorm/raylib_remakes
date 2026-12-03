@@ -94,10 +94,12 @@ door is, and E at the door on your way out puts you back on the sidewalk.
   they are enforcers. They hear gunfire and call their friends.
 - Cars can be shot, crashed and set on fire. A burning car explodes after a
   few seconds, so get out.
-- Street lamps give way. Hit a lamp post faster than walking pace and it
-  topples over, sparking, while the car carries on a little slower.
-  Explosions flatten posts too. A fallen lamp's light is out. Posts are put
-  back a few minutes later, once nobody is around to see it.
+- Street lamps and trees give way. Hit a lamp post faster than walking
+  pace and it topples over, sparking, while the car carries on a little
+  slower; a fallen lamp's light is out. Trees are sturdier: a gentle bump
+  stops the car, but hit one at a run (7 m/s or more) and it snaps,
+  shedding leaves, and costs the car more speed. Explosions flatten both.
+  They are put back a few minutes later, once nobody is around to see it.
 - Health slowly recovers to half after a quiet spell. Dying costs a
   hospital bill (10% of your cash, up to $1,500).
 
@@ -228,9 +230,11 @@ up, and shoot anything hostile.
    **Drive-by**, in the same part: from a parked car, fire alone does
    nothing, leaning out with a rifle swaps to the SMG, the shots hit a
    target on the street, and the shooter's own car takes no damage.
-   **Lamp posts**, in the same part: a car driven into a post at speed
-   knocks it down and goes through, a slow push leaves it standing, an
-   explosion flattens one, and they all stand again after the respawn time.
+   **Lamp posts and trees**, in the same part: a car driven into a post or
+   a tree at speed knocks it down and goes through, a slow push leaves a
+   post standing, a hit between the two break speeds fells a lamp but not
+   a tree, an explosion flattens a tree, and they all stand again after
+   the respawn time.
 3. **Missions.** An autopilot in god mode plays each story mission from its
    contact to MISSION PASSED. It walks, steals cars, drives with the
    traffic AI, chases vans and shoots.
@@ -240,7 +244,8 @@ The exit code is nonzero if anything fails. `--capture` plays a scripted
 session at a fixed 1/60 s step and saves PNGs and a state log. It covers
 the title, streets by day and night, aiming, a firefight, cover, each
 building door and the room behind it, one street from late afternoon to
-night (`dusk_*`), shooting from a car, a lamp post knocked over at night,
+night (`dusk_*`), shooting from a car, a lamp post knocked over at night
+and a tree at dusk,
 driving, a police
 response, an explosion, the map, the shop, dialogue and death. Neither tool
 reads or writes your save.
@@ -267,7 +272,7 @@ One file per system; `src/main.c` has the full map.
 | `crowd.c`          | Pedestrians, gang and police foot patrols                  |
 | `heat.c`           | Police heat, dispatch and evasion                          |
 | `interior.c`       | Building doors, the rooms behind them, the teleport        |
-| `lamps.c`          | Breakable street lamps: knocked down, lights out, respawn  |
+| `breakables.c`     | Lamp posts and trees that give way: fall, lights out, respawn |
 | `turf.c`           | Gang hideouts                                              |
 | `mission.c`        | Mission runner                                             |
 | `missions.c`       | The seven missions, as data                                |

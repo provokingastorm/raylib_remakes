@@ -50,8 +50,8 @@ typedef struct render_chunk_s
 {
     Mesh meshes[RENDER_MATERIAL_COUNT];
     bool has[RENDER_MATERIAL_COUNT];
-    Mesh lamps; /* standing lamp posts, rebuilt when one falls */
-    bool has_lamps;
+    Mesh breakables; /* standing lamps and trees, rebuilt when one falls */
+    bool has_breakables;
     Vector3 center;
     float radius;
 }

@@ -22,17 +22,29 @@
 #ifndef CITYMESH_H
 #define CITYMESH_H
 
+#include "city.h"
 #include "render.h"
 
 void citymesh_make_textures(render_state_t *render);
 void citymesh_build(game_t *game);
 
-/* (Re)builds one chunk's mesh of standing lamp posts (lamps.c). */
-void citymesh_build_lamps(game_t *game, int chunk);
+/* (Re)builds one chunk's mesh of standing lamp posts and trees. */
+void citymesh_build_breakables(game_t *game, int chunk);
 
-/* A lamp post's parts, for drawing one that is falling: post, arm, bulb.
- * Sizes and offsets from the post's foot before its yaw. */
-void citymesh_lamp_part(int part, Vector3 *size, Vector3 *offset);
+/* One box or upright cylinder of a breakable, from its foot before its
+ * yaw (a cylinder's size is diameter, height, diameter). */
+typedef struct breakable_part_s
+{
+    bool cylinder;
+    Vector3 size;
+    Vector3 offset;
+    Color color;
+    bool glow; /* a lamp's bulb: dark once it is down */
+}
+breakable_part_t;
+
+/* The parts of `item`; returns how many (at most 4). */
+int citymesh_breakable_parts(const city_breakable_t *item, breakable_part_t *parts);
 void citymesh_free(render_state_t *render);
 
 #endif /* CITYMESH_H */

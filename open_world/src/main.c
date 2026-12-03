@@ -25,7 +25,7 @@
  *   crowd.c       pedestrians, foot patrols, spawn helpers
  *   heat.c        police attention
  *   interior.c    building doors and the rooms behind them
- *   lamps.c       breakable street lamps
+ *   breakables.c  lamp posts and trees that cars can knock down
  *   turf.c        gang hideouts
  *   mission.c     the mission runner
  *   missions.c    the story, as data

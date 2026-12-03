@@ -76,6 +76,7 @@ typedef enum net_event_kind_e
     NET_EVENT_IMPACT,     /* a: point, b: normal, count: flesh              */
     NET_EVENT_SPARKS,     /* a: point, b: normal, count                     */
     NET_EVENT_GLASS,      /* a: point, count                                */
+    NET_EVENT_LEAVES,     /* a: point, color, count                         */
     NET_EVENT_EXPLOSION,  /* a: position, value: radius                     */
     NET_EVENT_TEXT,       /* a: position, text, color                       */
     NET_EVENT_RING,       /* a: position, color, value: size                */

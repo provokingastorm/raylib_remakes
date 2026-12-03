@@ -28,6 +28,8 @@ void particles_shell(game_t *game, Vector3 position, Vector3 side);
 void particles_impact(game_t *game, Vector3 point, Vector3 normal, bool flesh);
 void particles_sparks(game_t *game, Vector3 point, Vector3 normal, int count);
 void particles_glass(game_t *game, Vector3 point, int count);
+/* A burst of leaves drifting down (a felled tree). */
+void particles_leaves(game_t *game, Vector3 point, Color color, int count);
 entity_t *particles_smoke(game_t *game, Vector3 position, float darkness, float size);
 void particles_fire(game_t *game, Vector3 position, float size);
 void particles_explosion(game_t *game, Vector3 position, float radius);

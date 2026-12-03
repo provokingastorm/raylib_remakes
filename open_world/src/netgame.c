@@ -33,7 +33,7 @@
 #include "world.h"
 
 #define NET_MAGIC 0x50434F32u /* "PCO2" */
-#define NET_PROTOCOL 3u   /* 3: down lamp posts */
+#define NET_PROTOCOL 4u   /* 4: fallen lamp posts and trees */
 #define CONNECT_SECONDS 10.0f
 #define HELLO_INTERVAL 0.5f
 #define SEND_INTERVAL (1.0f / 61.0f)
@@ -687,15 +687,15 @@ static void write_state(snapshot_t *const snap, pl_writer_t *const w)
         pl_write_f32(w, player->armor);
     }
 
-    /* Knocked down lamp posts (lamps.c keeps at most LAMP_MAX_DOWN). */
-    pl_write_u8(w, (unsigned int)game->lamps.down_count);
+    /* Knocked down lamp posts and trees (at most BREAKABLE_MAX_DOWN). */
+    pl_write_u8(w, (unsigned int)game->breakables.down_count);
     int listed = 0;
-    for (int lamp = 0; lamp < game->city.lamp_count && listed < LAMP_MAX_DOWN; ++lamp)
+    for (int index = 0; index < game->city.breakable_count && listed < BREAKABLE_MAX_DOWN; ++index)
     {
-        if (game->lamps.lamps[lamp].down)
+        if (game->breakables.items[index].down)
         {
-            pl_write_u16(w, (unsigned int)lamp);
-            pl_write_angle(w, game->lamps.lamps[lamp].fall_yaw);
+            pl_write_u16(w, (unsigned int)index);
+            pl_write_angle(w, game->breakables.items[index].fall_yaw);
             ++listed;
         }
     }
@@ -1109,18 +1109,18 @@ static void read_state(game_t *const game, pl_reader_t *const r, const bool newe
         spread = pl_read_f32(r);
         armor = pl_read_f32(r);
     }
-    unsigned short down_lamps[LAMP_MAX_DOWN];
-    float down_yaws[LAMP_MAX_DOWN];
+    unsigned short down_items[BREAKABLE_MAX_DOWN];
+    float down_yaws[BREAKABLE_MAX_DOWN];
     int down_count = (int)pl_read_u8(r);
-    down_count = down_count > LAMP_MAX_DOWN ? LAMP_MAX_DOWN : down_count;
+    down_count = down_count > BREAKABLE_MAX_DOWN ? BREAKABLE_MAX_DOWN : down_count;
     for (int index = 0; index < down_count; ++index)
     {
-        down_lamps[index] = (unsigned short)pl_read_u16(r);
+        down_items[index] = (unsigned short)pl_read_u16(r);
         down_yaws[index] = pl_read_angle(r);
     }
     if (!r->overflow && newest)
     {
-        lamps_apply_down_list(game, down_lamps, down_yaws, down_count);
+        breakables_apply_down_list(game, down_items, down_yaws, down_count);
     }
     if (r->overflow || !newest)
     {
@@ -1381,6 +1381,9 @@ static void read_event(game_t *const game, pl_reader_t *const r)
         break;
     case NET_EVENT_GLASS:
         particles_glass(game, e.a, e.count);
+        break;
+    case NET_EVENT_LEAVES:
+        particles_leaves(game, e.a, e.color, e.count);
         break;
     case NET_EVENT_EXPLOSION:
     {
@@ -1768,7 +1771,7 @@ void netgame_client_step(game_t *const game, const float dt)
         }
     }
     particles_update(game, dt);
-    lamps_update(game, dt);
+    breakables_update(game, dt);
     world_ambient(game, dt);
 
     /* What the host would animate between snapshots. */

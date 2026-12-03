@@ -16,7 +16,7 @@
 #include "ai.h"
 #include "audio.h"
 #include "game.h"
-#include "lamps.h"
+#include "breakables.h"
 #include "netgame.h"
 #include "heat.h"
 #include "human.h"
@@ -369,7 +369,7 @@ void combat_explosion(game_t *const game, const Vector3 position, const float ra
 {
     particles_explosion(game, position, radius);
     audio_play_at(game, SFX_EXPLOSION, position, 1.0f, 0.1f);
-    lamps_blast(game, position, radius * 0.7f);
+    breakables_blast(game, position, radius * 0.7f);
     const float camera_distance =
         sqrtf((game->camera.position.x - position.x) * (game->camera.position.x - position.x) +
               (game->camera.position.z - position.z) * (game->camera.position.z - position.z));
