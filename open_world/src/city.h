@@ -142,6 +142,7 @@ typedef enum spot_e
     SPOT_TRUCK, /* the truck mission's parked truck               */
     SPOT_TIDE_HQ,
     SPOT_VANE_PLAZA,
+    SPOT_HEIST_APARTMENT,
     SPOT_COUNT
 }
 spot_t;

@@ -33,6 +33,7 @@ typedef enum interaction_e
     INTERACTION_CONTACT,
     INTERACTION_SHOP,
     INTERACTION_DOOR, /* into or out of a building (interior.c)   */
+    INTERACTION_DISARM_BOMB,
     INTERACTION_PROGRESS
 }
 interaction_t;

@@ -72,7 +72,7 @@
 /* Building interiors are real rooms built far out at sea, off the south
  * west corner: past the fog from anywhere on the island, and inside the
  * +-1023 m co-op snapshots can encode.  Doors on the island teleport. */
-#define MAX_INTERIORS 4
+#define MAX_INTERIORS 5
 #define INTERIOR_ZONE_X (-900.0f)  /* first room's corner             */
 #define INTERIOR_ZONE_Z (-800.0f)
 #define INTERIOR_SPACING 60.0f     /* rooms side by side along x      */

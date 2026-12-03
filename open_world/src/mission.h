@@ -15,6 +15,7 @@
  *   STEP_KILL_BOSS     kill the named target (escorts optional)
  *   STEP_DESTROY_CARS  destroy N squad vehicles roaming a district
  *   STEP_SURVIVE       stay alive near a spot while waves arrive
+ *   STEP_DISARM_BOMB   reach an interior device and disarm it before timeout
  *
  * Any step can carry a time limit.  Dying, running out of time, or losing
  * the mission car fails the mission; the contact will offer it again.
@@ -98,5 +99,10 @@ float mission_time_left(const game_t *game);
 
 /* Skips the dialogue line (interact / confirm). */
 void mission_advance_dialogue(game_t *game);
+
+/* Bomb objective queries used by the interior and player systems. */
+bool mission_bomb_position(const game_t *game, Vector3 *out_position);
+bool mission_bomb_targets_interior(const game_t *game, int interior);
+bool mission_disarm_bomb(game_t *game, const entity_t *player);
 
 #endif /* MISSION_H */

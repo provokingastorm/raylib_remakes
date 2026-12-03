@@ -1650,9 +1650,11 @@ bool devtools_capture_after_frame(game_t *const game, capture_state_t *const cap
             break;
         }
         static const char *const door_names[MAX_INTERIORS] = { "door_safehouse", "door_offices",
-                                                               "door_workshop", "door_bar" };
+                                                               "door_workshop", "door_bar",
+                                                               "door_apartment" };
         static const char *const room_names[MAX_INTERIORS] = { "room_safehouse", "room_offices",
-                                                               "room_workshop", "room_bar" };
+                                                               "room_workshop", "room_bar",
+                                                               "room_apartment" };
         if (at == 0)
         {
             game->has_waypoint = false;

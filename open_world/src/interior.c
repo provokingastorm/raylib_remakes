@@ -20,6 +20,7 @@
 #include "camera.h"
 #include "game.h"
 #include "meshbuild.h"
+#include "mission.h"
 #include "raymath.h"
 
 #define WALL_THICKNESS   0.3f
@@ -215,6 +216,24 @@ static void furnish_bar(item_list_t *const list)
     add(list, ITEM_GLOW, 8.5f, 3.52f, 1.5f, 9.5f, 3.6f, 2.3f, 255, 190, 120);
 }
 
+/* A Spire walk-up apartment. The mission bomb sits on the side table. */
+static void furnish_apartment(item_list_t *const list)
+{
+    add(list, ITEM_DECOR, 1.0f, 0.01f, 3.0f, 8.0f, 0.03f, 9.0f, 110, 72, 72);   /* rug */
+    add(list, ITEM_SOLID, 1.0f, 0.0f, 4.0f, 5.5f, 0.45f, 8.5f, 62, 74, 88);    /* couch */
+    add(list, ITEM_SOLID, 1.0f, 0.0f, 3.7f, 5.5f, 0.8f, 4.2f, 62, 74, 88);
+    add(list, ITEM_SOLID, 6.5f, 0.0f, 6.0f, 9.0f, 0.42f, 7.2f, 92, 68, 48);  /* coffee table */
+    add(list, ITEM_SOLID, 15.5f, 0.0f, 2.0f, 19.4f, 0.9f, 3.0f, 104, 96, 84); /* kitchen */
+    add(list, ITEM_SOLID, 18.8f, 0.0f, 3.0f, 19.4f, 1.4f, 8.0f, 104, 96, 84);
+    add(list, ITEM_GLOW, 19.0f, 1.0f, 3.5f, 19.2f, 1.8f, 7.5f, 100, 180, 220);
+    add(list, ITEM_SOLID, 2.0f, 0.0f, 12.0f, 7.5f, 0.55f, 15.2f, 186, 178, 164); /* bed */
+    add(list, ITEM_DECOR, 2.0f, 0.55f, 12.1f, 7.4f, 0.62f, 14.8f, 72, 96, 132);
+    add(list, ITEM_SOLID, 10.8f, 0.0f, 8.0f, 13.6f, 0.82f, 10.2f, 72, 54, 42); /* bomb table */
+    add(list, ITEM_SOLID, 14.8f, 0.0f, 12.2f, 19.3f, 0.75f, 13.0f, 118, 92, 64); /* shelves */
+    add(list, ITEM_GLOW, 4.0f, 3.52f, 5.8f, 5.0f, 3.6f, 7.0f, 255, 216, 170);
+    add(list, ITEM_GLOW, 15.0f, 3.52f, 8.0f, 16.0f, 3.6f, 9.2f, 255, 216, 170);
+}
+
 static const style_t styles[MAX_INTERIORS] = {
     { "Safehouse", "Go up to the safehouse", DISTRICT_ELM, { BLOCK_DINER, BLOCK_DINER },
       SPOT_SAFEHOUSE, 16.0f, 12.0f, 3.6f, { 150, 116, 84, 255 }, { 214, 200, 176, 255 },
@@ -231,6 +250,10 @@ static const style_t styles[MAX_INTERIORS] = {
       { BLOCK_WAREHOUSES, BLOCK_TRUCK_YARD }, -1, 18.0f, 14.0f, 3.6f, { 70, 50, 36, 255 },
       { 96, 70, 56, 255 }, { 60, 46, 38, 255 }, { 70, 40, 30, 255 }, { 255, 80, 170, 255 },
       furnish_bar },
+    { "Spire Apartment 3B", "Enter the Spire apartment", DISTRICT_SPIRE,
+      { BLOCK_APARTMENTS, BLOCK_TOWERS }, -1, 20.0f, 16.0f, 3.6f, { 98, 88, 82, 255 },
+      { 174, 158, 148, 255 }, { 218, 208, 198, 255 }, { 88, 58, 48, 255 }, { 255, 88, 62, 255 },
+      furnish_apartment },
 };
 
 static void furnish(const int style, item_list_t *const list)
@@ -465,6 +488,12 @@ void interiors_generate(city_t *const city)
         room->exit = CLITERAL(Vector3){ room->room_min.x + style->width * 0.5f, room->room_min.y,
                                         room->room_min.z + DOOR_STAND };
         room->exit_yaw = PI;   /* facing the exit door, on the z = min wall */
+        if (index == INTERIOR_APARTMENT)
+        {
+            city->spots[SPOT_HEIST_APARTMENT] = room->door;
+            city->spot_yaw[SPOT_HEIST_APARTMENT] = room->door_yaw;
+            city->spot_valid[SPOT_HEIST_APARTMENT] = true;
+        }
         add_room_collision(city, room);
     }
 }
@@ -525,7 +554,8 @@ int interior_door_near(const game_t *const game, const Vector3 position, bool *c
             fabsf(position.y - room->door.y) < 1.5f)
         {
             *leaving = false;
-            *usable = game->heat.level == 0;
+            *usable = game->heat.level == 0 ||
+                      mission_bomb_targets_interior(game, index);
             snprintf(prompt, (size_t)prompt_size, "%s",
                      *usable ? styles[room->style].enter_text : "Locked: lose the police first");
             return index;
@@ -746,5 +776,16 @@ void interior_draw(game_t *const game)
     if (inside >= 0 && render->interior_has_room[inside])
     {
         DrawMesh(render->interior_rooms[inside], material, MatrixIdentity());
+    }
+    Vector3 bomb;
+    if (inside >= 0 && mission_bomb_position(game, &bomb) &&
+        interior_at(&game->city, bomb) == inside)
+    {
+        const Vector3 device = { bomb.x, bomb.y + 0.2f, bomb.z };
+        DrawCube(device, 0.75f, 0.4f, 0.55f, CLITERAL(Color){ 48, 46, 44, 255 });
+        DrawCubeWires(device, 0.75f, 0.4f, 0.55f, CLITERAL(Color){ 120, 104, 88, 255 });
+        const Color light = fmodf(game->time, 0.8f) < 0.4f ? RED : MAROON;
+        DrawSphere(CLITERAL(Vector3){ bomb.x + 0.22f, bomb.y + 0.44f, bomb.z - 0.12f }, 0.08f,
+                   light);
     }
 }

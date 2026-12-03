@@ -8,7 +8,7 @@
 
 #define MISSION_MAX_STEPS 8
 #define MISSION_MAX_LINES 6
-#define MISSION_COUNT 7
+#define MISSION_COUNT 8
 #define MISSION_GROUP 5000
 
 typedef enum contact_e
@@ -27,7 +27,8 @@ typedef enum step_kind_e
     STEP_CLEAR,
     STEP_KILL_BOSS,
     STEP_DESTROY_CARS,
-    STEP_SURVIVE
+    STEP_SURVIVE,
+    STEP_DISARM_BOMB
 }
 step_kind_t;
 
@@ -59,6 +60,9 @@ typedef struct mission_step_s
     bool squad_on_start;       /* spawn `squad` when the step begins     */
     district_t district;       /* DESTROY_CARS                           */
     faction_t chasers;         /* DELIVER: a gang car gives chase        */
+    int interior;              /* DISARM_BOMB: interior_id_t             */
+    float target_x;            /* DISARM_BOMB: room-local X              */
+    float target_z;            /* DISARM_BOMB: room-local Z              */
 }
 mission_step_t;
 

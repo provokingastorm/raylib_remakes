@@ -18,6 +18,7 @@
 #include "crowd.h"
 #include "game.h"
 #include "human.h"
+#include "interior.h"
 #include "roads.h"
 #include "save.h"
 #include "traffic.h"
@@ -35,6 +36,22 @@ static const mission_step_t *current_step(const game_t *const game)
         return NULL;
     }
     return &def->steps[game->mission.step];
+}
+
+static bool mission_world_available(const game_t *const game, const mission_def_t *const def)
+{
+    for (int index = 0; index < def->step_count; ++index)
+    {
+        const mission_step_t *const step = &def->steps[index];
+        if (step->kind == STEP_DISARM_BOMB &&
+            (step->interior < 0 || step->interior >= MAX_INTERIORS ||
+             step->spot < 0 || step->spot >= SPOT_COUNT ||
+             !game->city.interiors[step->interior].valid || !game->city.spot_valid[step->spot]))
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 static float flat_distance(const Vector3 a, const Vector3 b)
@@ -61,7 +78,7 @@ int mission_offered_by(const game_t *const game, const contact_t contact)
     }
     const int next = game->progress.missions_done;
     const mission_def_t *const def = mission_def(next);
-    if (def == NULL || def->contact != contact)
+    if (def == NULL || def->contact != contact || !mission_world_available(game, def))
     {
         return -1;
     }
@@ -472,7 +489,7 @@ void mission_start(game_t *const game, const int index)
 {
     mission_state_t *const mission = &game->mission;
     const mission_def_t *const def = mission_def(index);
-    if (def == NULL)
+    if (def == NULL || !mission_world_available(game, def))
     {
         return;
     }
@@ -521,6 +538,50 @@ static void complete_step(game_t *const game)
     }
     audio_play(game, SFX_OBJECTIVE, 0.0f);
     begin_step(game);
+}
+
+bool mission_bomb_targets_interior(const game_t *const game, const int interior)
+{
+    const mission_step_t *const step = current_step(game);
+    return game->mission.phase == MISSION_PHASE_RUNNING && step != NULL &&
+           step->kind == STEP_DISARM_BOMB && step->interior == interior;
+}
+
+bool mission_bomb_position(const game_t *const game, Vector3 *const out_position)
+{
+    const mission_step_t *const step = current_step(game);
+    if (game->mission.phase != MISSION_PHASE_RUNNING || step == NULL ||
+        step->kind != STEP_DISARM_BOMB || step->interior < 0 ||
+        step->interior >= MAX_INTERIORS)
+    {
+        return false;
+    }
+    const city_interior_t *const room = &game->city.interiors[step->interior];
+    if (!room->valid)
+    {
+        return false;
+    }
+    *out_position = CLITERAL(Vector3)
+    {
+        room->room_min.x + step->target_x, room->room_min.y + 0.82f,
+        room->room_min.z + step->target_z
+    };
+    return true;
+}
+
+bool mission_disarm_bomb(game_t *const game, const entity_t *const player)
+{
+    Vector3 bomb;
+    const mission_step_t *const step = current_step(game);
+    if (player == NULL || !human_alive(player) || step == NULL ||
+        step->kind != STEP_DISARM_BOMB || !mission_bomb_position(game, &bomb) ||
+        interior_at(&game->city, player->position) != step->interior ||
+        flat_distance(player->position, bomb) > 2.0f)
+    {
+        return false;
+    }
+    complete_step(game);
+    return true;
 }
 
 /* Co-op: a step is done when any member of the crew does it. */
@@ -580,7 +641,8 @@ static void update_running(game_t *const game, const float dt)
     mission->step_time += dt;
     if (step->time_limit > 0.0f && mission->step_time > step->time_limit)
     {
-        mission_fail(game, "You ran out of time");
+        mission_fail(game, step->kind == STEP_DISARM_BOMB ? "The bomb detonated"
+                                                          : "You ran out of time");
         return;
     }
 
@@ -706,6 +768,9 @@ static void update_running(game_t *const game, const float dt)
         }
         break;
     }
+    case STEP_DISARM_BOMB:
+        /* Completed through the interact prompt near the device. */
+        break;
     default:
         break;
     }
@@ -783,6 +848,18 @@ bool mission_objective_position(const game_t *const game, Vector3 *const out_pos
     {
         const entity_t *const boss = entity_from_handle_const(game, mission->boss);
         *out_position = boss != NULL ? boss->position : game->city.spots[step->spot];
+        return true;
+    }
+    case STEP_DISARM_BOMB:
+    {
+        Vector3 bomb;
+        if (!mission_bomb_position(game, &bomb))
+        {
+            return false;
+        }
+        *out_position = interior_at(&game->city, player->position) == step->interior
+                            ? bomb
+                            : game->city.interiors[step->interior].door;
         return true;
     }
     case STEP_DESTROY_CARS:

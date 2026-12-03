@@ -3,10 +3,10 @@
  * ----------------------------------------------------------------------------
  * The story, as data (see mission.h for the step kinds).
  *
- * Seven missions in order, from Ines at the Lantern Diner and Teo at his
+ * Eight missions in order, from Ines at the Lantern Diner and Teo at his
  * garage on Foundry Row: take the docks back from the Tidewater Kings, break
- * the Cinder Crew's supply run, hold the diner, and finally go up against
- * Silas Vane's Velvet Syndicate at the foot of Vane Tower.
+ * the Cinder Crew's supply run, hold the diner, stop a bomb in a Spire
+ * apartment, and finally go up against Silas Vane's Velvet Syndicate.
  *
  * To add a mission: append it here, bump MISSION_COUNT, and run --verify,
  * which plays every mission start to finish with the autopilot.
@@ -15,6 +15,7 @@
 
 #include <stddef.h>
 
+#include "interior.h"
 #include "mission.h"
 
 #define ANY_CAR VEHICLE_COUNT
@@ -285,6 +286,44 @@ static const mission_def_t missions[MISSION_COUNT] =
     }
     ,
     /* 7 ------------------------------------------------------------------- */
+    {
+        "The Last Minute",
+        CONTACT_TEO,
+        5000,
+        "Teo",
+        {
+            "A Cinder crew left a package in a Spire walk-up. The wiring says it's meant to take the whole building with it.",
+            "Get inside and disarm it. Their lookouts are still in the area, and the clock is already running.",
+            NULL,
+        },
+        "Teo: You saved a lot of people today. Vane won't be happy you spoiled his cleanup.",
+        1,
+        {
+            {
+                .kind = STEP_DISARM_BOMB,
+                .objective = "Enter the Spire apartment and disarm the bomb",
+                .spot = SPOT_HEIST_APARTMENT,
+                .time_limit = 180.0f,
+                .interior = INTERIOR_APARTMENT,
+                .target_x = 12.2f,
+                .target_z = 9.1f,
+                .squad_on_start = true,
+                .squad =
+                {
+                    FACTION_CINDER,
+                    5,
+                    { WEAPON_SMG, WEAPON_SHOTGUN, WEAPON_PISTOL },
+                    7.0f,
+                    false,
+                    false,
+                    NULL,
+                    false,
+                    true
+                }
+            }
+        }
+    },
+    /* 8 ------------------------------------------------------------------- */
     {
         "Glass Ceiling",
         CONTACT_INES,

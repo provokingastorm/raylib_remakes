@@ -37,6 +37,16 @@
 
 #define INTERIOR_DOOR_RADIUS 1.6f   /* how close to stand to use a door */
 
+typedef enum interior_id_e
+{
+    INTERIOR_SAFEHOUSE = 0,
+    INTERIOR_OFFICES,
+    INTERIOR_WORKSHOP,
+    INTERIOR_BAR,
+    INTERIOR_APARTMENT
+}
+interior_id_t;
+
 /* Places the doors and builds the rooms' collision.  citygen.c calls it
  * once the island is built (it needs the collision grid). */
 void interiors_generate(city_t *city);

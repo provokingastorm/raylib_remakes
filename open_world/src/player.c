@@ -219,6 +219,14 @@ interaction_t player_interaction_for(game_t *const game, const entity_t *const p
         snprintf(prompt, (size_t)prompt_size, "Shop at Calder Hardware");
         return INTERACTION_SHOP;
     }
+    Vector3 bomb;
+    if (mission_bomb_position(game, &bomb) &&
+        interior_at(&game->city, player->position) == interior_at(&game->city, bomb) &&
+        flat_distance(player->position, bomb) < 2.0f)
+    {
+        snprintf(prompt, (size_t)prompt_size, "Disarm the bomb");
+        return INTERACTION_DISARM_BOMB;
+    }
     bool leaving = false;
     bool usable = false;
     if (interior_door_near(game, player->position, &leaving, &usable, prompt, prompt_size) >= 0)
@@ -352,6 +360,9 @@ static void interact(game_t *const game, const int slot, entity_t *const player)
         break;
     case INTERACTION_DOOR:
         interior_use_door(game, slot, player);
+        break;
+    case INTERACTION_DISARM_BOMB:
+        mission_disarm_bomb(game, player);
         break;
     case INTERACTION_ENTER_CAR:
     {
@@ -1189,6 +1200,36 @@ static void autopilot(game_t *const game, entity_t *const player)
             goal.x, goal.y + 0.8f, goal.z
         }
         );
+    }
+
+    if (kind == STEP_DISARM_BOMB)
+    {
+        Vector3 bomb;
+        if (mission_bomb_position(game, &bomb))
+        {
+            const int bomb_room = interior_at(&game->city, bomb);
+            if (interior_at(&game->city, player->position) == bomb_room)
+            {
+                if (flat_distance(player->position, bomb) < 1.8f)
+                {
+                    mission_disarm_bomb(game, player);
+                    return;
+                }
+            }
+            else
+            {
+                bool leaving = false;
+                bool usable = false;
+                char prompt[48];
+                const int door = interior_door_near(game, player->position, &leaving, &usable,
+                                                    prompt, (int)sizeof(prompt));
+                if (door == bomb_room && !leaving && usable &&
+                    interior_use_door(game, game_slot_of(game, player), player))
+                {
+                    return;
+                }
+            }
+        }
     }
 
     /* Moving. */
