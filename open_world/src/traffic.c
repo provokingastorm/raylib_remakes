@@ -30,7 +30,7 @@
 #define ABANDON_STUCK_SECONDS 30.0f
 #define TRAFFIC_SIGNAL_CYCLE 24.0f
 #define TRAFFIC_SIGNAL_OFFSET 1.35f
-#define TRAFFIC_SIGNAL_STOP_DISTANCE 4.5f
+#define SIGNAL_BUMPER_CLEARANCE 2.0f /* space before the near edge when stopped */
 
 traffic_signal_state_t traffic_signal_state(const game_t *const game, const int node,
                                             const bool east_west)
@@ -444,9 +444,7 @@ static void advance_passed_turns(game_t *const game, entity_t *const car)
                             (car->position.z - lane_start.z) * lane_dir.z;
         const float turn_along = (turn.x - lane_start.x) * lane_dir.x +
                                  (turn.z - lane_start.z) * lane_dir.z;
-        const bool red_or_yellow = traffic_signal_state(game, b, fabsf(lane_dir.x) > 0.5f) !=
-                                   TRAFFIC_SIGNAL_GREEN;
-        if (along < turn_along - 2.5f || (red_or_yellow && along < turn_along + 5.5f))
+        if (along < turn_along - 2.5f)
         {
             return;
         }
@@ -825,28 +823,20 @@ void traffic_drive(game_t *const game, entity_t *const car, const float dt)
         const float turn_along =
             (turn.x - lane_start.x) * lane_dir.x + (turn.z - lane_start.z) * lane_dir.z;
         const float remaining = turn_along - along;
-        const bool signal_stop = c >= 0 &&
-                                 traffic_signal_state(game, b, fabsf(lane_dir.x) > 0.5f) !=
-                                     TRAFFIC_SIGNAL_GREEN &&
-                                 remaining > -5.5f;
-        if (signal_stop)
-        {
-            const float stop_along = turn_along - TRAFFIC_SIGNAL_STOP_DISTANCE;
-            target = CLITERAL(Vector3)
-            {
-                lane_start.x + lane_dir.x * stop_along, 0.0f,
-                lane_start.z + lane_dir.z * stop_along
-            };
-            const float braking_distance = fmaxf(0.0f, remaining - TRAFFIC_SIGNAL_STOP_DISTANCE);
-            desired = fminf(desired, sqrtf(2.0f * CAR_BRAKE * braking_distance) * 0.78f);
-        }
+        const float front = along + vehicle_def(car->model)->size.z * 0.5f;
+        const float to_junction = BLOCK_PITCH - ROAD_HALF_WIDTH - front;
         const float look = 5.0f + fabsf(speed) * 0.45f;
-        const float reach = along + look;
-        if (signal_stop)
+        float reach = along + look;
+        /* Once the front bumper enters the crossing, finish the maneuver
+         * even if the signal changes while the car is turning. */
+        if (c >= 0 && to_junction > 0.0f &&
+            traffic_signal_state(game, b, fabsf(lane_dir.x) > 0.5f) != TRAFFIC_SIGNAL_GREEN)
         {
-            /* Hold the target behind the stop line until the approach is green. */
+            const float braking_distance = fmaxf(0.0f, to_junction - SIGNAL_BUMPER_CLEARANCE);
+            desired = fminf(desired, sqrtf(2.0f * CAR_BRAKE * braking_distance) * 0.78f);
+            reach = fminf(reach, along + fmaxf(1.0f, braking_distance));
         }
-        else if (reach <= turn_along || c < 0)
+        if (reach <= turn_along || c < 0)
         {
             const float clamped = c < 0 ? fminf(reach, turn_along) : reach;
             target = CLITERAL(Vector3)

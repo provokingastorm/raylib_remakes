@@ -389,6 +389,47 @@ static int verify_traffic(game_t *const game)
     return failures;
 }
 
+static int verify_yellow_light(game_t *const game)
+{
+    game_new(game);
+    const int from = road_node(1, 0);
+    const int junction = road_node(0, 0);
+    const int turn = road_node(0, 1);
+    const float entry = BLOCK_PITCH - ROAD_HALF_WIDTH;
+    entity_t *const car = traffic_spawn_car(game, VEHICLE_SEDAN, from, junction, entry - 3.0f,
+                                             FACTION_NONE, 0, DRIVE_TRAFFIC);
+    game->time = 10.0f;
+    if (car == NULL || traffic_signal_state(game, junction, true) != TRAFFIC_SIGNAL_YELLOW)
+    {
+        printf("  FAIL: could not stage the yellow light check\n");
+        return 1;
+    }
+    car->route_next = turn;
+    car->forward_speed = 2.0f;
+    traffic_drive(game, car, FIXED_TIMESTEP);
+    if (car->ctl_brake <= 0.0f || car->route_to != junction)
+    {
+        printf("  FAIL: approaching driver ignored yellow\n");
+        return 1;
+    }
+    car->position = road_lane_point(from, junction, entry + 1.0f);
+    traffic_drive(game, car, FIXED_TIMESTEP);
+    if (car->ctl_throttle <= 0.0f || car->ctl_brake > 0.0f)
+    {
+        printf("  FAIL: yellow stopped a driver inside the crossing\n");
+        return 1;
+    }
+    car->position = road_turn_point(from, junction, turn);
+    traffic_drive(game, car, FIXED_TIMESTEP);
+    if (car->route_from != junction || car->route_to != turn)
+    {
+        printf("  FAIL: yellow blocked the driver's turn\n");
+        return 1;
+    }
+    printf("  yellow light: ok\n");
+    return 0;
+}
+
 static void trace_bot(game_t *const game, const int frame)
 {
     const entity_t *const bot = game_player_const(game);
@@ -1374,6 +1415,11 @@ int devtools_run_verify(game_t *const game, const capture_state_t *const capture
                 }
             }
         }
+    }
+    if (capture->verify_mission < 0)
+    {
+        printf("== Yellow light ==\n");
+        failures += verify_yellow_light(game);
     }
     printf("== %s (%d failure%s) ==\n", failures == 0 ? "ALL OK" : "FAILED", failures,
            failures == 1 ? "" : "s");
