@@ -338,7 +338,15 @@ static void ensure_edge(game_t *const game, entity_t *const car)
 {
     if (car->route_from >= 0 && car->route_to >= 0 && road_adjacent(car->route_from, car->route_to))
     {
-        return;
+        const Vector3 start = road_lane_point(car->route_from, car->route_to, 0.0f);
+        const Vector3 direction = road_direction(car->route_from, car->route_to);
+        const float along = (car->position.x - start.x) * direction.x +
+                            (car->position.z - start.z) * direction.z;
+        /* Recover after a teleport, hard shove, or missed intersection. */
+        if (along <= BLOCK_PITCH + 6.0f)
+        {
+            return;
+        }
     }
     int a;
     int b;
@@ -358,6 +366,13 @@ static void ensure_edge(game_t *const game, entity_t *const car)
 
 static void advance_edge(game_t *const game, entity_t *const car)
 {
+    if (car->route_next < 0 || !road_adjacent(car->route_to, car->route_next))
+    {
+        car->route_from = -1;
+        car->route_to = -1;
+        ensure_edge(game, car);
+        return;
+    }
     car->route_from = car->route_to;
     car->route_to = car->route_next;
     if (routed(car))
@@ -554,7 +569,6 @@ static void unload(game_t *const game, entity_t *const car)
 
 void traffic_drive(game_t *const game, entity_t *const car, const float dt)
 {
-    const vehicle_def_t *const def = vehicle_def(car->model);
     entity_t *const driver = vehicle_driver(game, car);
     const bool human_driver = driver != NULL && (driver->flags & ENTITY_FLAG_PLAYER) != 0u &&
                               (driver->flags & ENTITY_FLAG_AUTOPILOT) == 0u;
@@ -610,10 +624,12 @@ void traffic_drive(game_t *const game, entity_t *const car, const float dt)
         }
     }
 
+    const float engine_speed = vehicle_effective_top_speed(car);
     float desired = car->drive_mode == DRIVE_FLEE ? car->cruise_speed * 1.8f : car->cruise_speed;
+    desired = fminf(desired, engine_speed * 0.9f);
     if (car->drive_mode == DRIVE_CHASE || car->drive_mode == DRIVE_RESPOND)
     {
-        desired = def->top_speed * 0.62f;
+        desired = engine_speed * 0.62f;
     }
     if (car->drive_mode == DRIVE_FLEE)
     {
@@ -660,7 +676,7 @@ void traffic_drive(game_t *const game, entity_t *const car, const float dt)
         if (on_foot)
         {
             /* Pull up short of the suspect, then pile out. */
-            desired = fminf(def->top_speed * 0.5f,
+            desired = fminf(engine_speed * 0.5f,
                             fmaxf(0.0f, goal_distance - UNLOAD_DISTANCE) * 0.8f + 2.0f);
             if (goal_distance < UNLOAD_DISTANCE + 2.0f && fabsf(car->forward_speed) < 4.0f)
             {
@@ -670,7 +686,7 @@ void traffic_drive(game_t *const game, entity_t *const car, const float dt)
         }
         else
         {
-            desired = def->top_speed;
+            desired = engine_speed;
         }
     }
     else if (routed(car) && car->route_next < 0 &&
@@ -756,7 +772,8 @@ void traffic_drive(game_t *const game, entity_t *const car, const float dt)
                 const float corner_speed =
                     straightness < -0.5f
                         ? 4.0f
-                        : TRAFFIC_TURN_SPEED * (car->drive_mode == DRIVE_CHASE ? 1.6f : 1.0f);
+                        : fminf(TRAFFIC_TURN_SPEED * (car->drive_mode == DRIVE_CHASE ? 1.6f : 1.0f),
+                                engine_speed * 0.55f);
                 const float blend = fmaxf(0.0f, remaining) / TURN_SLOW_DISTANCE;
                 desired = fminf(desired, corner_speed + (desired - corner_speed) * blend);
             }

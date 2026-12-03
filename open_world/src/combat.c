@@ -292,7 +292,6 @@ void combat_damage_human(game_t *const game, entity_t *const victim, float amoun
 void combat_damage_vehicle(game_t *const game, entity_t *const vehicle, const float amount,
                            const entity_handle_t attacker_handle, const Vector3 point)
 {
-    (void)point;
     if ((vehicle->flags & ENTITY_FLAG_WRECKED) != 0u || amount <= 0.0f)
     {
         return;
@@ -308,6 +307,38 @@ void combat_damage_vehicle(game_t *const game, entity_t *const vehicle, const fl
     }
     vehicle->health -= amount;
     vehicle->hit_flash = 0.4f;
+
+    const vehicle_def_t *const def = vehicle_def(vehicle->model);
+    const float damage_fraction = fminf(1.0f, amount / fmaxf(vehicle->max_health, 1.0f));
+    const Vector3 offset =
+    {
+        point.x - vehicle->position.x, 0.0f, point.z - vehicle->position.z
+    };
+    const Vector3 forward = yaw_forward(vehicle->yaw);
+    const float longitudinal = offset.x * forward.x + offset.z * forward.z;
+    const bool front_hit = longitudinal > 0.0f;
+    const float engine_damage = damage_fraction * (front_hit ? 0.48f : 0.24f);
+    vehicle->engine_health = fmaxf(0.0f, vehicle->engine_health - engine_damage);
+
+    const Vector3 right = yaw_right(vehicle->yaw);
+    const float lateral = offset.x * right.x + offset.z * right.z;
+    const float half_length = def->size.z * 0.32f;
+    const float half_width = def->size.x * 0.34f;
+    const float tire_forward = longitudinal >= 0.0f ? half_length : -half_length;
+    const float tire_right = lateral >= 0.0f ? half_width : -half_width;
+    const float tire_dx = longitudinal - tire_forward;
+    const float tire_dz = lateral - tire_right;
+    const float tire_distance = sqrtf(tire_dx * tire_dx + tire_dz * tire_dz);
+    const float tire_radius = fmaxf(1.0f, def->size.x * 0.7f);
+    if (tire_distance < tire_radius)
+    {
+        const int tire = (longitudinal >= 0.0f ? VEHICLE_TIRE_FRONT_LEFT : VEHICLE_TIRE_REAR_LEFT) +
+                         (lateral >= 0.0f ? 1 : 0);
+        const float proximity = 1.0f - tire_distance / tire_radius;
+        vehicle->tire_health[tire] = fmaxf(
+            0.0f, vehicle->tire_health[tire] - damage_fraction * 0.8f * proximity);
+    }
+
     entity_t *const attacker = entity_from_handle(game, attacker_handle);
     if (attacker != NULL)
     {

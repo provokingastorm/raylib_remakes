@@ -87,8 +87,11 @@ float vehicle_distance_to(const entity_t *vehicle, Vector3 point);
 bool vehicle_ray_hit(const entity_t *vehicle, Vector3 origin, Vector3 dir, float max_distance,
                      float *out_distance, Vector3 *out_normal);
 
-/* Usable (not wrecked, not burning). */
+/* Usable (not wrecked, burning, or stalled from engine damage). */
 bool vehicle_is_drivable(const entity_t *vehicle);
+
+/* Model speed adjusted for engine condition. */
+float vehicle_effective_top_speed(const entity_t *vehicle);
 
 /* Starts the burn that ends in an explosion. */
 void vehicle_ignite(game_t *game, entity_t *vehicle);

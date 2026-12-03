@@ -309,6 +309,11 @@ entity_t *vehicle_spawn(game_t *const game, const vehicle_model_t model, const V
     car->prev_yaw = yaw;
     car->health = def->health;
     car->max_health = def->health;
+    car->engine_health = 1.0f;
+    for (int tire = 0; tire < VEHICLE_TIRE_COUNT; ++tire)
+    {
+        car->tire_health[tire] = 1.0f;
+    }
     car->paint = paint.a == 0 ? def->paints[GetRandomValue(0, 3)] : paint;
     car->drive_mode = DRIVE_NONE;
     car->cruise_speed = TRAFFIC_CRUISE_SPEED;
@@ -520,7 +525,18 @@ bool vehicle_ray_hit(const entity_t *const car, const Vector3 origin, const Vect
 
 bool vehicle_is_drivable(const entity_t *const car)
 {
-    return car != NULL && (car->flags & ENTITY_FLAG_WRECKED) == 0u && car->burn_timer <= 0.0f;
+    return car != NULL && (car->flags & ENTITY_FLAG_WRECKED) == 0u && car->burn_timer <= 0.0f &&
+           car->engine_health > 0.02f;
+}
+
+float vehicle_effective_top_speed(const entity_t *const car)
+{
+    if (car == NULL)
+    {
+        return 0.0f;
+    }
+    const float engine = fmaxf(0.0f, fminf(1.0f, car->engine_health));
+    return vehicle_def(car->model)->top_speed * (0.35f + 0.65f * engine);
 }
 
 /* ========================================================================== */
@@ -737,10 +753,14 @@ static void apply_controls(entity_t *const car, const vehicle_def_t *const def, 
     float along = car->velocity.x * forward.x + car->velocity.z * forward.z;
     float side = car->velocity.x * right.x + car->velocity.z * right.z;
 
-    const bool dead = car->burn_timer > 0.0f || (car->flags & ENTITY_FLAG_WRECKED) != 0u;
+    const float engine = fmaxf(0.0f, fminf(1.0f, car->engine_health));
+    const bool dead = car->burn_timer > 0.0f || (car->flags & ENTITY_FLAG_WRECKED) != 0u ||
+                      engine <= 0.02f;
     const float throttle = dead ? 0.0f : car->ctl_throttle;
     const float brake = dead ? 0.6f : car->ctl_brake;
     const bool handbrake = car->ctl_handbrake;
+    const float top_speed = def->top_speed * (0.35f + 0.65f * engine);
+    const float acceleration = def->acceleration * (0.2f + 0.8f * engine);
 
     if (throttle > 0.0f)
     {
@@ -750,9 +770,9 @@ static void apply_controls(entity_t *const car, const vehicle_def_t *const def, 
         }
         else
         {
-            float headroom = 1.0f - along / def->top_speed;
+            float headroom = 1.0f - along / top_speed;
             headroom = headroom < 0.0f ? 0.0f : headroom;
-            along += def->acceleration * throttle * (0.35f + 0.65f * headroom) * dt *
+            along += acceleration * throttle * (0.35f + 0.65f * headroom) * dt *
                      (headroom > 0.0f ? 1.0f : 0.0f);
         }
     }
@@ -764,7 +784,7 @@ static void apply_controls(entity_t *const car, const vehicle_def_t *const def, 
         }
         else if (along > -def->reverse_speed)
         {
-            along -= def->acceleration * 0.7f * -throttle * dt;
+            along -= acceleration * 0.7f * -throttle * dt;
         }
     }
     if (brake > 0.0f)
@@ -785,7 +805,16 @@ static void apply_controls(entity_t *const car, const vehicle_def_t *const def, 
     }
     along -= along * (CAR_ROLLING_DRAG * 0.1f + CAR_AIR_DRAG * fabsf(along)) * dt;
 
-    const float grip = handbrake ? CAR_HANDBRAKE_GRIP : def->grip;
+    float tire_health = 0.0f;
+    for (int tire = 0; tire < VEHICLE_TIRE_COUNT; ++tire)
+    {
+        tire_health += fmaxf(0.0f, fminf(1.0f, car->tire_health[tire]));
+    }
+    tire_health *= 0.25f;
+    const float surface_grip = city_on_road(car->position.x, car->position.z) ? 1.0f
+                                                                              : CAR_OFFROAD_GRIP;
+    const float grip = (handbrake ? CAR_HANDBRAKE_GRIP : def->grip) * surface_grip *
+                       (0.55f + 0.45f * tire_health);
     side *= expf(-grip * dt);
 
     /* Steering. */
@@ -1233,7 +1262,8 @@ void vehicle_effects(game_t *const game, const entity_t *const car)
         }
         return;
     }
-    if (car->health < car->max_health * 0.35f && GetRandomValue(0, 5) == 0)
+    if ((car->health < car->max_health * 0.35f || car->engine_health < 0.60f) &&
+        GetRandomValue(0, 5) == 0)
     {
         const Vector3 hood =
         {
@@ -1242,7 +1272,8 @@ void vehicle_effects(game_t *const game, const entity_t *const car)
                                car->position.z + cosf(car->yaw) * def->size.z * 0.35f
                                }
                                ;
-        particles_smoke(game, hood, car->health < car->max_health * 0.15f ? 0.8f : 0.35f, 0.8f);
+        const bool critical = car->health < car->max_health * 0.15f || car->engine_health < 0.25f;
+        particles_smoke(game, hood, critical ? 0.8f : 0.35f, 0.8f);
     }
 }
 

@@ -957,6 +957,32 @@ static void draw_weapon_panel(game_t *const game, const entity_t *const player)
                            }
                            );
         }
+        else if (car->engine_health < 0.60f)
+        {
+            hud_text_right(car->engine_health < 0.25f ? "ENGINE CRITICAL" : "ENGINE DAMAGED",
+                           right, bottom - 110.0f, 18.0f,
+                           car->engine_health < 0.25f ? CLITERAL(Color)
+                           {
+                               255, 100, 80, 255
+                           }
+                                                      : CLITERAL(Color)
+                                                      {
+                                                          255, 190, 90, 255
+                                                      }
+                                                      );
+        }
+        else if (fminf(fminf(car->tire_health[VEHICLE_TIRE_FRONT_LEFT],
+                             car->tire_health[VEHICLE_TIRE_FRONT_RIGHT]),
+                       fminf(car->tire_health[VEHICLE_TIRE_REAR_LEFT],
+                             car->tire_health[VEHICLE_TIRE_REAR_RIGHT])) < 0.35f)
+        {
+            hud_text_right("TIRE DAMAGE - REDUCED GRIP", right, bottom - 110.0f, 16.0f,
+                           CLITERAL(Color)
+                           {
+                               255, 190, 90, 255
+                           }
+                           );
+        }
         return;
     }
     const weapon_def_t *const def = weapon_def(player->weapon);

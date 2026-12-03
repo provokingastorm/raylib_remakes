@@ -736,6 +736,11 @@ static void write_entity(const game_t *const game, pl_writer_t *const w, const e
         pl_write_i16(w, (int)e->wreck_timer);
         pl_write_u16(w, (unsigned int)fmaxf(0.0f, e->health));
         pl_write_u16(w, (unsigned int)fmaxf(0.0f, e->max_health));
+        pl_write_unit(w, e->engine_health, 1.0f);
+        for (int tire = 0; tire < VEHICLE_TIRE_COUNT; ++tire)
+        {
+            pl_write_unit(w, e->tire_health[tire], 1.0f);
+        }
         pl_write_unit(w, fmaxf(0.0f, e->hit_flash), 0.5f);
         pl_write_signed(w, e->ctl_throttle, 1.0f);
         pl_write_u8(w, (e->horn_timer > 0.0f ? 1u : 0u));
@@ -1246,6 +1251,11 @@ static void read_entity(game_t *const game, pl_reader_t *const r, const bool new
         e->wreck_timer = (float)pl_read_i16(r);
         e->health = (float)pl_read_u16(r);
         e->max_health = (float)pl_read_u16(r);
+        e->engine_health = pl_read_unit(r, 1.0f);
+        for (int tire = 0; tire < VEHICLE_TIRE_COUNT; ++tire)
+        {
+            e->tire_health[tire] = pl_read_unit(r, 1.0f);
+        }
         e->hit_flash = fmaxf(e->hit_flash, pl_read_unit(r, 0.5f));
         e->ctl_throttle = pl_read_signed(r, 1.0f);
         e->horn_timer = pl_read_u8(r) != 0u ? 0.12f : 0.0f;

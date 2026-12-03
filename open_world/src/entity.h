@@ -181,6 +181,16 @@ entity_handle_t;
      -1, 0u \
     }
 
+typedef enum vehicle_tire_e
+{
+    VEHICLE_TIRE_FRONT_LEFT = 0,
+    VEHICLE_TIRE_FRONT_RIGHT,
+    VEHICLE_TIRE_REAR_LEFT,
+    VEHICLE_TIRE_REAR_RIGHT,
+    VEHICLE_TIRE_COUNT
+}
+vehicle_tire_t;
+
 /* ========================================================================== */
 /* The fat entity                                                             */
 /* ========================================================================== */
@@ -308,6 +318,8 @@ typedef struct entity_s
     float wheel_spin;
     float body_pitch; /* visual squat / dive                    */
     float body_roll;
+    float engine_health; /* 0..1, lowers power and eventually stalls */
+    float tire_health[VEHICLE_TIRE_COUNT];
     float burn_timer; /* > 0 burning, explodes at 0             */
     float wreck_timer;
     float horn_timer;

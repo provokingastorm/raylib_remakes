@@ -139,6 +139,7 @@
 #define CAR_STEER_SPEED_FALLOFF 0.035f /* less lock at speed             */
 #define CAR_GRIP 9.0f                  /* lateral velocity decay         */
 #define CAR_HANDBRAKE_GRIP 1.4f
+#define CAR_OFFROAD_GRIP 0.72f         /* traction away from paved roads */
 #define CAR_ROLLING_DRAG 0.35f
 #define CAR_AIR_DRAG 0.0042f
 #define CAR_BRAKE 16.0f
