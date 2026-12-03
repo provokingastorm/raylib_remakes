@@ -52,7 +52,7 @@ same way in reverse.
 A few doors have a lit sign over them. Press E at one to go inside:
 - **the safehouse**, upstairs in the Elm Heights walk-up by the diner
 - **the Halden Building's 14th floor**, an office floor in The Spire
-- **Spire Apartment 3B**, a walk-up targeted in the bomb heist
+- **Apartment 3B**, the walk-up targeted in the bomb heist
 - **a workshop** on Foundry Row
 - **the Brine Barrel**, a dockside bar in Saltmarsh Docks
 
@@ -66,7 +66,7 @@ door on your way out puts you back on the sidewalk.
 - **Missions.** Yellow markers on the map are contacts: **I** is Ines at the
   diner and **T** is Teo at his garage. There are eight missions. You steal
   cars and a gang truck, clear a park, take down the Tidewater boss, torch
-  vans against the clock, hold the diner, disarm a bomb in a Spire apartment,
+  vans against the clock, hold the diner, disarm a bomb in an apartment,
   and finally go up against Vane Plaza. Dying, losing the mission vehicle,
   or running out of time fails a mission, and the contact will offer it again.
 - **Hideouts.** Each gang district has three fenced yards. Clear one for

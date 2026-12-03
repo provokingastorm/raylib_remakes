@@ -35,6 +35,14 @@
 #include "config.h"
 #include "entity.h"
 
+typedef enum traffic_signal_state_e
+{
+    TRAFFIC_SIGNAL_RED = 0,
+    TRAFFIC_SIGNAL_YELLOW,
+    TRAFFIC_SIGNAL_GREEN
+}
+traffic_signal_state_t;
+
 typedef struct traffic_state_s
 {
     float spawn_timer;
@@ -46,6 +54,9 @@ typedef struct traffic_state_s
 traffic_state_t;
 
 void traffic_update(game_t *game, float delta_seconds);
+
+/* Signal phase shared by drivers and rendered intersection lights. */
+traffic_signal_state_t traffic_signal_state(const game_t *game, int node, bool east_west);
 
 /* A car on the a->b lane, `distance` meters past a, with a driver of the
  * given faction (FACTION_NONE = civilian) and optional passengers. */

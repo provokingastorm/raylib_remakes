@@ -216,7 +216,7 @@ static void furnish_bar(item_list_t *const list)
     add(list, ITEM_GLOW, 8.5f, 3.52f, 1.5f, 9.5f, 3.6f, 2.3f, 255, 190, 120);
 }
 
-/* A Spire walk-up apartment. The mission bomb sits on the side table. */
+/* A walk-up apartment. The mission bomb sits on the side table. */
 static void furnish_apartment(item_list_t *const list)
 {
     add(list, ITEM_DECOR, 1.0f, 0.01f, 3.0f, 8.0f, 0.03f, 9.0f, 110, 72, 72);   /* rug */
@@ -250,7 +250,7 @@ static const style_t styles[MAX_INTERIORS] = {
       { BLOCK_WAREHOUSES, BLOCK_TRUCK_YARD }, -1, 18.0f, 14.0f, 3.6f, { 70, 50, 36, 255 },
       { 96, 70, 56, 255 }, { 60, 46, 38, 255 }, { 70, 40, 30, 255 }, { 255, 80, 170, 255 },
       furnish_bar },
-    { "Spire Apartment 3B", "Enter the Spire apartment", DISTRICT_SPIRE,
+    { "Apartment 3B", "Enter the apartment building", DISTRICT_SPIRE,
       { BLOCK_APARTMENTS, BLOCK_TOWERS }, -1, 20.0f, 16.0f, 3.6f, { 98, 88, 82, 255 },
       { 174, 158, 148, 255 }, { 218, 208, 198, 255 }, { 88, 58, 48, 255 }, { 255, 88, 62, 255 },
       furnish_apartment },
@@ -426,6 +426,107 @@ static door_choice_t choose_door(const city_t *const city, const style_t *const 
     return none;
 }
 
+/* The heist still needs a usable door when a custom layout has no Spire
+ * apartments. Prefer a real building face anywhere in the city. */
+static door_choice_t choose_door_any_building(const city_t *const city, const int anchor)
+{
+    door_choice_t best;
+    memset(&best, 0, sizeof(best));
+    for (int block_z = 0; block_z < CITY_BLOCKS; ++block_z)
+    {
+        for (int block_x = 0; block_x < CITY_BLOCKS; ++block_x)
+        {
+            const Rectangle lot = city_block_lot_rect(block_x, block_z);
+            for (int index = 0; index < city->piece_count; ++index)
+            {
+                const city_piece_t *const piece = &city->pieces[index];
+                const float cx = (piece->min.x + piece->max.x) * 0.5f;
+                const float cz = (piece->min.z + piece->max.z) * 0.5f;
+                if (piece->min.y > 0.5f || piece->max.y - piece->min.y < MIN_PIECE_HEIGHT ||
+                    cx < lot.x || cx > lot.x + lot.width || cz < lot.y || cz > lot.y + lot.height)
+                {
+                    continue;
+                }
+                consider_faces(city, piece, lot, anchor, &best);
+            }
+        }
+    }
+    return best;
+}
+
+static bool fallback_door_clear_of_interiors(const city_t *const city, const Vector3 door)
+{
+    const float clearance = 2.5f;
+    for (int index = 0; index < MAX_INTERIORS; ++index)
+    {
+        if (!city->interiors[index].valid)
+        {
+            continue;
+        }
+        if (flat_distance_sq(door, city->interiors[index].door) < clearance * clearance)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+/* Last resort for deliberately sparse custom maps: put a freestanding portal
+ * on clear pavement close to the safehouse, which every story layout has. */
+static door_choice_t choose_fallback_portal(const city_t *const city)
+{
+    door_choice_t choice;
+    memset(&choice, 0, sizeof(choice));
+    static const spot_t anchors[] =
+    {
+        SPOT_SAFEHOUSE, SPOT_DINER, SPOT_GARAGE, SPOT_VANE_PLAZA
+    };
+    static const Vector3 directions[4] =
+    {
+        { 1.0f, 0.0f, 0.0f }, {-1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {0.0f, 0.0f, -1.0f}
+    };
+    for (int anchor_index = 0; anchor_index < (int)(sizeof(anchors) / sizeof(anchors[0]));
+         ++anchor_index)
+    {
+        const spot_t anchor_spot = anchors[anchor_index];
+        if (!city->spot_valid[anchor_spot])
+        {
+            continue;
+        }
+        const Vector3 anchor = city->spots[anchor_spot];
+        for (float radius = 8.0f; radius <= 40.0f; radius += 4.0f)
+        {
+            for (int direction = 0; direction < 4; ++direction)
+            {
+                const Vector3 offset = directions[direction];
+                const Vector3 frame = { anchor.x + offset.x * radius, CURB_HEIGHT,
+                                        anchor.z + offset.z * radius };
+                const Vector3 normal = { -offset.x, 0.0f, -offset.z };
+                const Vector3 door = { frame.x + normal.x * DOOR_STAND, CURB_HEIGHT,
+                                       frame.z + normal.z * DOOR_STAND };
+                const Vector3 beyond = { frame.x + normal.x * (DOOR_STAND + 1.6f), CURB_HEIGHT,
+                                         frame.z + normal.z * (DOOR_STAND + 1.6f) };
+                if (city_on_road(door.x, door.z) ||
+                    !city_point_free(city, frame.x, frame.z, 0.25f) ||
+                    !city_point_free(city, door.x, door.z, 0.7f) ||
+                    !city_point_free(city, beyond.x, beyond.z, 0.5f) ||
+                    !clear_of_spots(city, door, anchor_spot) ||
+                    !fallback_door_clear_of_interiors(city, door))
+                {
+                    continue;
+                }
+                choice.found = true;
+                choice.score = radius;
+                choice.frame = frame;
+                choice.door = door;
+                choice.normal = normal;
+                return choice;
+            }
+        }
+    }
+    return choice;
+}
+
 static void add_room_collision(city_t *const city, const city_interior_t *const room)
 {
     const unsigned short wall = BOX_FLAG_SOLID | BOX_FLAG_SHOTS | BOX_FLAG_BUILDING;
@@ -471,7 +572,16 @@ void interiors_generate(city_t *const city)
         city_interior_t *const room = &city->interiors[index];
         memset(room, 0, sizeof(*room));
         const style_t *const style = &styles[index];
-        const door_choice_t choice = choose_door(city, style);
+        door_choice_t choice = choose_door(city, style);
+        if (!choice.found && index == INTERIOR_APARTMENT)
+        {
+            const int anchor = city->spot_valid[SPOT_VANE_PLAZA] ? SPOT_VANE_PLAZA : -1;
+            choice = choose_door_any_building(city, anchor);
+        }
+        if (!choice.found && index == INTERIOR_APARTMENT)
+        {
+            choice = choose_fallback_portal(city);
+        }
         if (!choice.found)
         {
             continue;   /* this level has no block for it */

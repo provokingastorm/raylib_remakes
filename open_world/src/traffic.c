@@ -28,6 +28,47 @@
 #define PURSUIT_DISTANCE 45.0f
 #define STUCK_SECONDS 3.5f
 #define ABANDON_STUCK_SECONDS 30.0f
+#define TRAFFIC_SIGNAL_CYCLE 24.0f
+#define TRAFFIC_SIGNAL_OFFSET 1.35f
+#define TRAFFIC_SIGNAL_STOP_DISTANCE 4.5f
+
+traffic_signal_state_t traffic_signal_state(const game_t *const game, const int node,
+                                            const bool east_west)
+{
+    if (game == NULL || node < 0 || node >= ROAD_NODE_COUNT)
+    {
+        return TRAFFIC_SIGNAL_GREEN;
+    }
+    float phase = fmodf(game->time + (float)node * TRAFFIC_SIGNAL_OFFSET,
+                        TRAFFIC_SIGNAL_CYCLE);
+    if (phase < 0.0f)
+    {
+        phase += TRAFFIC_SIGNAL_CYCLE;
+    }
+    if (east_west)
+    {
+        if (phase < 9.0f)
+        {
+            return TRAFFIC_SIGNAL_GREEN;
+        }
+        if (phase < 11.0f)
+        {
+            return TRAFFIC_SIGNAL_YELLOW;
+        }
+    }
+    else
+    {
+        if (phase >= 12.0f && phase < 21.0f)
+        {
+            return TRAFFIC_SIGNAL_GREEN;
+        }
+        if (phase >= 21.0f && phase < 23.0f)
+        {
+            return TRAFFIC_SIGNAL_YELLOW;
+        }
+    }
+    return TRAFFIC_SIGNAL_RED;
+}
 
 /* ========================================================================== */
 /* Spawning                                                                   */
@@ -387,7 +428,9 @@ static void advance_passed_turns(game_t *const game, entity_t *const car)
                             (car->position.z - lane_start.z) * lane_dir.z;
         const float turn_along = (turn.x - lane_start.x) * lane_dir.x +
                                  (turn.z - lane_start.z) * lane_dir.z;
-        if (along < turn_along - 2.5f)
+        const bool red_or_yellow = traffic_signal_state(game, b, fabsf(lane_dir.x) > 0.5f) !=
+                                   TRAFFIC_SIGNAL_GREEN;
+        if (along < turn_along - 2.5f || (red_or_yellow && along < turn_along + 5.5f))
         {
             return;
         }
@@ -765,9 +808,29 @@ void traffic_drive(game_t *const game, entity_t *const car, const float dt)
                             (car->position.z - lane_start.z) * lane_dir.z;
         const float turn_along =
             (turn.x - lane_start.x) * lane_dir.x + (turn.z - lane_start.z) * lane_dir.z;
+        const float remaining = turn_along - along;
+        const bool signal_stop = c >= 0 &&
+                                 traffic_signal_state(game, b, fabsf(lane_dir.x) > 0.5f) !=
+                                     TRAFFIC_SIGNAL_GREEN &&
+                                 remaining > -5.5f;
+        if (signal_stop)
+        {
+            const float stop_along = turn_along - TRAFFIC_SIGNAL_STOP_DISTANCE;
+            target = CLITERAL(Vector3)
+            {
+                lane_start.x + lane_dir.x * stop_along, 0.0f,
+                lane_start.z + lane_dir.z * stop_along
+            };
+            const float braking_distance = fmaxf(0.0f, remaining - TRAFFIC_SIGNAL_STOP_DISTANCE);
+            desired = fminf(desired, sqrtf(2.0f * CAR_BRAKE * braking_distance) * 0.78f);
+        }
         const float look = 5.0f + fabsf(speed) * 0.45f;
         const float reach = along + look;
-        if (reach <= turn_along || c < 0)
+        if (signal_stop)
+        {
+            /* Hold the target behind the stop line until the approach is green. */
+        }
+        else if (reach <= turn_along || c < 0)
         {
             const float clamped = c < 0 ? fminf(reach, turn_along) : reach;
             target = CLITERAL(Vector3)
@@ -793,7 +856,6 @@ void traffic_drive(game_t *const game, entity_t *const car, const float dt)
         {
             const Vector3 next_dir = road_direction(b, c);
             const float straightness = lane_dir.x * next_dir.x + lane_dir.z * next_dir.z;
-            const float remaining = turn_along - along;
             if (straightness < 0.5f && remaining < TURN_SLOW_DISTANCE)
             {
                 const vehicle_def_t *const handling = vehicle_def(car->model);

@@ -5,8 +5,8 @@
  *
  * Eight missions in order, from Ines at the Lantern Diner and Teo at his
  * garage on Foundry Row: take the docks back from the Tidewater Kings, break
- * the Cinder Crew's supply run, hold the diner, stop a bomb in a Spire
- * apartment, and finally go up against Silas Vane's Velvet Syndicate.
+ * the Cinder Crew's supply run, hold the diner, stop a bomb in an apartment,
+ * and finally go up against Silas Vane's Velvet Syndicate.
  *
  * To add a mission: append it here, bump MISSION_COUNT, and run --verify,
  * which plays every mission start to finish with the autopilot.
@@ -292,7 +292,7 @@ static const mission_def_t missions[MISSION_COUNT] =
         5000,
         "Teo",
         {
-            "A Cinder crew left a package in a Spire walk-up. The wiring says it's meant to take the whole building with it.",
+            "A Cinder crew left a package in an apartment walk-up. The wiring says it's meant to take the whole building with it.",
             "Get inside and disarm it. Their lookouts are still in the area, and the clock is already running.",
             NULL,
         },
@@ -301,7 +301,7 @@ static const mission_def_t missions[MISSION_COUNT] =
         {
             {
                 .kind = STEP_DISARM_BOMB,
-                .objective = "Enter the Spire apartment and disarm the bomb",
+                .objective = "Enter the apartment and disarm the bomb",
                 .spot = SPOT_HEIST_APARTMENT,
                 .time_limit = 180.0f,
                 .interior = INTERIOR_APARTMENT,
