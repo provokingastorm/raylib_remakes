@@ -957,6 +957,15 @@ static void draw_weapon_panel(game_t *const game, const entity_t *const player)
                            }
                            );
         }
+        else if (player->vehicle_action == PLAYER_VEHICLE_ACTION_EXIT)
+        {
+            hud_text_right("GETTING OUT...", right, bottom - 110.0f, 18.0f,
+                           CLITERAL(Color)
+                           {
+                               255, 210, 110, 255
+                           }
+                           );
+        }
         else if (car->engine_health < 0.60f)
         {
             hud_text_right(car->engine_health < 0.25f ? "ENGINE CRITICAL" : "ENGINE DAMAGED",

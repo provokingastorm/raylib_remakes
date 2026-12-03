@@ -26,6 +26,8 @@
 #include "vehicle.h"
 #include "weapon.h"
 
+static void clear_controls(entity_t *player);
+
 #define CONTACT_RADIUS 2.6f
 #define SHOP_RADIUS 2.6f
 #define CAR_REACH 1.7f /* meters from the car's side            */
@@ -179,6 +181,17 @@ interaction_t player_interaction_for(game_t *const game, const entity_t *const p
     {
         return INTERACTION_NONE;
     }
+    if (player->vehicle_action != PLAYER_VEHICLE_ACTION_NONE)
+    {
+        const char *const action_text =
+            player->vehicle_action == PLAYER_VEHICLE_ACTION_ENTER_APPROACH
+                ? "Approaching door, move to cancel"
+                : (player->vehicle_action == PLAYER_VEHICLE_ACTION_ENTER_SEAT
+                       ? "Getting in, move to cancel"
+                       : "Getting out");
+        snprintf(prompt, (size_t)prompt_size, "%s", action_text);
+        return INTERACTION_PROGRESS;
+    }
     if (player->state == HUMAN_STATE_IN_VEHICLE)
     {
         snprintf(prompt, (size_t)prompt_size, "Get out");
@@ -254,6 +267,29 @@ static void enter_car(game_t *const game, entity_t *const player, entity_t *cons
     }
 }
 
+static bool stage_vehicle_action(const game_t *const game, const int slot,
+                                 const entity_t *const player)
+{
+    return slot == game->local_slot && game->net.role == NET_ROLE_OFFLINE && !game->headless &&
+           !game->scripted_input && (player->flags & ENTITY_FLAG_AUTOPILOT) == 0u;
+}
+
+static void begin_vehicle_action(game_t *const game, entity_t *const player,
+                                 const player_vehicle_action_t action, const entity_t *const car,
+                                 const float duration)
+{
+    player->vehicle_action = action;
+    player->vehicle_action_timer = duration;
+    player->vehicle_action_target = entity_get_handle(game, car);
+}
+
+static void clear_vehicle_action(entity_t *const player)
+{
+    player->vehicle_action = PLAYER_VEHICLE_ACTION_NONE;
+    player->vehicle_action_timer = 0.0f;
+    player->vehicle_action_target = ENTITY_HANDLE_NONE;
+}
+
 static void interact(game_t *const game, const int slot, entity_t *const player)
 {
     char prompt[96];
@@ -263,11 +299,28 @@ static void interact(game_t *const game, const int slot, entity_t *const player)
     case INTERACTION_EXIT_CAR:
     {
         entity_t *const car = entity_from_handle(game, player->vehicle);
+        if (car != NULL && car->burn_timer <= 0.0f && stage_vehicle_action(game, slot, player) &&
+            fabsf(car->forward_speed) < 3.0f)
+        {
+            if (!vehicle_exit_available(game, player))
+            {
+                break;
+            }
+            car->drive_mode = DRIVE_NONE;
+            car->ctl_throttle = 0.0f;
+            car->ctl_steer = 0.0f;
+            car->ctl_brake = 1.0f;
+            car->ctl_handbrake = true;
+            begin_vehicle_action(game, player, PLAYER_VEHICLE_ACTION_EXIT, car, 0.18f);
+            clear_controls(player);
+            break;
+        }
         vehicle_exit(game, player);
         if (car != NULL)
         {
             car->drive_mode = DRIVE_NONE;
             car->ctl_throttle = 0.0f;
+            car->ctl_handbrake = false;
         }
         break;
     }
@@ -295,7 +348,16 @@ static void interact(game_t *const game, const int slot, entity_t *const player)
         entity_t *const car = nearest_car(game, player);
         if (car != NULL)
         {
-            enter_car(game, player, car);
+            if (stage_vehicle_action(game, slot, player))
+            {
+                begin_vehicle_action(game, player, PLAYER_VEHICLE_ACTION_ENTER_APPROACH, car,
+                                     0.12f);
+                clear_controls(player);
+            }
+            else
+            {
+                enter_car(game, player, car);
+            }
         }
         break;
     }
@@ -1197,8 +1259,88 @@ void player_cmd_end_step(player_cmd_t *const cmd)
     cmd->weapon_slot = 0;
 }
 
+static bool vehicle_action_cancelled(const entity_t *const player, const player_cmd_t *const cmd)
+{
+    if (!cmd->active || cmd->pressed[INPUT_BUTTON_INTERACT] || cmd->pressed[INPUT_BUTTON_BACK])
+    {
+        return true;
+    }
+    if (player->vehicle_action == PLAYER_VEHICLE_ACTION_ENTER_APPROACH ||
+        player->vehicle_action == PLAYER_VEHICLE_ACTION_ENTER_SEAT)
+    {
+        return cmd->move.x * cmd->move.x + cmd->move.y * cmd->move.y > 0.04f ||
+               cmd->held[INPUT_BUTTON_FIRE] || cmd->held[INPUT_BUTTON_JUMP];
+    }
+    return fabsf(cmd->move.x) > 0.2f || cmd->accelerate > 0.2f;
+}
+
+static bool update_vehicle_action(game_t *const game, entity_t *const player,
+                                  const player_cmd_t *const cmd, const float dt)
+{
+    if (player->vehicle_action == PLAYER_VEHICLE_ACTION_NONE)
+    {
+        return false;
+    }
+
+    const player_vehicle_action_t action = player->vehicle_action;
+    entity_t *const car = entity_from_handle(game, player->vehicle_action_target);
+    if (vehicle_action_cancelled(player, cmd) || car == NULL ||
+        (action == PLAYER_VEHICLE_ACTION_EXIT &&
+         (!entity_handle_equals(player->vehicle, player->vehicle_action_target) ||
+          player->state != HUMAN_STATE_IN_VEHICLE || !vehicle_exit_available(game, player))) ||
+        (action != PLAYER_VEHICLE_ACTION_EXIT &&
+         (player->state != HUMAN_STATE_ACTIVE || !vehicle_is_drivable(car) ||
+          (car->flags & ENTITY_FLAG_LOCKED) != 0u ||
+          vehicle_distance_to(car, player->position) > CAR_REACH + 0.25f)))
+    {
+        if (action == PLAYER_VEHICLE_ACTION_EXIT && car != NULL)
+        {
+            car->ctl_handbrake = false;
+        }
+        clear_vehicle_action(player);
+        clear_controls(player);
+        return true;
+    }
+
+    clear_controls(player);
+    if (action == PLAYER_VEHICLE_ACTION_EXIT)
+    {
+        car->ctl_throttle = 0.0f;
+        car->ctl_steer = 0.0f;
+        car->ctl_brake = 1.0f;
+        car->ctl_handbrake = true;
+    }
+
+    player->vehicle_action_timer -= dt;
+    if (player->vehicle_action_timer > 0.0f)
+    {
+        return true;
+    }
+
+    if (action == PLAYER_VEHICLE_ACTION_ENTER_APPROACH)
+    {
+        player->vehicle_action = PLAYER_VEHICLE_ACTION_ENTER_SEAT;
+        player->vehicle_action_timer = 0.15f;
+        return true;
+    }
+
+    clear_vehicle_action(player);
+    if (action == PLAYER_VEHICLE_ACTION_EXIT)
+    {
+        vehicle_exit(game, player);
+        car->drive_mode = DRIVE_NONE;
+        car->ctl_throttle = 0.0f;
+        car->ctl_handbrake = false;
+    }
+    else
+    {
+        enter_car(game, player, car);
+    }
+    return true;
+}
+
 static void update_slot(game_t *const game, const int slot, const player_cmd_t *const cmd,
-                        bool *const dialogue_moved)
+                        const float dt, bool *const dialogue_moved)
 {
     entity_t *const player = entity_from_handle(game, game->players[slot].entity);
     if (player == NULL)
@@ -1215,6 +1357,15 @@ static void update_slot(game_t *const game, const int slot, const player_cmd_t *
     }
     if (!human_alive(player))
     {
+        if (player->vehicle_action == PLAYER_VEHICLE_ACTION_EXIT)
+        {
+            entity_t *const car = entity_from_handle(game, player->vehicle_action_target);
+            if (car != NULL)
+            {
+                car->ctl_handbrake = false;
+            }
+        }
+        clear_vehicle_action(player);
         clear_controls(player);
         return;
     }
@@ -1238,6 +1389,11 @@ static void update_slot(game_t *const game, const int slot, const player_cmd_t *
                 car->ctl_brake = 1.0f;
             }
         }
+        return;
+    }
+
+    if (update_vehicle_action(game, player, cmd, dt))
+    {
         return;
     }
 
@@ -1265,7 +1421,6 @@ static void update_slot(game_t *const game, const int slot, const player_cmd_t *
 
 void player_update(game_t *const game, const float dt)
 {
-    (void)dt;
     bool dialogue_moved = false;
     for (int slot = 0; slot < MAX_PLAYERS; ++slot)
     {
@@ -1278,7 +1433,7 @@ void player_update(game_t *const game, const float dt)
         {
             player_local_cmd(game, &seat->cmd);
         }
-        update_slot(game, slot, &seat->cmd, &dialogue_moved);
+        update_slot(game, slot, &seat->cmd, dt, &dialogue_moved);
         if (seat->remote)
         {
             player_cmd_end_step(&seat->cmd);

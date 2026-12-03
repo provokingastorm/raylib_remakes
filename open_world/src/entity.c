@@ -55,6 +55,7 @@ entity_t *entity_spawn(game_t *const game, const entity_kind_t kind)
         entity->district_lock = -1;
         entity->target = ENTITY_HANDLE_NONE;
         entity->vehicle = ENTITY_HANDLE_NONE;
+        entity->vehicle_action_target = ENTITY_HANDLE_NONE;
         entity->owner = ENTITY_HANDLE_NONE;
         entity->last_attacker = ENTITY_HANDLE_NONE;
         for (int seat = 0; seat <= MAX_SEATS; ++seat)

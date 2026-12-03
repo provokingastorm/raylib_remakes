@@ -191,6 +191,15 @@ typedef enum vehicle_tire_e
 }
 vehicle_tire_t;
 
+typedef enum player_vehicle_action_e
+{
+    PLAYER_VEHICLE_ACTION_NONE = 0,
+    PLAYER_VEHICLE_ACTION_ENTER_APPROACH,
+    PLAYER_VEHICLE_ACTION_ENTER_SEAT,
+    PLAYER_VEHICLE_ACTION_EXIT
+}
+player_vehicle_action_t;
+
 /* ========================================================================== */
 /* The fat entity                                                             */
 /* ========================================================================== */
@@ -266,6 +275,9 @@ typedef struct entity_s
     /* ---- Person <-> vehicle --------------------------------------------- */
     entity_handle_t vehicle; /* car this person is in                  */
     int seat;                /* 0 driver, 1.. passengers               */
+    player_vehicle_action_t vehicle_action;
+    float vehicle_action_timer;
+    entity_handle_t vehicle_action_target;
 
     /* ---- Person: AI (ai.c, crowd.c) ------------------------------------- */
     int brain_index; /* game->brains slot, -1 = none           */

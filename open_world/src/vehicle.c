@@ -585,6 +585,9 @@ bool vehicle_enter(game_t *const game, entity_t *const car, entity_t *const pers
     person->state = HUMAN_STATE_IN_VEHICLE;
     person->vehicle = entity_get_handle(game, car);
     person->seat = seat;
+    person->vehicle_action = PLAYER_VEHICLE_ACTION_NONE;
+    person->vehicle_action_timer = 0.0f;
+    person->vehicle_action_target = ENTITY_HANDLE_NONE;
     person->velocity = CLITERAL(Vector3)
     {
         0.0f, 0.0f, 0.0f
@@ -630,11 +633,55 @@ static bool exit_spot_free(game_t *const game, const entity_t *const car, const 
     return true;
 }
 
+static bool find_exit_spot(game_t *const game, const entity_t *const car, float *const out_x,
+                           float *const out_z)
+{
+    const vehicle_def_t *const def = vehicle_def(car->model);
+    const Vector3 right = yaw_right(car->yaw);
+    const Vector3 forward = yaw_forward(car->yaw);
+    const float side = def->size.x * 0.5f + 0.55f;
+    /* Driver side is the left; try both sides, then behind, then in front. */
+    const float offsets[4][2] =
+    {
+        {-side, 0.4f}, {side, 0.4f}, {0.0f, -(def->size.z * 0.5f + 0.7f)},
+        {0.0f, def->size.z * 0.5f + 0.7f}
+    };
+    for (int index = 0; index < 4; ++index)
+    {
+        const float x = car->position.x + right.x * offsets[index][0] +
+                        forward.x * offsets[index][1];
+        const float z = car->position.z + right.z * offsets[index][0] +
+                        forward.z * offsets[index][1];
+        if (exit_spot_free(game, car, x, z))
+        {
+            *out_x = x;
+            *out_z = z;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool vehicle_exit_available(game_t *const game, const entity_t *const person)
+{
+    if (person == NULL || person->state != HUMAN_STATE_IN_VEHICLE)
+    {
+        return false;
+    }
+    entity_t *const car = entity_from_handle(game, person->vehicle);
+    float x;
+    float z;
+    return car != NULL && find_exit_spot(game, car, &x, &z);
+}
+
 void vehicle_exit(game_t *const game, entity_t *const person)
 {
     entity_t *const car = entity_from_handle(game, person->vehicle);
     person->state = HUMAN_STATE_ACTIVE;
     person->vehicle = ENTITY_HANDLE_NONE;
+    person->vehicle_action = PLAYER_VEHICLE_ACTION_NONE;
+    person->vehicle_action_timer = 0.0f;
+    person->vehicle_action_target = ENTITY_HANDLE_NONE;
     if (car == NULL)
     {
         return;
@@ -647,41 +694,9 @@ void vehicle_exit(game_t *const game, entity_t *const person)
     const Vector3 right = yaw_right(car->yaw);
     const Vector3 forward = yaw_forward(car->yaw);
     const float side = def->size.x * 0.5f + 0.55f;
-    /* Driver side is the left; try both sides, then behind, then in front. */
-    const float offsets[4][2] =
-    {
-        {
-            -side, 0.4f
-        }
-        ,
-                                  {
-                                      side, 0.4f
-                                  }
-                                  ,
-                                  {
-                                      0.0f, -(def->size.z * 0.5f + 0.7f)
-                                  }
-                                  ,
-                                  {
-                                      0.0f, def->size.z * 0.5f + 0.7f
-                                  }
-                                  }
-                                  ;
     float x = car->position.x - right.x * side;
     float z = car->position.z - right.z * side;
-    for (int index = 0; index < 4; ++index)
-    {
-        const float cx =
-            car->position.x + right.x * offsets[index][0] + forward.x * offsets[index][1];
-        const float cz =
-            car->position.z + right.z * offsets[index][0] + forward.z * offsets[index][1];
-        if (exit_spot_free(game, car, cx, cz))
-        {
-            x = cx;
-            z = cz;
-            break;
-        }
-    }
+    (void)find_exit_spot(game, car, &x, &z);
     person->position = CLITERAL(Vector3)
     {
         x, city_base_height(x, z), z

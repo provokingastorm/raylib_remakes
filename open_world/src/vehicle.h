@@ -68,6 +68,9 @@ bool vehicle_enter(game_t *game, entity_t *vehicle, entity_t *person, int seat);
 /* Puts a person back on foot beside the car.  A fast exit is a tumble. */
 void vehicle_exit(game_t *game, entity_t *person);
 
+/* Whether an occupant has a clear spot to leave the vehicle safely. */
+bool vehicle_exit_available(game_t *game, const entity_t *person);
+
 /* Everybody out (the car is burning). */
 void vehicle_eject_all(game_t *game, entity_t *vehicle);
 
