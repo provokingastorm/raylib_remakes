@@ -334,6 +334,8 @@ static bool routed(const entity_t *const car)
            car->drive_mode == DRIVE_CHASE;
 }
 
+static void advance_edge(game_t *game, entity_t *car);
+
 static void ensure_edge(game_t *const game, entity_t *const car)
 {
     if (car->route_from >= 0 && car->route_to >= 0 && road_adjacent(car->route_from, car->route_to))
@@ -343,7 +345,7 @@ static void ensure_edge(game_t *const game, entity_t *const car)
         const float along = (car->position.x - start.x) * direction.x +
                             (car->position.z - start.z) * direction.z;
         /* Recover after a teleport, hard shove, or missed intersection. */
-        if (along <= BLOCK_PITCH + 6.0f)
+        if (along >= -6.0f && along <= BLOCK_PITCH + 6.0f)
         {
             return;
         }
@@ -361,6 +363,35 @@ static void ensure_edge(game_t *const game, entity_t *const car)
     else
     {
         car->route_next = random_next(game, car, a, b);
+    }
+}
+
+/* Catch up across a turn when a shove or frame hitch carries a car past its
+ * planned corner.  Re-evaluate the new edge in the same step so the target
+ * never stays behind the car for another full frame. */
+static void advance_passed_turns(game_t *const game, entity_t *const car)
+{
+    for (int passed = 0; passed < 3 && car->route_next >= 0; ++passed)
+    {
+        const int a = car->route_from;
+        const int b = car->route_to;
+        const int c = car->route_next;
+        if (!road_adjacent(a, b) || !road_adjacent(b, c))
+        {
+            return;
+        }
+        const Vector3 turn = road_turn_point(a, b, c);
+        const Vector3 lane_dir = road_direction(a, b);
+        const Vector3 lane_start = road_lane_point(a, b, 0.0f);
+        const float along = (car->position.x - lane_start.x) * lane_dir.x +
+                            (car->position.z - lane_start.z) * lane_dir.z;
+        const float turn_along = (turn.x - lane_start.x) * lane_dir.x +
+                                 (turn.z - lane_start.z) * lane_dir.z;
+        if (along < turn_along - 2.5f)
+        {
+            return;
+        }
+        advance_edge(game, car);
     }
 }
 
@@ -723,6 +754,7 @@ void traffic_drive(game_t *const game, entity_t *const car, const float dt)
                 plan_route(car);
             }
         }
+        advance_passed_turns(game, car);
         const int a = car->route_from;
         const int b = car->route_to;
         const int c = car->route_next;
@@ -733,11 +765,6 @@ void traffic_drive(game_t *const game, entity_t *const car, const float dt)
                             (car->position.z - lane_start.z) * lane_dir.z;
         const float turn_along =
             (turn.x - lane_start.x) * lane_dir.x + (turn.z - lane_start.z) * lane_dir.z;
-        if (c >= 0 && along >= turn_along - 2.5f)
-        {
-            advance_edge(game, car);
-            return;
-        }
         const float look = 5.0f + fabsf(speed) * 0.45f;
         const float reach = along + look;
         if (reach <= turn_along || c < 0)
@@ -769,11 +796,15 @@ void traffic_drive(game_t *const game, entity_t *const car, const float dt)
             const float remaining = turn_along - along;
             if (straightness < 0.5f && remaining < TURN_SLOW_DISTANCE)
             {
+                const vehicle_def_t *const handling = vehicle_def(car->model);
+                const float severity = fmaxf(0.0f, fminf(1.0f, (0.5f - straightness) / 1.5f));
+                const float agility = fmaxf(
+                    0.65f, fminf(1.2f, sqrtf(4.0f / handling->wheelbase) *
+                                          sqrtf(1500.0f / handling->mass)));
+                const float chase_factor = car->drive_mode == DRIVE_CHASE ? 1.35f : 1.0f;
+                const float turn_base = TRAFFIC_TURN_SPEED + 1.5f - severity * 3.5f;
                 const float corner_speed =
-                    straightness < -0.5f
-                        ? 4.0f
-                        : fminf(TRAFFIC_TURN_SPEED * (car->drive_mode == DRIVE_CHASE ? 1.6f : 1.0f),
-                                engine_speed * 0.55f);
+                    fminf(turn_base * agility * chase_factor, engine_speed * 0.55f);
                 const float blend = fmaxf(0.0f, remaining) / TURN_SLOW_DISTANCE;
                 desired = fminf(desired, corner_speed + (desired - corner_speed) * blend);
             }
