@@ -24,6 +24,7 @@
  *   traffic.c     traffic population and the NPC driver
  *   crowd.c       pedestrians, foot patrols, spawn helpers
  *   heat.c        police attention
+ *   interior.c    building doors and the rooms behind them
  *   turf.c        gang hideouts
  *   mission.c     the mission runner
  *   missions.c    the story, as data

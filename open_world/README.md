@@ -43,6 +43,16 @@ Traffic keeps right, pedestrians walk the sidewalks and cross at the
 corners, and the day turns to a neon night every 18 minutes. Walk up to any
 car and press E to get in. If someone is driving, you pull them out.
 
+A few doors have a lit sign over them. Press E at one to go inside:
+- **the safehouse**, upstairs in the Elm Heights walk-up by the diner
+- **the Halden Building's 14th floor**, an office floor in The Spire
+- **a workshop** on Foundry Row
+- **the Brine Barrel**, a dockside bar in Saltmarsh Docks
+
+Rooms are solid, and their low furniture works as cover. Doors stay shut
+while the police are after you. Inside, the minimap and map show where the
+door is, and E at the door on your way out puts you back on the sidewalk.
+
 ### Story and side content
 
 - **Missions.** Yellow markers on the map are contacts: **I** is Ines at the
@@ -194,6 +204,10 @@ up, and shoot anything hostile.
    every spot.
 2. **Traffic.** 120 s of traffic and crowds around a moving player. No car
    may leave the island or go NaN, and traffic must be dense enough.
+   **Interiors**, in the same part: every door is reachable on foot and
+   shut while wanted. Going in and out works through the real controls.
+   Walls hold the player and stop shots, and traffic comes back after a
+   spell indoors.
 3. **Missions.** An autopilot in god mode plays each story mission from its
    contact to MISSION PASSED. It walks, steals cars, drives with the
    traffic AI, chases vans and shoots.
@@ -201,7 +215,8 @@ up, and shoot anything hostile.
 
 The exit code is nonzero if anything fails. `--capture` plays a scripted
 session at a fixed 1/60 s step and saves PNGs and a state log. It covers
-the title, streets by day and night, aiming, a firefight, driving, a police
+the title, streets by day and night, aiming, a firefight, cover, each
+building door and the room behind it, driving, a police
 response, an explosion, the map, the shop, dialogue and death. Neither tool
 reads or writes your save.
 
@@ -226,6 +241,7 @@ One file per system; `src/main.c` has the full map.
 | `traffic.c`        | Traffic population, lane following, pursuits               |
 | `crowd.c`          | Pedestrians, gang and police foot patrols                  |
 | `heat.c`           | Police heat, dispatch and evasion                          |
+| `interior.c`       | Building doors, the rooms behind them, the teleport        |
 | `turf.c`           | Gang hideouts                                              |
 | `mission.c`        | Mission runner                                             |
 | `missions.c`       | The seven missions, as data                                |

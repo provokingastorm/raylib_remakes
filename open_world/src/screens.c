@@ -18,6 +18,7 @@
 #include "game.h"
 #include "netgame.h"
 #include "human.h"
+#include "interior.h"
 #include "mission.h"
 #include "player.h"
 #include "save.h"
@@ -863,11 +864,13 @@ static void map_draw(game_t *const game)
     BeginMode2D(camera);
     hud_draw_map(game, ppm, true);
     const entity_t *const player = game_player_const(game);
+    const Vector3 here =
+        player != NULL ? interior_map_position(&game->city, player->position) : Vector3Zero();
     Vector3 objective;
     const bool has_objective = mission_objective_position(game, &objective);
     if (player != NULL && has_objective)
     {
-        hud_draw_route(game, player->position, objective, 4.0f / ppm,
+        hud_draw_route(game, here, objective, 4.0f / ppm,
                        CLITERAL(Color)
                        {
                            255, 210, 70, 230
@@ -876,7 +879,7 @@ static void map_draw(game_t *const game)
     }
     else if (player != NULL && game->has_waypoint)
     {
-        hud_draw_route(game, player->position, game->waypoint, 4.0f / ppm,
+        hud_draw_route(game, here, game->waypoint, 4.0f / ppm,
                        CLITERAL(Color)
                        {
                            190, 120, 255, 230
@@ -972,7 +975,7 @@ static void map_draw(game_t *const game)
         const Vector2 at =
             GetWorldToScreen2D(CLITERAL(Vector2)
             {
-                player->position.x, player->position.z
+                here.x, here.z
             }
             , camera);
         const float s = render_ui_scale();

@@ -98,6 +98,10 @@ typedef struct render_state_s
     Mesh unit_cylinder; /* radius 0.5, height 1, base at 0   */
     Mesh unit_quad;     /* flat 1 x 1 on y = 0, centered     */
     Mesh unit_quad_additive;
+    Mesh interior_rooms[MAX_INTERIORS]; /* interior.c                 */
+    bool interior_has_room[MAX_INTERIORS];
+    Mesh interior_doors;                /* every door on the island   */
+    bool interior_has_doors;
 
     /* This frame's lighting. */
     Vector3 sun_dir;

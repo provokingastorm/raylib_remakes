@@ -223,6 +223,21 @@ city_hideout_t;
 
 #define MAX_HIDEOUTS 9
 
+/* A door on the island and the room it leads to (interior.c). */
+typedef struct city_interior_s
+{
+    bool valid;
+    int style;        /* which room (interior.c's table)         */
+    Vector3 door;     /* outside: where you stand to go in       */
+    float door_yaw;   /* facing the wall                         */
+    Vector3 frame;    /* the door's foot, on the wall            */
+    Vector3 room_min; /* inside the walls, floor at room_min.y   */
+    Vector3 room_max;
+    Vector3 exit;     /* inside: where you stand to leave        */
+    float exit_yaw;   /* facing the exit door                    */
+}
+city_interior_t;
+
 typedef struct city_s
 {
     city_block_t blocks[CITY_BLOCKS][CITY_BLOCKS]; /* [z][x]               */
@@ -244,6 +259,8 @@ typedef struct city_s
 
     city_hideout_t hideouts[MAX_HIDEOUTS];
     int hideout_count;
+
+    city_interior_t interiors[MAX_INTERIORS];
 
     /* Collision grid: cell -> [cell_start, cell_start + cell_count) in refs. */
     int cell_start[COLLISION_GRID * COLLISION_GRID];

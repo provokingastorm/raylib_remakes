@@ -21,6 +21,7 @@
 #include "camera.h"
 #include "game.h"
 #include "human.h"
+#include "interior.h"
 #include "hud.h"
 #include "mission.h"
 #include "particles.h"
@@ -1727,7 +1728,8 @@ void netgame_client_step(game_t *const game, const float dt)
     const entity_t *const me = game_player_const(game);
     if (me != NULL)
     {
-        const district_t district = city_district_at(&game->city, me->position.x, me->position.z);
+        const Vector3 where = interior_map_position(&game->city, me->position);
+        const district_t district = city_district_at(&game->city, where.x, where.z);
         if (district != game->last_district)
         {
             if (game->last_district != DISTRICT_COUNT)

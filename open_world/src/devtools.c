@@ -16,6 +16,7 @@
 #include "game.h"
 #include "heat.h"
 #include "human.h"
+#include "interior.h"
 #include "mission.h"
 #include "petelib_devtools.h"
 #include "petelib_net.h"
@@ -612,6 +613,173 @@ static const city_box_t *find_plaza_barrier(const game_t *const game, int skip)
 
 /* Player cover with real input: take it behind a plaza barrier, check it
  * stops a bullet, slide to the end, pop up to aim over it, walk away. */
+/* Presses interact for one step, then lets the game run a little. */
+static void press_interact(game_t *const game)
+{
+    game->input.pressed[INPUT_BUTTON_INTERACT] = true;
+    run_seconds(game, 0.5f);
+}
+
+static int count_live_cars(const game_t *const game)
+{
+    int cars = 0;
+    for (int index = 0; index < MAX_ENTITIES; ++index)
+    {
+        const entity_t *const entity = &game->entities[index];
+        cars += entity_is_live(entity) && entity->kind == ENTITY_KIND_VEHICLE ? 1 : 0;
+    }
+    return cars;
+}
+
+/* Every door: reachable on foot, shut while wanted, in and out through the
+ * real controls, and a room whose walls hold people and bullets. */
+static int verify_interiors(game_t *const game)
+{
+    game_new(game);
+    entity_t *const player = game_player(game);
+    if (player == NULL)
+    {
+        printf("  FAIL: no player\n");
+        return 1;
+    }
+    player->flags |= ENTITY_FLAG_GOD;
+    int failures = 0;
+    int doors = 0;
+    const city_t *const city = &game->city;
+    const Vector3 home = city->spots[SPOT_SAFEHOUSE];
+    const int home_component = nav_component_at(&game->nav, home.x, home.z);
+    for (int index = 0; index < MAX_INTERIORS; ++index)
+    {
+        const city_interior_t *const room = &city->interiors[index];
+        if (!room->valid)
+        {
+            printf("  interior %d: no door on this map\n", index);
+            continue;
+        }
+        ++doors;
+        int problems = 0;
+        if (nav_component_at(&game->nav, room->door.x, room->door.z) != home_component)
+        {
+            printf("  FAIL: interior %d door (%.1f, %.1f) is not walkable from the safehouse\n",
+                   index, room->door.x, room->door.z);
+            ++problems;
+        }
+
+        /* Shut while wanted. */
+        player->position = room->door;
+        player->prev_position = room->door;
+        game->heat.level = 1;
+        run_seconds(game, 0.2f);
+        press_interact(game);
+        if (interior_at(city, player->position) >= 0)
+        {
+            printf("  FAIL: interior %d let a wanted player in\n", index);
+            ++problems;
+        }
+        heat_reset(game);
+
+        /* In through the door, standing on the floor. */
+        player->position = room->door;
+        player->prev_position = room->door;
+        run_seconds(game, 0.2f);
+        press_interact(game);
+        if (interior_at(city, player->position) != index ||
+            fabsf(player->position.y - room->room_min.y) > 0.2f)
+        {
+            printf("  FAIL: interior %d: entering left the player at (%.1f, %.2f, %.1f)\n", index,
+                   player->position.x, player->position.y, player->position.z);
+            ++failures;
+            continue;
+        }
+
+        /* Bullets fired across the room stop at its walls. */
+        const Vector3 middle = { (room->room_min.x + room->room_max.x) * 0.5f, 1.4f,
+                                 (room->room_min.z + room->room_max.z) * 0.5f };
+        for (int ray = 0; ray < 8; ++ray)
+        {
+            const float angle = (float)ray * PI * 0.25f;
+            const Vector3 dir = { sinf(angle), 0.0f, cosf(angle) };
+            const city_hit_t hit = city_raycast(city, middle, dir, 200.0f, BOX_FLAG_SHOTS);
+            if (!hit.hit || interior_at(city, hit.point) != index)
+            {
+                printf("  FAIL: interior %d: a shot left the room (ray %d)\n", index, ray);
+                ++problems;
+                break;
+            }
+        }
+
+        /* Walk hard into the back wall and the side walls: still inside. */
+        game->input.move = CLITERAL(Vector2){ 0.6f, 1.0f };
+        run_seconds(game, 4.0f);
+        game->input.move = CLITERAL(Vector2){ -1.0f, 0.3f };
+        run_seconds(game, 4.0f);
+        game->input.move = CLITERAL(Vector2){ 0.0f, 0.0f };
+        if (interior_at(city, player->position) != index ||
+            player->position.x < room->room_min.x || player->position.x > room->room_max.x ||
+            player->position.z < room->room_min.z || player->position.z > room->room_max.z)
+        {
+            printf("  FAIL: interior %d: walked out through a wall to (%.1f, %.1f)\n", index,
+                   player->position.x, player->position.z);
+            ++problems;
+        }
+
+        /* Out again, onto the sidewalk by the door. */
+        player->position = room->exit;
+        player->prev_position = room->exit;
+        run_seconds(game, 0.2f);
+        press_interact(game);
+        const float dx = player->position.x - room->door.x;
+        const float dz = player->position.z - room->door.z;
+        if (interior_at(city, player->position) >= 0 || dx * dx + dz * dz > 1.0f)
+        {
+            printf("  FAIL: interior %d: leaving put the player at (%.1f, %.1f)\n", index,
+                   player->position.x, player->position.z);
+            ++problems;
+        }
+        if (problems == 0)
+        {
+            printf("  interior %d: ok, door at (%.0f, %.0f) in %s\n", index, room->door.x,
+                   room->door.z,
+                   district_name(city_district_at(city, room->door.x, room->door.z)));
+        }
+        failures += problems;
+    }
+    if (doors < MAX_INTERIORS)
+    {
+        printf("  FAIL: only %d of %d doors placed on the default map\n", doors, MAX_INTERIORS);
+        ++failures;
+    }
+
+    /* A while indoors empties the streets; they fill again outside. */
+    const city_interior_t *const safehouse = &city->interiors[0];
+    if (safehouse->valid)
+    {
+        player->position = safehouse->door;
+        player->prev_position = safehouse->door;
+        run_seconds(game, 0.2f);
+        press_interact(game);
+        run_seconds(game, 30.0f);
+        const int cars_inside = count_live_cars(game);
+        player->position = safehouse->exit;
+        player->prev_position = safehouse->exit;
+        run_seconds(game, 0.2f);
+        press_interact(game);
+        run_seconds(game, 30.0f);
+        const int cars_after = count_live_cars(game);
+        if (cars_after < 10)
+        {
+            printf("  FAIL: only %d cars around the safehouse after coming out\n", cars_after);
+            ++failures;
+        }
+        else
+        {
+            printf("  streets: %d cars while indoors, %d after coming out\n", cars_inside,
+                   cars_after);
+        }
+    }
+    return failures;
+}
+
 static int verify_cover(game_t *const game)
 {
     game_new(game);
@@ -748,6 +916,8 @@ int devtools_run_verify(game_t *const game, const capture_state_t *const capture
         failures += verify_traffic(game);
         printf("== Cover ==\n");
         failures += verify_cover(game);
+        printf("== Interiors ==\n");
+        failures += verify_interiors(game);
     }
     printf("== Missions ==\n");
     for (int index = 0; index < MISSION_COUNT; ++index)
@@ -790,6 +960,7 @@ typedef enum capture_phase_e
     CAPTURE_AIMING,
     CAPTURE_FIREFIGHT,
     CAPTURE_COVER,
+    CAPTURE_INTERIORS,
     CAPTURE_DRIVING,
     CAPTURE_NIGHT,
     CAPTURE_POLICE,
@@ -1020,6 +1191,61 @@ bool devtools_capture_after_frame(game_t *const game, capture_state_t *const cap
             shoot(game, capture, "cover_aim");
             player->flags |= ENTITY_FLAG_AUTOPILOT;
             next_phase(capture);
+        }
+        break;
+    }
+    case CAPTURE_INTERIORS:
+    {
+        /* Each door at dusk, then the room behind it. */
+        const int room_index = frame / 140;
+        const int at = frame % 140;
+        if (player == NULL || room_index >= MAX_INTERIORS)
+        {
+            if (player != NULL)
+            {
+                player->flags |= ENTITY_FLAG_AUTOPILOT;
+            }
+            next_phase(capture);
+            break;
+        }
+        const city_interior_t *const room = &game->city.interiors[room_index];
+        if (!room->valid)
+        {
+            capture->frame += 139;   /* skip to the next room */
+            break;
+        }
+        static const char *const door_names[MAX_INTERIORS] = { "door_safehouse", "door_offices",
+                                                               "door_workshop", "door_bar" };
+        static const char *const room_names[MAX_INTERIORS] = { "room_safehouse", "room_offices",
+                                                               "room_workshop", "room_bar" };
+        if (at == 0)
+        {
+            game->has_waypoint = false;
+            game->clock_hours = 19.5f;
+            player->flags &= ~ENTITY_FLAG_AUTOPILOT;
+            place_player(game, room->door, room->door_yaw);
+        }
+        if (at < 60)
+        {
+            game->camera.yaw = room->door_yaw + 0.45f;
+            game->camera.pitch = -0.08f;
+        }
+        if (at == 50)
+        {
+            shoot(game, capture, door_names[room_index]);
+        }
+        if (at == 60)
+        {
+            game->input.pressed[INPUT_BUTTON_INTERACT] = true;
+        }
+        if (at > 60)
+        {
+            game->camera.yaw = 0.35f;
+            game->camera.pitch = -0.2f;
+        }
+        if (at == 120)
+        {
+            shoot(game, capture, room_names[room_index]);
         }
         break;
     }

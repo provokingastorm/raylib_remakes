@@ -18,6 +18,7 @@
 #include "citymesh.h"
 #include "game.h"
 #include "hud.h"
+#include "interior.h"
 #include "human.h"
 #include "meshbuild.h"
 #include "mission.h"
@@ -198,6 +199,7 @@ void render_init(game_t *const game)
     render->unit_quad = build_unit_quad(MODE_UNLIT);
     render->unit_quad_additive = build_unit_quad(MODE_ADDITIVE);
     citymesh_build(game);
+    interior_build_meshes(game);
     render->ready = true;
 }
 
@@ -209,6 +211,7 @@ void render_shutdown(game_t *const game)
         return;
     }
     citymesh_free(render);
+    interior_free_meshes(game);
     UnloadMesh(render->unit_cube);
     UnloadMesh(render->unit_cube_glow);
     UnloadMesh(render->unit_cylinder);
@@ -400,6 +403,18 @@ static void compute_lighting(game_t *const game)
     render->fog_near = 70.0f + (1.0f - night) * 40.0f;
     render->fog_far = 360.0f + (1.0f - night) * 220.0f;
 
+    /* Indoors: the room's own lights, whatever the hour. */
+    if (interior_at(&game->city, game->camera.view.position) >= 0)
+    {
+        render->sun_dir = Vector3Normalize(CLITERAL(Vector3){ 0.35f, 1.0f, 0.25f });
+        render->sun_color = CLITERAL(Vector3){ 0.55f, 0.50f, 0.44f };
+        render->ambient_sky = CLITERAL(Vector3){ 0.50f, 0.48f, 0.46f };
+        render->ambient_ground = CLITERAL(Vector3){ 0.32f, 0.29f, 0.26f };
+        render->night = 0.7f;   /* lamps and screens glow */
+        render->fog_near = 200.0f;
+        render->fog_far = 400.0f;
+    }
+
     const Shader shader = render->world;
     const Vector3 eye = game->camera.view.position;
     const float fog_range[2] =
@@ -529,6 +544,7 @@ static void draw_city(game_t *const game)
     Material water = render->materials[RENDER_MATERIAL_PLAIN];
     water.maps[MATERIAL_MAP_DIFFUSE].color = WHITE;
     DrawMesh(render->water, water, MatrixIdentity());
+    interior_draw(game);
 }
 
 static bool near_camera(const game_t *const game, const Vector3 point, const float limit)

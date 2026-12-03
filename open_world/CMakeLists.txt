@@ -64,6 +64,7 @@ set(PORT_CALDER_GAME_SOURCES
     src/traffic.c
     src/crowd.c
     src/heat.c
+    src/interior.c
     src/turf.c
     src/mission.c
     src/missions.c

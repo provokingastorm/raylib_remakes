@@ -23,6 +23,7 @@
  */
 
 #include "city.h"
+#include "interior.h"
 
 #include <math.h>
 #include <string.h>
@@ -1761,6 +1762,9 @@ void city_generate_layout(city_t *const city, const unsigned int seed,
         }
     }
     waterfront(city);
+    city_build_grid(city);
+    /* Doors need the finished island; their rooms go in the grid too. */
+    interiors_generate(city);
     city_build_grid(city);
 }
 

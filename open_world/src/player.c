@@ -19,6 +19,7 @@
 #include "game.h"
 #include "heat.h"
 #include "human.h"
+#include "interior.h"
 #include "mission.h"
 #include "roads.h"
 #include "traffic.h"
@@ -218,6 +219,12 @@ interaction_t player_interaction_for(game_t *const game, const entity_t *const p
         snprintf(prompt, (size_t)prompt_size, "Shop at Calder Hardware");
         return INTERACTION_SHOP;
     }
+    bool leaving = false;
+    bool usable = false;
+    if (interior_door_near(game, player->position, &leaving, &usable, prompt, prompt_size) >= 0)
+    {
+        return INTERACTION_DOOR;
+    }
     const entity_t *const car = nearest_car(game, player);
     if (car != NULL)
     {
@@ -342,6 +349,9 @@ static void interact(game_t *const game, const int slot, entity_t *const player)
         {
             game_set_screen(game, GAME_SCREEN_SHOP);
         }
+        break;
+    case INTERACTION_DOOR:
+        interior_use_door(game, slot, player);
         break;
     case INTERACTION_ENTER_CAR:
     {

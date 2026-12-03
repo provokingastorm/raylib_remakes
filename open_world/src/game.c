@@ -18,6 +18,7 @@
 #include "crowd.h"
 #include "heat.h"
 #include "human.h"
+#include "interior.h"
 #include "level_data.h"
 #include "mission.h"
 #include "nav.h"
@@ -661,8 +662,9 @@ static void watch_slot(game_t *const game, const int slot, const float dt)
     /* Entering a district (the local player's HUD only). */
     if (slot == game->local_slot)
     {
-        const district_t district =
-            city_district_at(&game->city, player->position.x, player->position.z);
+        /* Indoors counts as where the door is: no notice for a doorway. */
+        const Vector3 where = interior_map_position(&game->city, player->position);
+        const district_t district = city_district_at(&game->city, where.x, where.z);
         if (district != game->last_district)
         {
             if (game->last_district != DISTRICT_COUNT)

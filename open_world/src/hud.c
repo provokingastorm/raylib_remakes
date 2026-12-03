@@ -22,6 +22,7 @@
 #include "game.h"
 #include "netgame.h"
 #include "human.h"
+#include "interior.h"
 #include "mission.h"
 #include "player.h"
 #include "roads.h"
@@ -480,7 +481,9 @@ static void render_minimap(game_t *const game, const entity_t *const player)
     const bool driving = player->state == HUMAN_STATE_IN_VEHICLE;
     const float meters = MINIMAP_METERS * (driving ? 1.6f : 1.0f);
     const float ppm = size / meters;
-    const Vector3 center = entity_lerp_position(player, game->alpha);
+    /* Indoors, the map shows where the door is. */
+    const Vector3 center =
+        interior_map_position(&game->city, entity_lerp_position(player, game->alpha));
     Camera2D camera;
     camera.target = CLITERAL(Vector2)
     {
@@ -836,7 +839,10 @@ static void draw_minimap_panel(game_t *const game, const entity_t *const player)
                  90, 150, 255, 255
              }
              );
-    hud_text(district_name(city_district_at(&game->city, player->position.x, player->position.z)),
+    const char *const room = interior_title_at(&game->city, player->position);
+    hud_text(room != NULL ? room
+                          : district_name(city_district_at(&game->city, player->position.x,
+                                                           player->position.z)),
              x, y - 26.0f, 16.0f, CLITERAL(Color)
              {
                  230, 230, 230, 220

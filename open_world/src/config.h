@@ -64,8 +64,16 @@
 #define MAX_CITY_LAMPS 1024
 #define MAX_CITY_MARKERS 1024
 #define COLLISION_CELL 8.0f
-#define COLLISION_ORIGIN (-48.0f)
-#define COLLISION_GRID 92 /* cells per side                 */
+#define COLLISION_ORIGIN (-928.0f) /* reaches the interiors (below)  */
+#define COLLISION_GRID 202         /* cells per side: -928 .. 688    */
+
+/* Building interiors are real rooms built far out at sea, off the south
+ * west corner: past the fog from anywhere on the island, and inside the
+ * +-1023 m co-op snapshots can encode.  Doors on the island teleport. */
+#define MAX_INTERIORS 4
+#define INTERIOR_ZONE_X (-900.0f)  /* first room's corner             */
+#define INTERIOR_ZONE_Z (-800.0f)
+#define INTERIOR_SPACING 60.0f     /* rooms side by side along x      */
 #define MAX_COLLISION_REFS 90000
 
 /* ========================================================================== */
