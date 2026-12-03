@@ -29,6 +29,8 @@
 
 #define ENTITY_DRAW_DISTANCE 230.0f
 #define LAMP_LIGHT_DISTANCE 120.0f
+#define LAMP_SWITCH_SPREAD 0.75f /* lamps switch on across this much of the ramp */
+#define LAMP_SWITCH_RAMP 0.12f   /* how long one lamp takes to warm up          */
 
 /* ========================================================================== */
 /* Setup                                                                      */
@@ -163,6 +165,7 @@ void render_init(game_t *const game)
     render->loc_fog_range = GetShaderLocation(render->world, "fogRange");
     render->loc_view_pos = GetShaderLocation(render->world, "viewPos");
     render->loc_night = GetShaderLocation(render->world, "night");
+    render->loc_lights = GetShaderLocation(render->world, "lights");
     render->loc_time = GetShaderLocation(render->world, "time");
 
     render->sky = LoadShaderFromMemory(shader_sky_vs, shader_sky_fs);
@@ -176,6 +179,7 @@ void render_init(game_t *const game)
     render->loc_sky_horizon = GetShaderLocation(render->sky, "skyHorizon");
     render->loc_sky_sun_color = GetShaderLocation(render->sky, "sunColor");
     render->loc_sky_night = GetShaderLocation(render->sky, "night");
+    render->loc_sky_dusk = GetShaderLocation(render->sky, "dusk");
     render->loc_sky_time = GetShaderLocation(render->sky, "time");
 
     citymesh_make_textures(render);
@@ -370,8 +374,10 @@ static void compute_lighting(game_t *const game)
                      }
                      ;
 
+    /* 1 in full day or full night, 0 at the swap from sun to moon. */
+    const float handover = smooth(0.0f, 0.6f, fabsf(1.0f - 2.0f * night));
     render->sun_dir = light_dir;
-    render->sun_color = sun_color;
+    render->sun_color = Vector3Scale(sun_color, handover);
     render->sky_top = top;
     render->sky_horizon = horizon;
     render->ambient_sky = mix3(mix3(CLITERAL(Vector3)
@@ -400,6 +406,8 @@ static void compute_lighting(game_t *const game)
                                   }
                                   , night);
     render->night = night;
+    render->lights = smooth(0.30f, -0.02f, elevation);
+    render->dusk = dusk;
     render->fog_near = 70.0f + (1.0f - night) * 40.0f;
     render->fog_far = 360.0f + (1.0f - night) * 220.0f;
 
@@ -411,6 +419,8 @@ static void compute_lighting(game_t *const game)
         render->ambient_sky = CLITERAL(Vector3){ 0.50f, 0.48f, 0.46f };
         render->ambient_ground = CLITERAL(Vector3){ 0.32f, 0.29f, 0.26f };
         render->night = 0.7f;   /* lamps and screens glow */
+        render->lights = 1.0f;
+        render->dusk = 0.0f;
         render->fog_near = 200.0f;
         render->fog_far = 400.0f;
     }
@@ -432,6 +442,7 @@ static void compute_lighting(game_t *const game)
     SetShaderValue(shader, render->loc_fog_range, fog_range, SHADER_UNIFORM_VEC2);
     SetShaderValue(shader, render->loc_view_pos, &eye, SHADER_UNIFORM_VEC3);
     SetShaderValue(shader, render->loc_night, &render->night, SHADER_UNIFORM_FLOAT);
+    SetShaderValue(shader, render->loc_lights, &render->lights, SHADER_UNIFORM_FLOAT);
     SetShaderValue(shader, render->loc_time, &time, SHADER_UNIFORM_FLOAT);
     (void)sun;
 }
@@ -485,6 +496,7 @@ static void draw_sky(game_t *const game)
     SetShaderValue(render->sky, render->loc_sky_horizon, &render->sky_horizon, SHADER_UNIFORM_VEC3);
     SetShaderValue(render->sky, render->loc_sky_sun_color, &render->sun_color, SHADER_UNIFORM_VEC3);
     SetShaderValue(render->sky, render->loc_sky_night, &render->night, SHADER_UNIFORM_FLOAT);
+    SetShaderValue(render->sky, render->loc_sky_dusk, &render->dusk, SHADER_UNIFORM_FLOAT);
     SetShaderValue(render->sky, render->loc_sky_time, &time, SHADER_UNIFORM_FLOAT);
     BeginShaderMode(render->sky);
     DrawRectangle(0, 0, (int)width, (int)height, WHITE);
@@ -657,28 +669,36 @@ static void draw_shadows(game_t *const game)
     rlEnableDepthMask();
 }
 
+/* How far a lamp has come on (0 .. 1).  Each lamp has its own switch-on
+ * point in the lights ramp, so a street lights up one lamp at a time at
+ * dusk and goes dark the same way at dawn. */
+static float lamp_on(const render_state_t *const render, const int index)
+{
+    const unsigned int hash = (unsigned int)index * 2654435761u;
+    const float threshold = (float)((hash >> 8) & 0xFFFFu) / 65535.0f * LAMP_SWITCH_SPREAD;
+    const float on = (render->lights - threshold) / LAMP_SWITCH_RAMP;
+    return on < 0.0f ? 0.0f : (on > 1.0f ? 1.0f : on);
+}
+
 static void draw_night_lights(game_t *const game)
 {
     render_state_t *const render = &game->render;
-    if (render->night < 0.05f)
+    if (render->lights < 0.01f)
     {
         return;
     }
-    const float strength = render->night;
+    const float strength = render->lights;
     rlDisableDepthMask();
     BeginBlendMode(BLEND_ADDITIVE);
-    const Color pool =
-    {
-        255, 196, 130, (unsigned char)(170.0f * strength)
-    }
-    ;
     for (int index = 0; index < game->city.lamp_count; ++index)
     {
         const Vector3 lamp = game->city.lamps[index];
-        if (!near_camera(game, lamp, LAMP_LIGHT_DISTANCE))
+        const float on = lamp_on(render, index);
+        if (on <= 0.0f || !near_camera(game, lamp, LAMP_LIGHT_DISTANCE))
         {
             continue;
         }
+        const Color pool = { 255, 196, 130, (unsigned char)(170.0f * on) };
         const float ground = city_base_height(lamp.x, lamp.z) + 0.06f;
         draw_decal(game, render->unit_quad_additive, CLITERAL(Vector3)
         {
@@ -747,16 +767,13 @@ static void draw_night_lights(game_t *const game)
     for (int index = 0; index < game->city.lamp_count; ++index)
     {
         const Vector3 lamp = game->city.lamps[index];
-        if (!near_camera(game, lamp, LAMP_LIGHT_DISTANCE * 1.5f))
+        const float on = lamp_on(render, index);
+        if (on <= 0.0f || !near_camera(game, lamp, LAMP_LIGHT_DISTANCE * 1.5f))
         {
             continue;
         }
         DrawBillboard(game->camera.view, render->glow, lamp, 2.6f,
-                      CLITERAL(Color)
-                      {
-                          255, 220, 170, (unsigned char)(150.0f * strength)
-                      }
-                      );
+                      CLITERAL(Color){ 255, 220, 170, (unsigned char)(150.0f * on) });
     }
     EndBlendMode();
     rlEnableDepthMask();

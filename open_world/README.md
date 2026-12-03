@@ -43,6 +43,11 @@ Traffic keeps right, pedestrians walk the sidewalks and cross at the
 corners, and the day turns to a neon night every 18 minutes. Walk up to any
 car and press E to get in. If someone is driving, you pull them out.
 
+Dusk is gradual. Office windows and street lamps switch on one at a time
+while the sun is still low, the sunset glows on the sun's side of the sky,
+and the sunlight fades out before the moonlight fades in. Dawn runs the
+same way in reverse.
+
 A few doors have a lit sign over them. Press E at one to go inside:
 - **the safehouse**, upstairs in the Elm Heights walk-up by the diner
 - **the Halden Building's 14th floor**, an office floor in The Spire
@@ -216,7 +221,8 @@ up, and shoot anything hostile.
 The exit code is nonzero if anything fails. `--capture` plays a scripted
 session at a fixed 1/60 s step and saves PNGs and a state log. It covers
 the title, streets by day and night, aiming, a firefight, cover, each
-building door and the room behind it, driving, a police
+building door and the room behind it, one street from late afternoon to
+night (`dusk_*`), driving, a police
 response, an explosion, the map, the shop, dialogue and death. Neither tool
 reads or writes your save.
 

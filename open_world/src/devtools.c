@@ -961,6 +961,7 @@ typedef enum capture_phase_e
     CAPTURE_FIREFIGHT,
     CAPTURE_COVER,
     CAPTURE_INTERIORS,
+    CAPTURE_DUSK,
     CAPTURE_DRIVING,
     CAPTURE_NIGHT,
     CAPTURE_POLICE,
@@ -1246,6 +1247,42 @@ bool devtools_capture_after_frame(game_t *const game, capture_state_t *const cap
         if (at == 120)
         {
             shoot(game, capture, room_names[room_index]);
+        }
+        break;
+    }
+    case CAPTURE_DUSK:
+    {
+        /* One street looking west into the sunset, from late afternoon to
+         * night: the light handover, lamps and windows coming on. */
+        static const float hours[] = { 16.8f, 17.6f, 18.0f, 18.25f, 18.5f, 18.8f, 19.3f, 20.5f };
+        static const char *const names[] = { "dusk_1_1648", "dusk_2_1736", "dusk_3_1800",
+                                             "dusk_4_1815", "dusk_5_1830", "dusk_6_1848",
+                                             "dusk_7_1918", "dusk_8_2030" };
+        const int count = (int)(sizeof(hours) / sizeof(hours[0]));
+        const int shot = frame / 40;
+        if (player == NULL || shot >= count)
+        {
+            if (player != NULL)
+            {
+                player->flags |= ENTITY_FLAG_AUTOPILOT;
+            }
+            next_phase(capture);
+            break;
+        }
+        if (frame == 0)
+        {
+            game->has_waypoint = false;
+            player->flags &= ~ENTITY_FLAG_AUTOPILOT;
+            place_player(game, CLITERAL(Vector3){ 5.0f * BLOCK_PITCH + 20.0f, 0.0f,
+                                                  4.0f * BLOCK_PITCH + 3.0f },
+                         -PI * 0.5f);
+        }
+        game->clock_hours = hours[shot];
+        game->camera.yaw = -PI * 0.5f + 0.25f;
+        game->camera.pitch = 0.1f;
+        if (frame % 40 == 30)
+        {
+            shoot(game, capture, names[shot]);
         }
         break;
     }

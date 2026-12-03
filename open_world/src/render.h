@@ -69,6 +69,7 @@ typedef struct render_state_s
     int loc_fog_range;
     int loc_view_pos;
     int loc_night;
+    int loc_lights;
     int loc_time;
     Shader sky;
     int loc_sky_resolution;
@@ -81,6 +82,7 @@ typedef struct render_state_s
     int loc_sky_horizon;
     int loc_sky_sun_color;
     int loc_sky_night;
+    int loc_sky_dusk;
     int loc_sky_time;
 
     /* Textures and materials. */
@@ -111,6 +113,8 @@ typedef struct render_state_s
     Vector3 ambient_sky;
     Vector3 ambient_ground;
     float night;
+    float lights; /* city lights: 0 off .. 1 all on, ahead of night */
+    float dusk;   /* sunset / sunrise glow, 0 .. 1                    */
     float fog_near;
     float fog_far;
     int chunks_drawn;
