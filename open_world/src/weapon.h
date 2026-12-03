@@ -70,4 +70,14 @@ int weapon_total_ammo(const entity_t *person, weapon_id_t weapon);
 /* Where bullets leave the gun. */
 Vector3 weapon_muzzle(const entity_t *person);
 
+/* Shooting from cars: only one-handed guns fit out of a window. */
+bool weapon_fits_car(weapon_id_t weapon);
+
+/* A seated shooter's window and gun muzzle, toward ctl_aim_point.  The
+ * driver and the back left seat use the left window, the others the right.
+ * `interpolated` places them on the drawn car rather than the simulated
+ * one.  False when the person is not in a car. */
+bool weapon_window(const game_t *game, const entity_t *person, bool interpolated,
+                   Vector3 *window, Vector3 *muzzle);
+
 #endif /* WEAPON_H */

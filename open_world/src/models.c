@@ -109,6 +109,49 @@ static Vector3 gun_size(const weapon_id_t weapon)
     }
 }
 
+/* A box from `from` toward `to`, `width` x `height` thick. */
+static void beam(const game_t *const game, const Vector3 from, const Vector3 to, const float width,
+                 const float height, const Color color)
+{
+    const Vector3 d = { to.x - from.x, to.y - from.y, to.z - from.z };
+    const float length = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+    if (length < 0.01f)
+    {
+        return;
+    }
+    const float yaw = atan2f(d.x, d.z);
+    const float pitch = -asinf(d.y / length);
+    Matrix m = MatrixScale(width, height, length);
+    m = MatrixMultiply(m, MatrixTranslate(0.0f, -height * 0.5f, length * 0.5f));
+    m = MatrixMultiply(m, MatrixRotateX(pitch));
+    m = MatrixMultiply(m, MatrixRotateY(yaw));
+    m = MatrixMultiply(m, MatrixTranslate(from.x, from.y, from.z));
+    cube(game, m, color);
+}
+
+void models_draw_window_gun(const game_t *const game, const entity_t *const person)
+{
+    Vector3 window;
+    Vector3 muzzle;
+    if (!weapon_window(game, person, true, &window, &muzzle))
+    {
+        return;
+    }
+    const Vector3 d = { muzzle.x - window.x, muzzle.y - window.y, muzzle.z - window.z };
+    const Vector3 grip = { window.x + d.x * 0.6f, window.y + d.y * 0.6f, window.z + d.z * 0.6f };
+    beam(game, window, grip, 0.13f, 0.13f, person->shirt);                    /* sleeve */
+    const Vector3 gun = gun_size(person->weapon);
+    const Vector3 tip = { grip.x + d.x / 0.55f * gun.z, grip.y + d.y / 0.55f * gun.z,
+                          grip.z + d.z / 0.55f * gun.z };
+    beam(game, grip, tip, gun.x, gun.y, CLITERAL(Color){ 30, 30, 34, 255 });  /* gun */
+    if (person->muzzle_timer > 0.0f)
+    {
+        Matrix flash = MatrixScale(0.22f, 0.22f, 0.22f);
+        flash = MatrixMultiply(flash, MatrixTranslate(tip.x, tip.y - 0.11f, tip.z));
+        glow_cube(game, flash, CLITERAL(Color){ 255, 210, 120, 255 });
+    }
+}
+
 void models_draw_human(const game_t *const game, const entity_t *const person)
 {
     const Vector3 position = entity_lerp_position(person, game->alpha);

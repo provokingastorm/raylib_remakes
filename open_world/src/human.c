@@ -940,8 +940,19 @@ void human_update_all(game_t *const game, const float dt)
         person->hit_flash -= dt;
         if (person->state == HUMAN_STATE_IN_VEHICLE)
         {
-            /* vehicle.c moves passengers; just keep weapons from firing. */
-            person->ctl_fire = false;
+            /* vehicle.c moves passengers.  A player leaning out of the
+             * window can fire (player.c sets that up); everyone else's
+             * guns stay put.  Reloads still run in the seat. */
+            const bool player = (person->flags & ENTITY_FLAG_PLAYER) != 0u;
+            if (!player || !person->aiming)
+            {
+                person->ctl_fire = false;
+                person->ctl_fire_pressed = false;
+            }
+            if (player)
+            {
+                weapon_update(game, person, dt);
+            }
             continue;
         }
         person->prev_position = person->position;

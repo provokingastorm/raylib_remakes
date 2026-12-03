@@ -1234,9 +1234,13 @@ static void update_occupants(game_t *const game, entity_t *const car)
             continue;
         }
         person->prev_position = person->position;
+        person->prev_yaw = person->yaw;
         person->position = car->position;
         person->position.y = car->position.y + 0.4f;
-        person->yaw = car->yaw;
+        if (!person->aiming)
+        {
+            person->yaw = car->yaw;   /* leaning out: yaw is where they aim */
+        }
         person->velocity = car->velocity;
     }
 }

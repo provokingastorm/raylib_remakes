@@ -20,6 +20,7 @@ and every sound effect, the music, the engine and the sirens are synthesized.
 | Look                      | Mouse                   | Right stick           |
 | Aim / fire                | Right / left mouse      | LT / RT               |
 | Drive: gas / brake        | W / S                   | RT / LT               |
+| In a car: lean out / fire | Right / left mouse      | LB / RB               |
 | Sprint                    | Left Shift              | Left stick click      |
 | Jump / handbrake          | Space                   | A                     |
 | Crouch / take cover       | C                       | B                     |
@@ -81,6 +82,13 @@ door is, and E at the door on your way out puts you back on the sidewalk.
   hedge to duck behind it. Left and right slide along it and a little past
   each end so you can peek round. Aim or fire to pop up over the top, and
   let go to duck again. Crouch again, jump, sprint or walk away to leave.
+- **Shooting from cars.** In any seat, hold aim to lean out of your window
+  and fire at whatever is under the crosshair. You keep driving with
+  W / S, or with the triggers on a gamepad, where the bumpers shoot. Only
+  the pistol and SMG fit out of a window: leaning out with another gun
+  switches to the SMG (or the pistol), and the weapon keys pick between
+  them. Speed spoils your aim, and the driver aims a little worse with one
+  hand on the wheel. You can't hit your own car.
 - Enemies use cover. They crouch behind crates and barriers, pop up to fire
   bursts, move when you flank them, fall back when hurt, and rush you if
   they are enforcers. They hear gunfire and call their friends.
@@ -213,6 +221,9 @@ up, and shoot anything hostile.
    shut while wanted. Going in and out works through the real controls.
    Walls hold the player and stop shots, and traffic comes back after a
    spell indoors.
+   **Drive-by**, in the same part: from a parked car, fire alone does
+   nothing, leaning out with a rifle swaps to the SMG, the shots hit a
+   target on the street, and the shooter's own car takes no damage.
 3. **Missions.** An autopilot in god mode plays each story mission from its
    contact to MISSION PASSED. It walks, steals cars, drives with the
    traffic AI, chases vans and shoots.
@@ -222,7 +233,7 @@ The exit code is nonzero if anything fails. `--capture` plays a scripted
 session at a fixed 1/60 s step and saves PNGs and a state log. It covers
 the title, streets by day and night, aiming, a firefight, cover, each
 building door and the room behind it, one street from late afternoon to
-night (`dusk_*`), driving, a police
+night (`dusk_*`), shooting from a car, driving, a police
 response, an explosion, the map, the shop, dialogue and death. Neither tool
 reads or writes your save.
 

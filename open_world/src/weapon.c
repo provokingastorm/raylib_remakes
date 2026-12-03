@@ -18,7 +18,12 @@
 #include "netgame.h"
 #include "human.h"
 #include "particles.h"
+#include "vehicle.h"
 #include "world.h"
+
+#define CAR_SHOT_SPEED_CAP 30.0f      /* m/s: spread stops growing here    */
+#define CAR_SHOT_SPREAD 0.05f         /* radians added at that speed       */
+#define CAR_SHOT_DRIVER_SPREAD 0.015f /* steering with the other hand      */
 
 static const weapon_def_t weapon_defs[WEAPON_COUNT] =
 {
@@ -225,6 +230,57 @@ Vector3 weapon_muzzle(const entity_t *const person)
                               ;
 }
 
+bool weapon_fits_car(const weapon_id_t weapon)
+{
+    return weapon == WEAPON_PISTOL || weapon == WEAPON_SMG;
+}
+
+bool weapon_window(const game_t *const game, const entity_t *const person,
+                   const bool interpolated, Vector3 *const window, Vector3 *const muzzle)
+{
+    const entity_t *const car = person->state == HUMAN_STATE_IN_VEHICLE
+                                    ? entity_from_handle_const(game, person->vehicle)
+                                    : NULL;
+    if (car == NULL)
+    {
+        return false;
+    }
+    const vehicle_def_t *const def = vehicle_def(car->model);
+    const Vector3 center = interpolated ? entity_lerp_position(car, game->alpha) : car->position;
+    const float yaw = interpolated ? entity_lerp_yaw(car, game->alpha) : car->yaw;
+    const Vector3 forward = yaw_forward(yaw);
+    const Vector3 right = yaw_right(yaw);
+    /* Traffic keeps right, so the driver sits on the left. */
+    const float side = (person->seat % 2 == 0) ? -1.0f : 1.0f;
+    const float along = (person->seat < 2 ? 0.05f : -0.22f) * def->size.z;
+    const float out = def->size.x * 0.5f + 0.12f;
+    const float up = def->size.y * 0.82f;
+    *window = CLITERAL(Vector3){ center.x + forward.x * along + right.x * side * out,
+                                 center.y + up,
+                                 center.z + forward.z * along + right.z * side * out };
+    /* Shots go to the exact aim point; drawing uses the aim yaw and pitch,
+     * which co-op snapshots carry. */
+    Vector3 to = { person->ctl_aim_point.x - window->x, person->ctl_aim_point.y - window->y,
+                   person->ctl_aim_point.z - window->z };
+    if (interpolated)
+    {
+        const float aim_yaw = entity_lerp_yaw(person, game->alpha);
+        to = CLITERAL(Vector3){ sinf(aim_yaw) * cosf(person->aim_pitch), sinf(person->aim_pitch),
+                                cosf(aim_yaw) * cosf(person->aim_pitch) };
+    }
+    float length = sqrtf(to.x * to.x + to.y * to.y + to.z * to.z);
+    if (length < 0.1f)
+    {
+        to = CLITERAL(Vector3){ right.x * side, 0.0f, right.z * side };
+        length = 1.0f;
+    }
+    /* An arm's length out of the window, toward the target. */
+    const float reach = 0.55f / length;
+    *muzzle = CLITERAL(Vector3){ window->x + to.x * reach, window->y + to.y * reach,
+                                 window->z + to.z * reach };
+    return true;
+}
+
 /* A direction inside a cone of `half_angle` around `dir`. */
 static Vector3 scatter(const Vector3 dir, const float half_angle)
 {
@@ -285,7 +341,13 @@ static Vector3 scatter(const Vector3 dir, const float half_angle)
 static void fire_bullets(game_t *const game, entity_t *const shooter, const weapon_def_t *const def)
 {
     const bool is_player = (shooter->flags & ENTITY_FLAG_PLAYER) != 0u;
-    const Vector3 muzzle = weapon_muzzle(shooter);
+    Vector3 window;
+    Vector3 muzzle;
+    const bool from_car = weapon_window(game, shooter, false, &window, &muzzle);
+    if (!from_car)
+    {
+        muzzle = weapon_muzzle(shooter);
+    }
     Vector3 dir =
     {
         shooter->ctl_aim_point.x - muzzle.x, shooter->ctl_aim_point.y - muzzle.y,
@@ -315,6 +377,18 @@ static void fire_bullets(game_t *const game, entity_t *const shooter, const weap
     if (shooter->crouching)
     {
         spread *= 0.75f;
+    }
+    if (from_car)
+    {
+        /* A moving car spoils the aim; the driver also has one hand on
+         * the wheel. */
+        const entity_t *const car = entity_from_handle_const(game, shooter->vehicle);
+        const float speed = car != NULL ? fabsf(car->forward_speed) : 0.0f;
+        spread += fminf(speed, CAR_SHOT_SPEED_CAP) / CAR_SHOT_SPEED_CAP * CAR_SHOT_SPREAD;
+        if (shooter->seat == 0)
+        {
+            spread += CAR_SHOT_DRIVER_SPREAD;
+        }
     }
     if (!is_player)
     {

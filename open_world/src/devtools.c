@@ -780,6 +780,116 @@ static int verify_interiors(game_t *const game)
     return failures;
 }
 
+/* Points the camera (and so the crosshair) at a point. */
+static void aim_camera_at(game_t *const game, const Vector3 point)
+{
+    const Vector3 eye = game->camera.position;
+    const Vector3 d = { point.x - eye.x, point.y - eye.y, point.z - eye.z };
+    const float length = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+    if (length > 0.01f)
+    {
+        game->camera.yaw = yaw_from_direction(d.x, d.z);
+        game->camera.pitch = asinf(d.y / length);
+    }
+}
+
+/* Shooting from a car: no shots without leaning out, a rifle swaps to the
+ * SMG, the target gets hit and the shooter's own car does not. */
+static int verify_driveby(game_t *const game)
+{
+    game_new(game);
+    entity_t *const player = game_player(game);
+    if (player == NULL)
+    {
+        printf("  FAIL: no player\n");
+        return 1;
+    }
+    player->flags |= ENTITY_FLAG_GOD;
+    const Vector3 lane = road_lane_point(road_node(2, 4), road_node(3, 4), 20.0f);
+    entity_t *const car =
+        vehicle_spawn(game, VEHICLE_SPORTS, lane, PI * 0.5f, CLITERAL(Color){ 40, 90, 200, 255 });
+    if (car == NULL || !vehicle_enter(game, car, player, 0))
+    {
+        printf("  FAIL: could not seat the player in a car\n");
+        return 1;
+    }
+    weapon_give(player, WEAPON_SMG, 120);
+    weapon_give(player, WEAPON_RIFLE, 60);
+    player->weapon = WEAPON_RIFLE;
+
+    /* A target on the road, behind and to the driver's side. */
+    const Vector3 forward = yaw_forward(car->yaw);
+    const Vector3 right = yaw_right(car->yaw);
+    const Vector3 spot = { lane.x - forward.x * 10.0f - right.x * 3.5f, 0.0f,
+                           lane.z - forward.z * 10.0f - right.z * 3.5f };
+    entity_t *const target = human_spawn(game, FACTION_NONE, spot, 0.0f);
+    if (target == NULL)
+    {
+        printf("  FAIL: could not spawn a target\n");
+        return 1;
+    }
+    target->max_health = 1000.0f;   /* survives long enough to count hits */
+    target->health = 1000.0f;
+    run_seconds(game, 0.5f);
+    const float car_health = car->health;
+    int failures = 0;
+
+    /* Fire alone does nothing: the gun is inside until you lean out. */
+    const int shots_before = game->progress.shots;
+    game->input.held[INPUT_BUTTON_FIRE] = true;
+    run_seconds(game, 1.0f);
+    game->input.held[INPUT_BUTTON_FIRE] = false;
+    if (game->progress.shots != shots_before)
+    {
+        printf("  FAIL: fired from the car without leaning out\n");
+        ++failures;
+    }
+
+    /* Lean out and fire at the target for three seconds. */
+    const int frames = (int)(3.0f / FIXED_TIMESTEP);
+    for (int frame = 0; frame < frames; ++frame)
+    {
+        aim_camera_at(game, human_chest(target));
+        game->input.held[INPUT_BUTTON_AIM] = true;
+        game->input.held[INPUT_BUTTON_FIRE] = true;
+        game_frame(game, FIXED_TIMESTEP);
+    }
+    game->input.held[INPUT_BUTTON_AIM] = false;
+    game->input.held[INPUT_BUTTON_FIRE] = false;
+    run_seconds(game, 0.3f);
+
+    const int shots = game->progress.shots - shots_before;
+    const float damage = 1000.0f - target->health;
+    if (player->weapon != WEAPON_SMG)
+    {
+        printf("  FAIL: leaning out with a rifle did not switch to the SMG (weapon %d)\n",
+               (int)player->weapon);
+        ++failures;
+    }
+    if (shots < 10 || damage <= 0.0f)
+    {
+        printf("  FAIL: %d shots from the car, %.0f damage to the target\n", shots, damage);
+        ++failures;
+    }
+    if (car->health < car_health - 0.01f)
+    {
+        printf("  FAIL: the shooter's own car took %.1f damage\n", car_health - car->health);
+        ++failures;
+    }
+    if (player->state != HUMAN_STATE_IN_VEHICLE || player->aiming)
+    {
+        printf("  FAIL: after shooting: state %d, still aiming %d\n", (int)player->state,
+               player->aiming);
+        ++failures;
+    }
+    if (failures == 0)
+    {
+        printf("  driveby: ok (%d shots, %.0f damage, own car untouched)\n", shots, damage);
+    }
+    heat_reset(game);
+    return failures;
+}
+
 static int verify_cover(game_t *const game)
 {
     game_new(game);
@@ -918,6 +1028,8 @@ int devtools_run_verify(game_t *const game, const capture_state_t *const capture
         failures += verify_cover(game);
         printf("== Interiors ==\n");
         failures += verify_interiors(game);
+        printf("== Drive-by ==\n");
+        failures += verify_driveby(game);
     }
     printf("== Missions ==\n");
     for (int index = 0; index < MISSION_COUNT; ++index)
@@ -962,6 +1074,7 @@ typedef enum capture_phase_e
     CAPTURE_COVER,
     CAPTURE_INTERIORS,
     CAPTURE_DUSK,
+    CAPTURE_DRIVEBY,
     CAPTURE_DRIVING,
     CAPTURE_NIGHT,
     CAPTURE_POLICE,
@@ -1283,6 +1396,66 @@ bool devtools_capture_after_frame(game_t *const game, capture_state_t *const cap
         if (frame % 40 == 30)
         {
             shoot(game, capture, names[shot]);
+        }
+        break;
+    }
+    case CAPTURE_DRIVEBY:
+    {
+        /* Leaning out of a car to shoot at a gang member on the street. */
+        static entity_t *capture_target = NULL;
+        if (player == NULL)
+        {
+            next_phase(capture);
+            break;
+        }
+        if (frame == 0)
+        {
+            game->has_waypoint = false;
+            game->clock_hours = 15.5f;
+            player->flags &= ~ENTITY_FLAG_AUTOPILOT;
+            player->flags |= ENTITY_FLAG_GOD;
+            const Vector3 lane = road_lane_point(road_node(2, 4), road_node(3, 4), 20.0f);
+            place_player(game, CLITERAL(Vector3){ lane.x, 0.0f, lane.z + 4.0f }, PI * 0.5f);
+            entity_t *const car = vehicle_spawn(game, VEHICLE_SPORTS, lane, PI * 0.5f,
+                                                CLITERAL(Color){ 40, 90, 200, 255 });
+            capture_target = NULL;
+            if (car != NULL && vehicle_enter(game, car, player, 0))
+            {
+                weapon_give(player, WEAPON_SMG, 120);
+                weapon_select(game, player, WEAPON_SMG);
+                player->mag[WEAPON_SMG] = weapon_def(WEAPON_SMG)->mag_size;
+                const Vector3 forward = yaw_forward(car->yaw);
+                const Vector3 right = yaw_right(car->yaw);
+                const Vector3 spot = { lane.x + forward.x * 16.0f - right.x * 5.0f, 0.0f,
+                                       lane.z + forward.z * 16.0f - right.z * 5.0f };
+                capture_target = human_spawn(game, FACTION_TIDEWATER, spot, PI);
+                if (capture_target != NULL)
+                {
+                    capture_target->max_health = 5000.0f;
+                    capture_target->health = 5000.0f;
+                }
+            }
+        }
+        if (capture_target != NULL && entity_is_live(capture_target))
+        {
+            const Vector3 chest = human_chest(capture_target);
+            const Vector3 eye = game->camera.position;
+            const Vector3 d = { chest.x - eye.x, chest.y - eye.y, chest.z - eye.z };
+            const float length = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+            game->camera.yaw = yaw_from_direction(d.x, d.z);
+            game->camera.pitch = asinf(d.y / fmaxf(length, 0.01f));
+            game->input.held[INPUT_BUTTON_AIM] = frame >= 20;
+            game->input.held[INPUT_BUTTON_FIRE] = frame >= 50;
+        }
+        if (frame == 72)
+        {
+            shoot(game, capture, "driveby");
+            game->input.held[INPUT_BUTTON_AIM] = false;
+            game->input.held[INPUT_BUTTON_FIRE] = false;
+            player->flags &= ~ENTITY_FLAG_GOD;
+            player->flags |= ENTITY_FLAG_AUTOPILOT;
+            heat_reset(game);
+            next_phase(capture);
         }
         break;
     }

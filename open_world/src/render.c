@@ -589,6 +589,10 @@ static void draw_entities(game_t *const game)
             {
                 models_draw_human(game, entity);
             }
+            else if (entity->state == HUMAN_STATE_IN_VEHICLE && entity->aiming)
+            {
+                models_draw_window_gun(game, entity);
+            }
             break;
         case ENTITY_KIND_VEHICLE:
             if (sphere_visible(game, entity->position, 5.0f, ENTITY_DRAW_DISTANCE))

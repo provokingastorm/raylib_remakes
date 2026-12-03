@@ -638,6 +638,41 @@ static void drive_controls(game_t *const game, entity_t *const player,
     }
 }
 
+/* Shooting from a car: hold aim to lean out of the window, fire to shoot.
+ * Only the one-handed guns fit, so leaning out with another in hand swaps
+ * to the SMG (or the pistol, which never runs dry). */
+static void window_gun_controls(game_t *const game, entity_t *const player,
+                                const player_cmd_t *const cmd)
+{
+    if (cmd->weapon_slot > 0 && weapon_fits_car((weapon_id_t)cmd->weapon_slot))
+    {
+        weapon_select(game, player, (weapon_id_t)cmd->weapon_slot);
+    }
+    if (cmd->pressed[INPUT_BUTTON_WEAPON_NEXT] || cmd->pressed[INPUT_BUTTON_WEAPON_PREV])
+    {
+        weapon_select(game, player, player->weapon == WEAPON_SMG ? WEAPON_PISTOL : WEAPON_SMG);
+    }
+    if (cmd->pressed[INPUT_BUTTON_RELOAD])
+    {
+        weapon_start_reload(game, player);
+    }
+    if (!cmd->held[INPUT_BUTTON_AIM])
+    {
+        return;
+    }
+    if (!weapon_fits_car(player->weapon) && !weapon_select(game, player, WEAPON_SMG) &&
+        !weapon_select(game, player, WEAPON_PISTOL))
+    {
+        return;   /* nothing that fits out of a window */
+    }
+    player->aiming = true;
+    player->ctl_fire = cmd->held[INPUT_BUTTON_FIRE];
+    player->ctl_fire_pressed = cmd->pressed[INPUT_BUTTON_FIRE];
+    player->ctl_aim_point = crosshair_point(game, player, cmd);
+    player->aim_pitch = cmd->pitch;
+    player->yaw = cmd->yaw;
+}
+
 static void foot_controls(game_t *const game, entity_t *const player, const player_cmd_t *const cmd)
 {
     const player_cmd_t *const input = cmd;
@@ -1261,6 +1296,18 @@ void player_local_cmd(game_t *const game, player_cmd_t *const cmd)
     memcpy(cmd->held, input->held, sizeof(cmd->held));
     memcpy(cmd->pressed, input->pressed, sizeof(cmd->pressed));
     cmd->weapon_slot = input->weapon_slot;
+
+    /* In a car a pad's triggers drive, so the bumpers shoot: LB leans out of
+     * the window, RB fires. */
+    if (player != NULL && player->state == HUMAN_STATE_IN_VEHICLE && input->using_gamepad)
+    {
+        cmd->held[INPUT_BUTTON_AIM] = input->held[INPUT_BUTTON_WEAPON_PREV];
+        cmd->pressed[INPUT_BUTTON_AIM] = input->pressed[INPUT_BUTTON_WEAPON_PREV];
+        cmd->held[INPUT_BUTTON_FIRE] = input->held[INPUT_BUTTON_WEAPON_NEXT];
+        cmd->pressed[INPUT_BUTTON_FIRE] = input->pressed[INPUT_BUTTON_WEAPON_NEXT];
+        cmd->pressed[INPUT_BUTTON_WEAPON_PREV] = false;
+        cmd->pressed[INPUT_BUTTON_WEAPON_NEXT] = false;
+    }
 }
 
 void player_cmd_end_step(player_cmd_t *const cmd)
@@ -1411,6 +1458,7 @@ static void update_slot(game_t *const game, const int slot, const player_cmd_t *
     {
         clear_controls(player);
         drive_controls(game, player, cmd);
+        window_gun_controls(game, player, cmd);
         if (cmd->pressed[INPUT_BUTTON_INTERACT])
         {
             interact(game, slot, player);

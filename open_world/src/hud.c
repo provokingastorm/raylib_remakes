@@ -938,6 +938,27 @@ static void draw_weapon_panel(game_t *const game, const entity_t *const player)
             200, 200, 200, 220
         }
         );
+        /* The gun out of the window, or how to lean out with one. */
+        if (player->aiming)
+        {
+            const weapon_def_t *const gun = weapon_def(player->weapon);
+            if (player->infinite_ammo)
+            {
+                snprintf(text, sizeof(text), "%s  %d", gun->name, player->mag[player->weapon]);
+            }
+            else
+            {
+                snprintf(text, sizeof(text), "%s  %d / %d", gun->name, player->mag[player->weapon],
+                         player->reserve[player->weapon]);
+            }
+            hud_text_right(text, right, bottom - 140.0f, 20.0f, WHITE);
+        }
+        else if (player->owned[WEAPON_PISTOL] || player->owned[WEAPON_SMG])
+        {
+            hud_text_right(game->input.using_gamepad ? "[LB] Lean out, [RB] fire"
+                                                     : "[Right mouse] Lean out to shoot",
+                           right, bottom - 140.0f, 16.0f, CLITERAL(Color){ 200, 200, 200, 170 });
+        }
         hud_text_right(vehicle_def(car->model)->name, right, bottom - 78.0f, 20.0f,
                        CLITERAL(Color)
                        {
@@ -1063,7 +1084,8 @@ static void draw_weapon_panel(game_t *const game, const entity_t *const player)
 
 static void draw_crosshair(game_t *const game, const entity_t *const player)
 {
-    if (player->state != HUMAN_STATE_ACTIVE)
+    const bool window_gun = player->state == HUMAN_STATE_IN_VEHICLE && player->aiming;
+    if (player->state != HUMAN_STATE_ACTIVE && !window_gun)
     {
         return;
     }

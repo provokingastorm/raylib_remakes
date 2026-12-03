@@ -22,6 +22,9 @@
 #include "entity.h"
 
 void models_draw_human(const game_t *game, const entity_t *person);
+
+/* An arm and gun out of a car window, for a seated shooter leaning out. */
+void models_draw_window_gun(const game_t *game, const entity_t *person);
 void models_draw_vehicle(const game_t *game, const entity_t *car);
 void models_draw_pickup(const game_t *game, const entity_t *pickup);
 void models_draw_grenade(const game_t *game, const entity_t *grenade);

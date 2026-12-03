@@ -221,7 +221,15 @@ static void update_vehicle(game_t *const game, const entity_t *const car, const 
     const float car_yaw = entity_lerp_yaw(car, game->alpha);
     const float speed = fabsf(car->forward_speed);
 
-    camera->aim_blend = approach(camera->aim_blend, 0.0f, 10.0f, dt);
+    /* Leaning out to shoot: the camera stays where it is aimed, a little
+     * closer in, instead of swinging back behind the car. */
+    const entity_t *const shooter = game_player_const(game);
+    const bool aiming = shooter != NULL && shooter->aiming;
+    camera->aim_blend = approach(camera->aim_blend, aiming ? 1.0f : 0.0f, 10.0f, dt);
+    if (aiming)
+    {
+        camera->freelook_timer = fmaxf(camera->freelook_timer, 0.6f);
+    }
     camera->freelook_timer -= dt;
     if (camera->freelook_timer <= 0.0f && speed > 2.0f)
     {
@@ -239,7 +247,8 @@ static void update_vehicle(game_t *const game, const entity_t *const car, const 
     }
     ;
     camera->pivot = approach_v3(camera->pivot, pivot_target, 30.0f, dt);
-    const float distance_target = CAMERA_CAR_DISTANCE + def->size.z * 0.5f + speed * 0.06f;
+    const float distance_target =
+        (CAMERA_CAR_DISTANCE + def->size.z * 0.5f + speed * 0.06f) * (1.0f - 0.25f * camera->aim_blend);
     camera->distance = approach(camera->distance, distance_target, 4.0f, dt);
 
     const Vector3 forward = view_forward(camera->yaw, camera->pitch);
