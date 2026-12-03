@@ -526,6 +526,7 @@ static void start_world(game_t *const game)
     snprintf(game->players[0].name, sizeof(game->players[0].name), "%s", game->net.name);
     player_slot_reset_loadout(game, 0);
     player_spawn(game, 0, home, game->city.spot_yaw[SPOT_SAFEHOUSE]);
+    world_spawn_starter_weapons(game);
     camera_snap(game);
     game_set_screen(game, GAME_SCREEN_PLAYING);
     if (game->progress.missions_done == 0)

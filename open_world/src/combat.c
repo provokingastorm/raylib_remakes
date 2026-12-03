@@ -33,6 +33,7 @@ combat_hit_t combat_raycast(game_t *const game, const Vector3 origin, const Vect
 {
     combat_hit_t result;
     memset(&result, 0, sizeof(result));
+    result.box = -1;
 
     const city_hit_t world = city_raycast(&game->city, origin, dir, max_distance, BOX_FLAG_SHOTS);
     float best = world.hit ? world.distance : max_distance;
@@ -42,6 +43,7 @@ combat_hit_t combat_raycast(game_t *const game, const Vector3 origin, const Vect
         result.distance = world.distance;
         result.point = world.point;
         result.normal = world.normal;
+        result.box = world.box;
     }
 
     const entity_t *const ignore_car = ignore != NULL && ignore->kind == ENTITY_KIND_HUMAN
@@ -105,6 +107,7 @@ combat_hit_t combat_raycast(game_t *const game, const Vector3 origin, const Vect
                 }
                 ;
                 result.entity = entity;
+                result.box = -1;
                 result.headshot = headshot;
             }
         }
@@ -125,6 +128,7 @@ combat_hit_t combat_raycast(game_t *const game, const Vector3 origin, const Vect
                                        ;
                 result.normal = normal;
                 result.entity = entity;
+                result.box = -1;
                 result.headshot = false;
             }
         }

@@ -1,7 +1,7 @@
 /*
  * breakables.h
  * ----------------------------------------------------------------------------
- * Street furniture that gives way: lamp posts and trees.
+ * Street furniture that gives way: lamp posts, trees and traffic lights.
  *
  * A car that hits one faster than its kind's break speed knocks it over and
  * keeps going (slower: a tree costs more than a lamp post); explosions

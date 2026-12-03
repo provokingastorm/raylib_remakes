@@ -47,6 +47,28 @@ entity_t *world_spawn_pickup(game_t *const game, const pickup_kind_t kind, const
     return pickup;
 }
 
+void world_spawn_starter_weapons(game_t *const game)
+{
+    if (game == NULL || game->net.role == NET_ROLE_CLIENT)
+    {
+        return;
+    }
+    const int spots[2] = {SPOT_TRUCK_YARD, SPOT_GARAGE};
+    const weapon_id_t weapons[2] = {WEAPON_RIFLE, WEAPON_SHOTGUN};
+    const float offsets[2][2] = {{2.5f, 1.5f}, {-2.5f, 1.5f}};
+    for (int index = 0; index < 2; ++index)
+    {
+        Vector3 position = game->city.spot_valid[spots[index]]
+                               ? game->city.spots[spots[index]]
+                               : game->city.spots[SPOT_SAFEHOUSE];
+        position.x += offsets[index][0];
+        position.z += offsets[index][1];
+        const weapon_def_t *const def = weapon_def(weapons[index]);
+        world_spawn_pickup(game, PICKUP_WEAPON, weapons[index], def->mag_size + def->mag_size / 2,
+                           position, 0.0f);
+    }
+}
+
 const char *world_pickup_name(const entity_t *const pickup)
 {
     switch (pickup->pickup_kind)
@@ -171,11 +193,18 @@ static void collect(game_t *const game, entity_t *const player, entity_t *const 
     {
         const weapon_id_t weapon = pickup->pickup_weapon;
         const bool fresh = !player->owned[weapon];
-        if (!fresh && player->reserve[weapon] >= weapon_def(weapon)->max_reserve)
+        const weapon_def_t *const def = weapon_def(weapon);
+        if (!fresh && player->reserve[weapon] >= def->max_reserve)
         {
             return;
         }
-        weapon_give(player, weapon, pickup->pickup_amount);
+        const int rounds = fresh ? pickup->pickup_amount - def->mag_size : pickup->pickup_amount;
+        weapon_give(player, weapon, rounds);
+        if (fresh)
+        {
+            player->mag[weapon] = def->mag_size;
+            weapon_select(game, player, weapon);
+        }
         snprintf(text, sizeof(text), "%s", weapon_def(weapon)->name);
         if (fresh)
         {

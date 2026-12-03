@@ -16,6 +16,9 @@
 entity_t *world_spawn_pickup(game_t *game, pickup_kind_t kind, weapon_id_t weapon, int amount,
                              Vector3 position, float lifetime);
 
+/* Place the fixed assault rifle and shotgun pickups for a new world. */
+void world_spawn_starter_weapons(game_t *game);
+
 /* What a person leaves behind: their gun, some cash, sometimes first aid. */
 void world_drop_loot(game_t *game, const entity_t *victim);
 

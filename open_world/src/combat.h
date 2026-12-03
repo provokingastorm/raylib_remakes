@@ -32,6 +32,7 @@ typedef struct combat_hit_s
     float distance;
     Vector3 point;
     Vector3 normal;
+    int box; /* city box hit; -1 when the hit was an entity or no city box */
     entity_t *entity; /* person or vehicle hit; NULL = the city         */
     bool headshot;
 }

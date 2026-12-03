@@ -18,6 +18,7 @@
 static const breakable_kind_def_t kind_defs[BREAKABLE_KIND_COUNT] = {
     [BREAKABLE_LAMP] = { 4.0f, 0.85f, 0.7f, 1.48f },
     [BREAKABLE_TREE] = { 7.0f, 0.65f, 1.1f, 1.25f },   /* rests on its crown */
+    [BREAKABLE_TRAFFIC_LIGHT] = { 4.0f, 0.85f, 0.7f, 1.48f },
 };
 
 const breakable_kind_def_t *breakable_kind_def(const breakable_kind_t kind)
@@ -48,8 +49,19 @@ static void set_solid(game_t *const game, const int index, const bool solid)
         return;
     }
     city_box_t *const target = &game->city.boxes[box];
-    target->flags = solid ? (unsigned short)(target->flags | BOX_FLAG_SOLID)
-                          : (unsigned short)(target->flags & ~BOX_FLAG_SOLID);
+    if (solid)
+    {
+        target->flags = (unsigned short)(target->flags | BOX_FLAG_SOLID);
+        if (game->city.breakables[index].kind == BREAKABLE_TREE ||
+            game->city.breakables[index].kind == BREAKABLE_TRAFFIC_LIGHT)
+        {
+            target->flags = (unsigned short)(target->flags | BOX_FLAG_SHOTS);
+        }
+    }
+    else
+    {
+        target->flags = (unsigned short)(target->flags & ~(BOX_FLAG_SOLID | BOX_FLAG_SHOTS));
+    }
 }
 
 void breakables_reset(game_t *const game)
@@ -132,7 +144,7 @@ static void fall(game_t *const game, const int index, const float yaw, const boo
     const city_breakable_t *const item = &game->city.breakables[index];
     const Vector3 hit = { item->base.x, item->base.y + 0.8f, item->base.z };
     audio_play_at(game, SFX_CRASH, hit, item->kind == BREAKABLE_TREE ? 0.9f : 0.8f, 0.15f);
-    if (item->kind == BREAKABLE_LAMP)
+    if (item->kind == BREAKABLE_LAMP || item->kind == BREAKABLE_TRAFFIC_LIGHT)
     {
         particles_sparks(game, hit, CLITERAL(Vector3){ sinf(yaw), 0.5f, cosf(yaw) }, 10);
         const Vector3 bulb = { item->base.x + sinf(item->yaw) * 1.1f, item->base.y + 5.45f,

@@ -14,6 +14,7 @@
 
 #include "audio.h"
 #include "combat.h"
+#include "breakables.h"
 #include "game.h"
 #include "netgame.h"
 #include "human.h"
@@ -429,6 +430,12 @@ static void fire_bullets(game_t *const game, entity_t *const shooter, const weap
         if (hit.entity == NULL)
         {
             particles_impact(game, hit.point, hit.normal, false);
+            const int breakable = breakables_from_box(game, hit.box);
+            if (breakable >= 0 &&
+                game->city.breakables[breakable].kind == BREAKABLE_TRAFFIC_LIGHT)
+            {
+                breakables_knock_down(game, breakable, shot_dir);
+            }
             continue;
         }
         if (hit.entity->kind == ENTITY_KIND_HUMAN)

@@ -620,6 +620,14 @@ int citymesh_breakable_parts(const city_breakable_t *const item, breakable_part_
                                        CLITERAL(Color){ 255, 236, 196, 255 }, true };
         return 3;
     }
+    if (item->kind == BREAKABLE_TRAFFIC_LIGHT)
+    {
+        parts[0] = (breakable_part_t){ false, v3(0.16f, s.y, 0.16f), v3(0.0f, 0.0f, 0.0f),
+                                       item->color, false };
+        parts[1] = (breakable_part_t){ false, v3(0.55f, 1.35f, 0.38f), v3(0.0f, 4.65f, 0.0f),
+                                       CLITERAL(Color){ 18, 20, 23, 255 }, false };
+        return 2;
+    }
     parts[0] = (breakable_part_t){ false, v3(0.32f, s.y * 0.5f, 0.32f), v3(0.0f, 0.0f, 0.0f),
                                    CLITERAL(Color){ 92, 66, 46, 255 }, false };
     parts[1] = (breakable_part_t){ true, v3(s.x, s.y * 0.42f, s.x), v3(0.0f, s.y * 0.32f, 0.0f),

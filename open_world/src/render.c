@@ -26,7 +26,6 @@
 #include "models.h"
 #include "screens.h"
 #include "shaders.h"
-#include "roads.h"
 #include "traffic.h"
 #include "vehicle.h"
 
@@ -621,38 +620,26 @@ static void draw_city(game_t *const game)
     Material water = render->materials[RENDER_MATERIAL_PLAIN];
     water.maps[MATERIAL_MAP_DIFFUSE].color = WHITE;
     DrawMesh(render->water, water, MatrixIdentity());
-    for (int node = 0; node < ROAD_NODE_COUNT; ++node)
+    for (int index = 0; index < game->city.breakable_count; ++index)
     {
-        const Vector3 center = road_node_position(node);
-        if (!near_camera(game, center, 230.0f))
+        const city_breakable_t *const item = &game->city.breakables[index];
+        if (item->kind != BREAKABLE_TRAFFIC_LIGHT || game->breakables.items[index].down ||
+            !near_camera(game, item->base, 230.0f))
         {
             continue;
         }
-        const traffic_signal_state_t state[4] =
-        {
-            traffic_signal_state(game, node, true), traffic_signal_state(game, node, true),
-            traffic_signal_state(game, node, false), traffic_signal_state(game, node, false)
-        };
-        const float offset[4][2] =
-        {
-            {-6.2f, -6.2f}, {6.2f, 6.2f}, {6.2f, -6.2f}, {-6.2f, 6.2f}
-        };
-        for (int head = 0; head < 4; ++head)
-        {
-            const float x = center.x + offset[head][0];
-            const float z = center.z + offset[head][1];
-            DrawCube((Vector3){x, 2.1f, z}, 0.16f, 4.2f, 0.16f, DARKGRAY);
-            DrawCube((Vector3){x, 4.0f, z}, 0.55f, 1.25f, 0.34f, BLACK);
-            const bool red_on = state[head] == TRAFFIC_SIGNAL_RED;
-            const bool yellow_on = state[head] == TRAFFIC_SIGNAL_YELLOW;
-            const bool green_on = state[head] == TRAFFIC_SIGNAL_GREEN;
-            DrawSphere((Vector3){x, 4.38f, z}, 0.13f,
-                       red_on ? RED : (Color){80, 24, 24, 255});
-            DrawSphere((Vector3){x, 4.00f, z}, 0.13f,
-                       yellow_on ? YELLOW : (Color){80, 65, 20, 255});
-            DrawSphere((Vector3){x, 3.62f, z}, 0.13f,
-                       green_on ? GREEN : (Color){20, 70, 28, 255});
-        }
+        const traffic_signal_state_t state =
+            traffic_signal_state(game, item->signal_node, item->signal_east_west);
+        const float front_x = sinf(item->yaw) * 0.21f;
+        const float front_z = cosf(item->yaw) * 0.21f;
+        const float x = item->base.x + front_x;
+        const float z = item->base.z + front_z;
+        DrawSphere((Vector3){x, item->base.y + 5.02f, z}, 0.13f,
+                   state == TRAFFIC_SIGNAL_RED ? RED : (Color){80, 24, 24, 255});
+        DrawSphere((Vector3){x, item->base.y + 4.64f, z}, 0.13f,
+                   state == TRAFFIC_SIGNAL_YELLOW ? YELLOW : (Color){80, 65, 20, 255});
+        DrawSphere((Vector3){x, item->base.y + 4.26f, z}, 0.13f,
+                   state == TRAFFIC_SIGNAL_GREEN ? GREEN : (Color){20, 70, 28, 255});
     }
     interior_draw(game);
 }

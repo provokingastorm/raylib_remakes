@@ -159,7 +159,7 @@ spot_t;
 #define BOX_FLAG_COVER (1u << 2)      /* low: AI can crouch behind it        */
 #define BOX_FLAG_BUILDING (1u << 3)   /* a building (camera, minimap)        */
 #define BOX_FLAG_WATER_WALL (1u << 4) /* sea wall: keeps cars on the island  */
-#define BOX_FLAG_BREAKABLE (1u << 5)  /* lamp post or tree: breakables.c     */
+#define BOX_FLAG_BREAKABLE (1u << 5)  /* street furniture: breakables.c      */
 
 /* ========================================================================== */
 /* Records                                                                    */
@@ -230,6 +230,7 @@ typedef enum breakable_kind_e
 {
     BREAKABLE_LAMP = 0,
     BREAKABLE_TREE,
+    BREAKABLE_TRAFFIC_LIGHT,
     BREAKABLE_KIND_COUNT
 }
 breakable_kind_t;
@@ -242,6 +243,8 @@ typedef struct city_breakable_s
     Vector3 size; /* a tree's crown width (x) and height (y)   */
     Color color;  /* a tree's leaves                           */
     int box;      /* its collision box                         */
+    int signal_node; /* traffic light's road intersection       */
+    bool signal_east_west; /* traffic light's approach axis       */
 }
 city_breakable_t;
 
@@ -273,6 +276,7 @@ typedef struct city_s
     Vector3 lamps[MAX_CITY_LAMPS]; /* bulb positions       */
     int lamp_breakable[MAX_CITY_LAMPS]; /* each lamp's post   */
     int lamp_count;
+    int traffic_light_breakables[ROAD_NODES * ROAD_NODES][4]; /* two per approach axis */
     city_breakable_t breakables[MAX_CITY_BREAKABLES];
     int breakable_count;
     city_marker_t markers[MAX_CITY_MARKERS];

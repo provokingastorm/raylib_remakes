@@ -39,6 +39,22 @@ traffic_signal_state_t traffic_signal_state(const game_t *const game, const int 
     {
         return TRAFFIC_SIGNAL_GREEN;
     }
+    const int first_slot = east_west ? 0 : 2;
+    bool has_signal = false;
+    for (int slot = first_slot; slot < first_slot + 2; ++slot)
+    {
+        const int index = game->city.traffic_light_breakables[node][slot];
+        if (index >= 0 && index < game->city.breakable_count &&
+            !game->breakables.items[index].down)
+        {
+            has_signal = true;
+            break;
+        }
+    }
+    if (!has_signal)
+    {
+        return TRAFFIC_SIGNAL_GREEN;
+    }
     float phase = fmodf(game->time + (float)node * TRAFFIC_SIGNAL_OFFSET,
                         TRAFFIC_SIGNAL_CYCLE);
     if (phase < 0.0f)

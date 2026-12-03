@@ -540,6 +540,50 @@ static void lamp(city_t *const city, const float x, const float z, const float y
     city->lamp_count += 1;
 }
 
+static void traffic_light(city_t *const city, const int node, const int slot,
+                          const bool east_west, const float x, const float z, const float yaw)
+{
+    if (city->breakable_count >= MAX_CITY_BREAKABLES)
+    {
+        return;
+    }
+    const int box = city_add_box(city, v3(x - 0.42f, GROUND, z - 0.42f),
+                                 v3(x + 0.42f, GROUND + 5.4f, z + 0.42f),
+                                 BOX_FLAG_SOLID | BOX_FLAG_SHOTS | BOX_FLAG_BREAKABLE);
+    if (box < 0)
+    {
+        return;
+    }
+    const int index = city->breakable_count++;
+    city_breakable_t *const item = &city->breakables[index];
+    item->kind = BREAKABLE_TRAFFIC_LIGHT;
+    item->base = v3(x, GROUND, z);
+    item->yaw = yaw;
+    item->size = v3(0.16f, 5.4f, 0.16f);
+    item->color = CLITERAL(Color){ 72, 76, 82, 255 };
+    item->box = box;
+    item->signal_node = node;
+    item->signal_east_west = east_west;
+    city->traffic_light_breakables[node][slot] = index;
+}
+
+static void traffic_lights(city_t *const city)
+{
+    for (int j = 0; j < ROAD_NODES; ++j)
+    {
+        for (int i = 0; i < ROAD_NODES; ++i)
+        {
+            const int node = j * ROAD_NODES + i;
+            const float x = (float)i * BLOCK_PITCH;
+            const float z = (float)j * BLOCK_PITCH;
+            traffic_light(city, node, 0, true, x - 6.2f, z - 6.2f, PI * 0.5f);
+            traffic_light(city, node, 1, true, x + 6.2f, z + 6.2f, -PI * 0.5f);
+            traffic_light(city, node, 2, false, x + 6.2f, z - 6.2f, 0.0f);
+            traffic_light(city, node, 3, false, x - 6.2f, z + 6.2f, PI);
+        }
+    }
+}
+
 static void flat(city_t *const city, const prop_type_t type, const float x0, const float z0,
                  const float x1, const float z1, const float lift, const Color color)
 {
@@ -1684,6 +1728,13 @@ void city_generate_layout(city_t *const city, const unsigned int seed,
 {
     memset(city, 0, sizeof(*city));
     city->rng = seed != 0u ? seed : 0x9e3779b9u;
+    for (int node = 0; node < ROAD_NODES * ROAD_NODES; ++node)
+    {
+        for (int slot = 0; slot < 4; ++slot)
+        {
+            city->traffic_light_breakables[node][slot] = -1;
+        }
+    }
 
     for (int block_z = 0; block_z < CITY_BLOCKS; ++block_z)
     {
@@ -1784,6 +1835,7 @@ void city_generate_layout(city_t *const city, const unsigned int seed,
     city_build_grid(city);
     /* Doors need the finished island; their rooms go in the grid too. */
     interiors_generate(city);
+    traffic_lights(city);
     city_build_grid(city);
 }
 
