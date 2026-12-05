@@ -1,0 +1,22 @@
+# Starting gold, keep income, village income, village healing, keep HP
+economy 175 55 45 20 220
+
+# Glyph  Name    Foot Horse Wheels Cover (%)
+terrain . Meadow  1 1 1 0
+terrain f Woods   2 3 0 25
+terrain ^ Ridge   2 0 0 35
+terrain = Road    1 1 1 0
+terrain ~ River   0 0 0 0
+terrain + Bridge  1 1 1 0
+
+# ID Name Cost HP Power MinRange MaxRange Move Profile Capture MobileFire Siege (%)
+unit w Warden   100 100 40 1 1 4 foot    1 1 75
+unit l Longbow  155  85 39 2 3 4 foot    0 1 55
+unit o Outrider 190 115 47 1 1 6 mounted 1 1 65
+unit s Ballista 225  90 58 2 4 4 wheeled 0 0 145
+
+# Damage multipliers against Warden, Longbow, Outrider, Ballista (%)
+matchup w 100 115 125 105
+matchup l 100 100 80 115
+matchup o 95 135 100 130
+matchup s 115 90 120 100

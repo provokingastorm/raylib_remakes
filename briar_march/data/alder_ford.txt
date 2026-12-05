@@ -1,0 +1,23 @@
+# Original skirmish map
+name Alder Ford
+size 16 11
+....ff..~..^^...
+..a.ff..~..f.v..
+....f...~..f....
+.===.v..~.====..
+.=.^.===+==..=..
+.1==.=..~...==2.
+..=..==.+===^.=.
+..====..~..v.==.
+....f...~...f...
+..v.f...~...fb..
+...^^...~..ff...
+# Faction, unit ID, column, row (zero-based)
+a w 3 5
+a l 2 6
+a o 4 4
+a w 2 2
+b w 12 5
+b l 13 4
+b o 13 6
+b w 13 8

@@ -1,0 +1,23 @@
+# Original skirmish map
+name Heathwatch
+size 16 11
+f...^^....^^...f
+...v.^....^.v...
+.fff...==...fff.
+......=ff=......
+.v..==fvvf==..v.
+.1==..f^^f..==2.
+..=..~v~~v~..=..
+..=~~+~~~~+~~=..
+..===..ff..===..
+.....a....b.....
+.ff.....^^...ff.
+# Faction, unit ID, column, row (zero-based)
+a w 3 5
+a l 2 6
+a o 3 4
+a s 2 4
+b w 12 5
+b l 13 6
+b o 12 4
+b s 13 4
